@@ -15,12 +15,12 @@ Rather than summarizing social media chatter, Refract extracts structured claim 
 
 | Component | NetUID | Production Endpoint | Implementation (`File:Line`) | Output Impact |
 | :--- | :--- | :--- | :--- | :--- |
-| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:102-278`](src/lib/subnets/sn64-chutes.ts#L102-L278) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
-| **Desearch** | **SN22** | `https://api.desearch.ai/web` | [`src/lib/subnets/sn22-desearch.ts:68-160`](src/lib/subnets/sn22-desearch.ts#L68-L160) | Verdict layer: discovers official announcements and filters hits strictly against `OFFICIAL_PRIMARY_ALLOWLIST`. Toggling off prevents source verification (`UNVERIFIED`). |
-| **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:148-259`](src/lib/subnets/sn13-macrocosmos.ts#L148-L259) | Context layer only: retrieves X earliest spread posts & `sampleSizeN`. Strictly isolated from `evaluateClaim` — toggling off omits social spread without changing the verdict. |
-| **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:363-532`](src/lib/rule-engine.ts#L363-L532) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), action inflation (`DELISTING` vs `PAIR_REMOVAL`), date/asset/exchange mismatches, and missing sources. |
+| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:102-285`](src/lib/subnets/sn64-chutes.ts#L102-L285) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
+| **Desearch** | **SN22** | `https://api.desearch.ai/web` | [`src/lib/subnets/sn22-desearch.ts:68-164`](src/lib/subnets/sn22-desearch.ts#L68-L164) | Verdict layer: discovers official announcements and filters hits strictly against `OFFICIAL_PRIMARY_ALLOWLIST`. Toggling off prevents source verification (`UNVERIFIED`). |
+| **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:148-263`](src/lib/subnets/sn13-macrocosmos.ts#L148-L263) | Context layer only (`8s` timeout): retrieves X earliest spread posts & `sampleSizeN`. Strictly isolated from `evaluateClaim` — toggling off or timing out reports `UNAVAILABLE` without changing the verdict. |
+| **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:363-545`](src/lib/rule-engine.ts#L363-L545) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), action inflation (`DELISTING` vs `PAIR_REMOVAL`), missing/mismatched dates (`null` fails closed to `UNVERIFIED`), and missing sources. |
 | **SSRF Allowlist & WAF Router** | Local | Allowlisted official domains + Binance CMS Detail API | [`src/lib/allowlist.ts:45-327`](src/lib/allowlist.ts#L45-L327) | Blocks private IPs, HTTP redirects, and >200 KB responses; routes Binance announcement links to Binance's JSON CMS endpoint (`HTTP 200`). |
-| **Atomic Budget & Cache Guard** | Infra | Upstash Redis Lua `RESERVE_LUA` / `SETTLE_LUA` | [`src/lib/budget-guard.ts:108-305`](src/lib/budget-guard.ts#L108-L305) | Enforces `$25` global hard cap, isolates `$8` Judge Reserve Pool, rate-limits public IPs (`3/IP/day`), caches receipts (`24h`), and supports instant kill-switch. |
+| **Atomic Budget & Cache Guard** | Infra | Upstash Redis Lua `RESERVE_LUA` / `SETTLE_LUA` | [`src/lib/budget-guard.ts:108-355`](src/lib/budget-guard.ts#L108-L355) | Enforces `$25` global hard cap, isolates `$8` Judge Reserve Pool, enforces Turnstile fail-closed on public live, limits BYOK/public IPs (`3/IP/day`, `max_in_flight=3`), isolates server keys from BYOK, and supports instant kill-switch. |
 
 ---
 
@@ -40,8 +40,8 @@ Rather than summarizing social media chatter, Refract extracts structured claim 
 Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutually exclusive statuses:
 
 - `LIVE_SUBNET` — Real network call to a Bittensor subnet API returned HTTP 2xx in this execution.
-- `SNAPSHOT_REPLAY` — Deterministic replay of a previously recorded subnet payload (`0` live network calls).
-- `LOCAL_RULE` — Deterministic in-process computation (Rule Engine or explicit primary URL hint).
+- `SNAPSHOT_REPLAY` — Deterministic replay of a verbatim recorded Binance CMS fixture / Gate 1 payload (`0` live network calls).
+- `LOCAL_RULE` — Deterministic in-process computation (Rule Engine, manual OCR override, illustrative counter-example fixture, or explicit primary URL hint).
 - `UNAVAILABLE` — Subnet key absent, disabled via **Toggle Ablation**, timed out, or returned non-2xx. Refract never mislabels local fallbacks or catalog checks as `LIVE_SUBNET`.
 
 ---
@@ -113,4 +113,5 @@ curl -sS -X POST "http://127.0.0.1:3000/api/verify" \
 
 - **Exchange WAFs:** Binance HTML announcement pages return AWS WAF `HTTP 202` empty bodies, so Refract automatically resolves Binance URLs via the public Binance CMS Detail API (`BINANCE_CMS_API`). Coinbase Blog (`blog.coinbase.com`) is protected by Cloudflare `HTTP 403` bot challenges and fails closed to `UNVERIFIED` unless an accessible allowlisted mirror/text source is retrieved.
 - **Media Forensics (`UNKNOWN`, never `"clean"`):** Browser `F12` DOM edits and social platform re-encoding strip EXIF/C2PA headers. `src/lib/media-forensics.ts` reports `SIGNAL_DETECTED` only when explicit editing software/C2PA markers appear and returns `UNKNOWN` otherwise — primary-source verification is the authoritative defense.
-- **SN13 OnDemand Latency:** Under concurrent live requests, `SN13 Data Universe OnDemand` occasionally exceeds its `12s` timeout and reports `UNAVAILABLE` (`sampleSizeN: 0`) gracefully while preserving the deterministic primary-source verdict.
+- **SN13 OnDemand Latency:** Under concurrent or serverless live requests, `SN13 Data Universe OnDemand` frequently exceeds its `8s` timeout and reports `UNAVAILABLE` (`sampleSizeN: 0`) gracefully while preserving the deterministic primary-source verdict (offline snapshots also omit live X spread posts honestly rather than synthesizing sample tweets).
+- **Turnstile & BYOK Isolation:** Public live verification fails closed (`403 TURNSTILE_VERIFICATION_FAILED`) unless Cloudflare Turnstile is configured and solved. BYOK requests never fall back to server env keys, still respect `max_in_flight = 3` and per-IP rate limits, and honor the `LIVE_VERIFY_ENABLED` kill-switch.

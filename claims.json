@@ -10,28 +10,28 @@
       "id": "sn64-chutes-ocr-and-summary",
       "claim": "SN64 Chutes performs multimodal OCR/claim extraction and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
       "file": "src/lib/subnets/sn64-chutes.ts",
-      "lineRange": [102, 278],
+      "lineRange": [102, 285],
       "verifier": "tests/pipeline-and-budget.test.ts"
     },
     {
       "id": "sn22-desearch-allowlist-discovery",
       "claim": "SN22 Desearch queries https://api.desearch.ai/web and strictly filters hits through the primary-source domain allowlist.",
       "file": "src/lib/subnets/sn22-desearch.ts",
-      "lineRange": [48, 160],
+      "lineRange": [48, 164],
       "verifier": "tests/pipeline-and-budget.test.ts"
     },
     {
       "id": "sn13-macrocosmos-spread-context",
       "claim": "SN13 Data Universe OnDemand queries X social spread over HTTP/2 Connect in parallel and never alters the primary-source verdict.",
       "file": "src/lib/subnets/sn13-macrocosmos.ts",
-      "lineRange": [148, 259],
+      "lineRange": [148, 263],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [363, 532],
+      "lineRange": [363, 545],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
@@ -45,14 +45,14 @@
       "id": "atomic-redis-budget-and-judge-reserve",
       "claim": "Redis Lua reserve/settle enforces a $25 hard cap, isolates the $8 Judge Reserve Pool from public exhaustion, limits public IPs to 3/day, and honors kill-switch.",
       "file": "src/lib/budget-guard.ts",
-      "lineRange": [108, 305],
+      "lineRange": [108, 355],
       "verifier": "tests/pipeline-and-budget.test.ts"
     },
     {
       "id": "snapshot-replay-and-toggle-ablation",
       "claim": "Snapshot replay executes the real deterministic rule engine offline with deterministic SHA-256 hashes and live Toggle Ablation support.",
       "file": "src/lib/snapshots.ts",
-      "lineRange": [184, 287],
+      "lineRange": [165, 308],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
