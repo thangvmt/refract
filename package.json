@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:mutation": "node scripts/mutation-check.mjs",
+    "verify:retest": "tsx scripts/verify-retest.mjs",
+    "verify:claims": "node scripts/verify-claims.mjs",
     "probe:gate1": "node scripts/gate1-probe.mjs"
   },
   "dependencies": {

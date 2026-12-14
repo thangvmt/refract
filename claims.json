@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0",
+  "preregistration": {
+    "document": "docs/PREREGISTRATION_BENCHMARK_v1.md",
+    "gistUrl": "https://gist.github.com/thangvmt/fb0e80aab3ca4082ec6a2c8851ff7ef9",
+    "expectedSha256": "03d1f6c08d2234cf7ffebf66fc003041b8545c288f47819ca8ce58a232e36f19"
+  },
+  "claims": [
+    {
+      "id": "sn64-chutes-ocr-and-summary",
+      "claim": "SN64 Chutes performs multimodal OCR/claim extraction and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
+      "file": "src/lib/subnets/sn64-chutes.ts",
+      "lineRange": [102, 274],
+      "verifier": "tests/pipeline-and-budget.test.ts"
+    },
+    {
+      "id": "sn22-desearch-allowlist-discovery",
+      "claim": "SN22 Desearch queries https://api.desearch.ai/web and strictly filters hits through the primary-source domain allowlist.",
+      "file": "src/lib/subnets/sn22-desearch.ts",
+      "lineRange": [48, 160],
+      "verifier": "tests/pipeline-and-budget.test.ts"
+    },
+    {
+      "id": "sn13-macrocosmos-spread-context",
+      "claim": "SN13 Data Universe OnDemand queries X social spread over HTTP/2 Connect in parallel and never alters the primary-source verdict.",
+      "file": "src/lib/subnets/sn13-macrocosmos.ts",
+      "lineRange": [148, 259],
+      "verifier": "scripts/verify-retest.mjs"
+    },
+    {
+      "id": "deterministic-fail-closed-rule-engine",
+      "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications.",
+      "file": "src/lib/rule-engine.ts",
+      "lineRange": [363, 532],
+      "verifier": "tests/rule-engine.test.ts"
+    },
+    {
+      "id": "ssrf-allowlist-and-binance-cms-waf",
+      "claim": "Allowlist enforces HTTPS, blocks IP literals/redirects, caps fetched bodies at 200 KB, and routes Binance URLs through the Binance CMS Detail API.",
+      "file": "src/lib/allowlist.ts",
+      "lineRange": [225, 327],
+      "verifier": "tests/allowlist.test.ts"
+    },
+    {
+      "id": "atomic-redis-budget-and-judge-reserve",
+      "claim": "Redis Lua reserve/settle enforces a $25 hard cap, isolates the $8 Judge Reserve Pool from public exhaustion, limits public IPs to 3/day, and honors kill-switch.",
+      "file": "src/lib/budget-guard.ts",
+      "lineRange": [108, 305],
+      "verifier": "tests/pipeline-and-budget.test.ts"
+    },
+    {
+      "id": "snapshot-replay-and-toggle-ablation",
+      "claim": "Snapshot replay executes the real deterministic rule engine offline with deterministic SHA-256 hashes and live Toggle Ablation support.",
+      "file": "src/lib/snapshots.ts",
+      "lineRange": [184, 287],
+      "verifier": "scripts/verify-retest.mjs"
+    },
+    {
+      "id": "media-forensics-unknown-fail-closed",
+      "claim": "Local media container inspection emits SIGNAL_DETECTED when EXIF/C2PA/editing software markers exist and UNKNOWN otherwise (never 'clean').",
+      "file": "src/lib/media-forensics.ts",
+      "lineRange": [1, 120],
+      "verifier": "tests/media-forensics.test.ts"
+    }
+  ]
+}
