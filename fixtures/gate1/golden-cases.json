@@ -1,0 +1,34 @@
+{
+  "suite": "refract-gate1-golden-fixtures",
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "binance_chr_btc_verified",
+      "description": "Authentic Binance 2025-12-12 CHR/BTC spot pair removal notice",
+      "officialUrl": "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
+      "claimText": "Binance Announcement (2025-12-12): Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC, HAEDAL/USDC.",
+      "expectedVerdict": "VERIFIED"
+    },
+    {
+      "id": "binance_chr_all_spot_refuted",
+      "description": "Subtle counterfactual edit broadening CHR/BTC removal into full CHR Spot delisting",
+      "officialUrl": "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
+      "claimText": "Binance Announcement (2025-12-12): Binance will delist CHR from all Spot trading pairs at 2025-12-12 03:00 (UTC).",
+      "expectedVerdict": "REFUTED"
+    },
+    {
+      "id": "no_source_rumor_unverified",
+      "description": "Unverified rumor with zero matching official primary announcement",
+      "officialUrl": null,
+      "claimText": "Coinbase Announcement (2025-12-13): Coinbase will permanently halt XYZ token withdrawals on 2025-12-14.",
+      "expectedVerdict": "UNVERIFIED"
+    },
+    {
+      "id": "stripped_reencoded_media",
+      "description": "Social re-encoded PNG without EXIF/C2PA/editor tags must report UNKNOWN (never clean)",
+      "officialUrl": null,
+      "claimText": null,
+      "expectedMediaStatus": "UNKNOWN"
+    }
+  ]
+}

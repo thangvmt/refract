@@ -1,0 +1,480 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const TIMEOUT_MS = 15_000;
+const MAX_PROBE_EST_USD = 2.0;
+
+function loadEnvLocal() {
+  const envPath = path.resolve(process.cwd(), ".env.local");
+  const env = { ...process.env };
+  if (!fs.existsSync(envPath)) return env;
+
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (key && !env[key]) {
+      env[key] = val;
+    }
+  }
+  return env;
+}
+
+function sha256Hex(text) {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+function redactKeys(text, secrets) {
+  let out = String(text ?? "");
+  for (const secret of secrets) {
+    if (secret && secret.length >= 6) {
+      out = out.split(secret).join("[REDACTED]");
+    }
+  }
+  return out;
+}
+
+async function timedFetch(url, options = {}) {
+  const started = Date.now();
+  const res = await fetch(url, {
+    ...options,
+    signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
+  });
+  const body = await res.text();
+  return {
+    status: res.status,
+    ok: res.ok,
+    latencyMs: Date.now() - started,
+    body,
+  };
+}
+
+async function probeOfficialSources() {
+  const started = Date.now();
+  const checks = {};
+
+  // 1. Binance CMS API (avoids HTML AWS WAF 202 empty body)
+  const cmsUrl =
+    "https://www.binance.com/bapi/composite/v1/public/cms/article/detail/query?articleCode=4c79639f9d264dbfaa82f6b291d2e52a";
+  try {
+    const res = await timedFetch(cmsUrl, {
+      headers: {
+        "User-Agent": "RefractProofEngine/1.0 (+https://refract.app)",
+        Accept: "application/json",
+      },
+    });
+    let hasChrBtc = false;
+    let title = null;
+    if (res.ok) {
+      const parsed = JSON.parse(res.body);
+      title = parsed?.data?.title ?? null;
+      hasChrBtc = res.body.includes("CHR/BTC");
+    }
+    checks.binanceCms = {
+      status: res.ok ? "OK" : "ERROR",
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      title,
+      hasChrBtc,
+      payloadSha256: sha256Hex(res.body),
+    };
+  } catch (err) {
+    checks.binanceCms = {
+      status: "ERROR",
+      latencyMs: Date.now() - started,
+      error: err.message,
+    };
+  }
+
+  // 2. SEC Press Releases (with compliant User-Agent)
+  try {
+    const res = await timedFetch("https://www.sec.gov/newsroom/press-releases", {
+      headers: {
+        "User-Agent": "RefractProofEngine/1.0 (contact@tatthang.io)",
+        Accept: "text/html",
+      },
+    });
+    checks.secPress = {
+      status: res.ok ? "OK" : "ERROR",
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      byteLength: res.body.length,
+      payloadSha256: sha256Hex(res.body.slice(0, 4096)),
+    };
+  } catch (err) {
+    checks.secPress = {
+      status: "ERROR",
+      error: err.message,
+    };
+  }
+
+  return checks;
+}
+
+async function probeChutes(apiKey, goldenCases, secrets) {
+  if (!apiKey) {
+    return { netUid: 64, name: "Chutes", status: "SKIPPED_NO_KEY" };
+  }
+
+  try {
+    const modelsRes = await timedFetch("https://llm.chutes.ai/v1/models", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+
+    let selectedModel = "Qwen/Qwen3-32B";
+    if (modelsRes.ok) {
+      const parsed = JSON.parse(modelsRes.body);
+      const list = Array.isArray(parsed?.data) ? parsed.data : [];
+      const visionOrQwen =
+        list.find((m) => /qwen.*vl|vl/i.test(m.id ?? "")) ||
+        list.find((m) => /qwen/i.test(m.id ?? "")) ||
+        list[0];
+      if (visionOrQwen?.id) {
+        selectedModel = visionOrQwen.id;
+      }
+    }
+
+    const golden = goldenCases[0];
+    const extractRes = await timedFetch("https://llm.chutes.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        temperature: 0,
+        max_tokens: 220,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Extract exchange, asset, pair, scope (SPECIFIC_PAIR|ALL_SPOT), action (PAIR_REMOVAL|DELISTING|LISTING), effectiveDate (YYYY-MM-DD) as compact JSON only.",
+          },
+          { role: "user", content: golden.claimText },
+        ],
+      }),
+    });
+
+    let usage = null;
+    let snippet = "";
+    if (extractRes.ok) {
+      const parsed = JSON.parse(extractRes.body);
+      usage = parsed?.usage ?? null;
+      snippet = String(
+        parsed?.choices?.[0]?.message?.content ?? ""
+      ).slice(0, 220);
+    } else {
+      snippet = redactKeys(extractRes.body.slice(0, 220), secrets);
+    }
+
+    return {
+      netUid: 64,
+      name: "Chutes",
+      status: extractRes.ok ? "LIVE_OK" : "ERROR",
+      modelsHttpStatus: modelsRes.status,
+      chatHttpStatus: extractRes.status,
+      selectedModel,
+      latencyMs: extractRes.latencyMs,
+      usage,
+      snippet,
+      payloadSha256: sha256Hex(extractRes.body),
+    };
+  } catch (err) {
+    return {
+      netUid: 64,
+      name: "Chutes",
+      status: "ERROR",
+      error: redactKeys(err.message, secrets),
+    };
+  }
+}
+
+async function probeDesearch(apiKey, secrets) {
+  if (!apiKey) {
+    return { netUid: 22, name: "Desearch", status: "SKIPPED_NO_KEY" };
+  }
+
+  const attempts = [
+    {
+      label: "ai_search",
+      url: "https://api.desearch.ai/desearch/ai/search",
+      method: "POST",
+      headers: {
+        Authorization: apiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        prompt: "Binance Notice of Removal of Spot Trading Pairs CHR/BTC 2025-12-12 site:binance.com",
+        tools: ["web"],
+        model: "NOVA",
+        streaming: false,
+      }),
+    },
+    {
+      label: "web_search",
+      url:
+        "https://api.desearch.ai/web?query=" +
+        encodeURIComponent("Binance Notice of Removal of Spot Trading Pairs CHR/BTC"),
+      method: "GET",
+      headers: {
+        Authorization: apiKey,
+      },
+    },
+  ];
+
+  const results = [];
+  for (const attempt of attempts) {
+    try {
+      const res = await timedFetch(attempt.url, {
+        method: attempt.method,
+        headers: attempt.headers,
+        body: attempt.body,
+      });
+      const hasBinanceUrl = /binance\.com/i.test(res.body);
+      results.push({
+        route: attempt.label,
+        httpStatus: res.status,
+        ok: res.ok,
+        latencyMs: res.latencyMs,
+        hasBinanceUrl,
+        snippet: redactKeys(res.body.slice(0, 220), secrets),
+        payloadSha256: sha256Hex(res.body),
+      });
+      if (res.ok) break;
+    } catch (err) {
+      results.push({
+        route: attempt.label,
+        ok: false,
+        error: redactKeys(err.message, secrets),
+      });
+    }
+  }
+
+  const okAttempt = results.find((r) => r.ok);
+  return {
+    netUid: 22,
+    name: "Desearch",
+    status: okAttempt ? "LIVE_OK" : "ERROR",
+    attempts: results,
+  };
+}
+
+async function probeMacrocosmos(apiKey, secrets) {
+  if (!apiKey) {
+    return { netUid: 13, name: "Data Universe OnDemand", status: "SKIPPED_NO_KEY" };
+  }
+
+  try {
+    const startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 19) + "Z";
+    const endDate = new Date().toISOString().slice(0, 19) + "Z";
+
+    const res = await timedFetch(
+      "https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          source: "x",
+          keywords: ["Binance CHR", "CHR/BTC"],
+          limit: 5,
+          start_date: startDate,
+          end_date: endDate,
+        }),
+      }
+    );
+
+    let count = null;
+    if (res.ok) {
+      const parsed = JSON.parse(res.body);
+      const data = Array.isArray(parsed?.data) ? parsed.data : [];
+      count = data.length;
+    }
+
+    return {
+      netUid: 13,
+      name: "Data Universe OnDemand",
+      status: res.ok ? "LIVE_OK" : "ERROR",
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      sampleSizeN: count,
+      snippet: redactKeys(res.body.slice(0, 220), secrets),
+      payloadSha256: sha256Hex(res.body),
+    };
+  } catch (err) {
+    return {
+      netUid: 13,
+      name: "Data Universe OnDemand",
+      status: "ERROR",
+      error: redactKeys(err.message, secrets),
+    };
+  }
+}
+
+async function probeOptionalSubnet(netUid, name, apiKey, url, payload, secrets) {
+  if (!apiKey) {
+    return { netUid, name, status: "SKIPPED_NO_KEY" };
+  }
+  try {
+    const res = await timedFetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    return {
+      netUid,
+      name,
+      status: res.ok ? "LIVE_OK" : "ERROR",
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      snippet: redactKeys(res.body.slice(0, 220), secrets),
+      payloadSha256: sha256Hex(res.body),
+    };
+  } catch (err) {
+    return {
+      netUid,
+      name,
+      status: "ERROR",
+      error: redactKeys(err.message, secrets),
+    };
+  }
+}
+
+async function probeUpstashRedis(url, token, secrets) {
+  if (!url || !token) {
+    return { name: "Upstash Redis", status: "SKIPPED_NO_KEY" };
+  }
+
+  const base = url.replace(/\/+$/, "");
+  const testKey = `refract:gate1:lua_probe:${Date.now()}`;
+  const luaScript = [
+    "local spent = tonumber(redis.call('GET', KEYS[1]) or '0')",
+    "local cap = tonumber(ARGV[1])",
+    "local reserve = tonumber(ARGV[2])",
+    "if spent + reserve > cap then return {0, tostring(spent)} end",
+    "local nextVal = redis.call('INCRBYFLOAT', KEYS[1], ARGV[2])",
+    "redis.call('EXPIRE', KEYS[1], 60)",
+    "return {1, tostring(nextVal)}",
+  ].join("\n");
+
+  try {
+    const res = await timedFetch(`${base}/eval`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([luaScript, 1, testKey, "25", "0.05"]),
+    });
+
+    await timedFetch(`${base}/del/${encodeURIComponent(testKey)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    return {
+      name: "Upstash Redis",
+      status: res.ok ? "LIVE_OK" : "ERROR",
+      httpStatus: res.status,
+      latencyMs: res.latencyMs,
+      resultSnippet: redactKeys(res.body.slice(0, 120), secrets),
+    };
+  } catch (err) {
+    return {
+      name: "Upstash Redis",
+      status: "ERROR",
+      error: redactKeys(err.message, secrets),
+    };
+  }
+}
+
+async function main() {
+  const env = loadEnvLocal();
+  const secrets = [
+    env.CHUTES_API_KEY,
+    env.DESEARCH_API_KEY,
+    env.MACROCOSMOS_API_KEY,
+    env.VERATHOS_API_KEY,
+    env.SAYGM_API_KEY,
+    env.UPSTASH_REDIS_REST_TOKEN,
+    env.JUDGE_ACCESS_TOKEN,
+  ].filter(Boolean);
+
+  const goldenPath = path.resolve(process.cwd(), "fixtures/gate1/golden-cases.json");
+  const golden = JSON.parse(fs.readFileSync(goldenPath, "utf8"));
+
+  console.log(`=== Refract Gate 1 Probe (Cap: $${MAX_PROBE_EST_USD.toFixed(2)}) ===`);
+  const officialSources = await probeOfficialSources();
+  const chutes = await probeChutes(env.CHUTES_API_KEY, golden.cases, secrets);
+  const desearch = await probeDesearch(env.DESEARCH_API_KEY, secrets);
+  const macrocosmos = await probeMacrocosmos(env.MACROCOSMOS_API_KEY, secrets);
+  const verathos = await probeOptionalSubnet(
+    96,
+    "Verathos Decide",
+    env.VERATHOS_API_KEY,
+    "https://api.verathos.ai/v1/systemone",
+    { model: "kev-4b", messages: [{ role: "user", content: "Return OK" }], max_tokens: 16 },
+    secrets
+  );
+  const saygm = await probeOptionalSubnet(
+    28,
+    "SayGM",
+    env.SAYGM_API_KEY,
+    "https://api.saygm.com/v1/chat/completions",
+    {
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: "Return ONLY the word OK." }],
+      max_tokens: 8,
+    },
+    secrets
+  );
+  const upstash = await probeUpstashRedis(
+    env.UPSTASH_REDIS_REST_URL,
+    env.UPSTASH_REDIS_REST_TOKEN,
+    secrets
+  );
+
+  const report = {
+    generatedAtUtc: new Date().toISOString(),
+    maxProbeBudgetUsd: MAX_PROBE_EST_USD,
+    officialSources,
+    subnets: [chutes, desearch, macrocosmos, verathos, saygm],
+    upstash,
+  };
+
+  const outDir = path.resolve(process.cwd(), "probe-output");
+  fs.mkdirSync(outDir, { recursive: true });
+  const outPath = path.join(outDir, "gate1-report.json");
+  fs.writeFileSync(outPath, JSON.stringify(report, null, 2), "utf8");
+
+  console.log("Official Sources:", JSON.stringify(officialSources));
+  for (const s of report.subnets) {
+    console.log(`SN${s.netUid} (${s.name}): ${s.status}`);
+  }
+  console.log(`Redis (${upstash.name}): ${upstash.status}`);
+  console.log(`Sanitized report written to ${outPath}`);
+}
+
+main().catch((err) => {
+  console.error("Gate 1 probe failed:", err.message);
+  process.exit(1);
+});
