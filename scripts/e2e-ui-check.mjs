@@ -75,7 +75,8 @@ async function main() {
       desktopErrors.push(`pageerror: ${err.message}`);
     });
 
-    await page.goto(`${baseUrl}/?source=snapshot`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/?source=snapshot`, { waitUntil: "domcontentloaded" });
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 25_000 });
     const initialBody = await page.locator("body").innerText();
     assert.ok(initialBody.includes("REFUTED"), "Initial paint missing REFUTED");
     assert.ok(initialBody.includes("ALL_SPOT"), "Initial paint missing ALL_SPOT");
@@ -213,7 +214,8 @@ async function main() {
       mobileErrors.push(`pageerror: ${err.message}`);
     });
 
-    await mPage.goto(`${baseUrl}/?source=snapshot`, { waitUntil: "networkidle" });
+    await mPage.goto(`${baseUrl}/?source=snapshot`, { waitUntil: "domcontentloaded" });
+    await mPage.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 25_000 });
     const mobileStats = await mPage.evaluate(() => {
       const inputs = Array.from(
         document.querySelectorAll('input:not([type="checkbox"]), select, textarea')
