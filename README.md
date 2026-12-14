@@ -79,11 +79,13 @@ npm run test:mutation
 # 3. Verify deterministic offline replay & Toggle Ablation (two consecutive SHA-256 runs)
 npm run verify:retest
 
-# 4. Verify preregistration SHA-256 lock and every source file:line reference
+# 4. Verify preregistration SHA-256 lock, source line references, and git secret hygiene
 npm run verify:claims
+npm run verify:secrets
 
-# 5. Build & start production server
+# 5. Build, run Playwright Desktop (1440x900) + Mobile (390x844) E2E, and start server
 npm run build
+npm run test:e2e
 npm start
 ```
 
