@@ -10,7 +10,7 @@
       "id": "sn64-chutes-ocr-and-summary",
       "claim": "SN64 Chutes performs multimodal OCR/claim extraction and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
       "file": "src/lib/subnets/sn64-chutes.ts",
-      "lineRange": [102, 285],
+      "lineRange": [102, 288],
       "verifier": "tests/pipeline-and-budget.test.ts"
     },
     {

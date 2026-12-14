@@ -15,7 +15,7 @@ Rather than summarizing social media chatter, Refract extracts structured claim 
 
 | Component | NetUID | Production Endpoint | Implementation (`File:Line`) | Output Impact |
 | :--- | :--- | :--- | :--- | :--- |
-| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:102-285`](src/lib/subnets/sn64-chutes.ts#L102-L285) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
+| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:102-288`](src/lib/subnets/sn64-chutes.ts#L102-L288) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
 | **Desearch** | **SN22** | `https://api.desearch.ai/web` | [`src/lib/subnets/sn22-desearch.ts:68-164`](src/lib/subnets/sn22-desearch.ts#L68-L164) | Verdict layer: discovers official announcements and filters hits strictly against `OFFICIAL_PRIMARY_ALLOWLIST`. Toggling off prevents source verification (`UNVERIFIED`). |
 | **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:148-263`](src/lib/subnets/sn13-macrocosmos.ts#L148-L263) | Context layer only (`8s` timeout): retrieves X earliest spread posts & `sampleSizeN`. Strictly isolated from `evaluateClaim` — toggling off or timing out reports `UNAVAILABLE` without changing the verdict. |
 | **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:363-545`](src/lib/rule-engine.ts#L363-L545) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), action inflation (`DELISTING` vs `PAIR_REMOVAL`), missing/mismatched dates (`null` fails closed to `UNVERIFIED`), and missing sources. |
@@ -62,7 +62,7 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 2. **Prepaid Provider Ceilings & Kill-Switch:** Auto-reload disabled on provider accounts; `LIVE_VERIFY_ENABLED=false` switches live calls to `503` + `SNAPSHOT` fallback immediately.
 3. **Judge Pool Isolation (`?judge=<token>`):** Judges receive zero-login access to a ring-fenced **`$8.00` Judge Reserve Pool** inside the `$25.00` global hard cap (`BUDGET_HARD_CAP_USD - JUDGE_RESERVE_USD` caps public spend at `$17.00`).
 4. **Atomic Upstash Redis Lua Guard:** Pre-reserves `$0.05` per live call with `max_in_flight = 3`, refunds unused remainder atomically in `finally`, and rate-limits public IPs to `3/day`.
-5. **Strict Input & Fetch Caps:** `<= 2 MB` image upload with client resize (`<= 1280px`), `max_tokens: 300`, `redirect: "error"`, `200 KB` response cap, `8–12s` timeouts.
+5. **Strict Input & Fetch Caps:** `<= 2 MB` image upload with client resize (`<= 1280px`), `max_tokens: 1200` (reasoning-model headroom), `redirect: "error"`, `200 KB` response cap, `8–16s` timeouts.
 6. **24h Receipt Deduplication Cache:** Repeated identical requests return `cacheHit: true` at `$0.00`.
 
 ---

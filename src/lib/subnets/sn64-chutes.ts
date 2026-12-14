@@ -149,12 +149,12 @@ export async function extractClaimWithSn64(params: {
     body: JSON.stringify({
       model,
       temperature: 0,
-      max_tokens: 300,
+      max_tokens: 1200,
       messages: [
         {
           role: "system",
           content:
-            "You extract structured claims from crypto announcements. Return ONLY compact JSON with keys: exchange (e.g. BINANCE, COINBASE, OKX, BYBIT, SEC), asset (primary ticker like CHR), pair (e.g. CHR/BTC or null if all-spot/broad), pairs (optional array), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD or null), quote (exact decisive sentence from input).",
+            "You extract structured claims from crypto announcements. Return ONLY compact JSON with keys: exchange (e.g. BINANCE, COINBASE, OKX, BYBIT, SEC), asset (primary ticker like CHR), pair (e.g. CHR/BTC or null if all-spot/broad), pairs (optional array), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD or null), quote (exact decisive sentence from input). If multiple pairs are listed, set asset to the first base ticker and pairs to all extracted pairs. Output valid compact JSON immediately with minimal thinking.",
         },
         {
           role: "user",
@@ -164,7 +164,7 @@ export async function extractClaimWithSn64(params: {
         },
       ],
     }),
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(16_000),
   });
 
   const rawBody = await res.text();
@@ -175,10 +175,14 @@ export async function extractClaimWithSn64(params: {
   }
 
   const parsedResp = JSON.parse(rawBody) as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
   const content = String(parsedResp.choices?.[0]?.message?.content ?? "");
+  if (!content.trim()) {
+    const finish = parsedResp.choices?.[0]?.finish_reason ?? "unknown";
+    throw new Error(`SN64 returned empty content (finish_reason=${finish})`);
+  }
   const claim = parseChutesClaimJson(
     content,
     params.claimText?.trim() || "Extracted from screenshot"
@@ -229,7 +233,7 @@ export async function summarizeWithSn64(params: {
       body: JSON.stringify({
         model: CHUTES_DEFAULT_TEXT_MODEL,
         temperature: 0,
-        max_tokens: 280,
+        max_tokens: 450,
         messages: [
           {
             role: "system",
