@@ -148,6 +148,51 @@ async function main() {
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
+    // Switch back to REFUTED, then verify HAEDAL/FDUSD, HAEDAL/USDC, missing date, and post-edit SN64 ablation
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /CHR\/BTC Pair Removal/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    const assetInput = ocrSection.locator("input").nth(1);
+    const pairInput = ocrSection.getByPlaceholder("e.g. CHR/BTC");
+    const dateInput = ocrSection.getByPlaceholder("2025-12-12");
+
+    await assetInput.fill("HAEDAL");
+    await pairInput.fill("HAEDAL/FDUSD");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    await pairInput.fill("HAEDAL/USDC");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // Toggling off SN64 even after manual OCR edits must fail closed to UNVERIFIED
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      sn64Label.locator('input[type="checkbox"]').uncheck(),
+    ]);
+    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /Enable All/i }).click(),
+    ]);
+
+    // Clearing Effective Date must fail closed to UNVERIFIED (never VERIFIED)
+    await dateInput.fill("");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
+
     // Switch back to REFUTED for crisp screenshot & modal checks
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),

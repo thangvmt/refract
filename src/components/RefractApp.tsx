@@ -27,6 +27,7 @@ import type { ClaimFields, ProofReceipt, SubnetStatus, Verdict } from "@/lib/sch
 import { ProofCardModal } from "./ProofCardModal";
 import { ReceiptApiModal } from "./ReceiptApiModal";
 import { SubnetTraceDrawer } from "./SubnetTraceDrawer";
+import { TurnstileWidget } from "./TurnstileWidget";
 import {
   CLAIM_ACTION_OPTIONS,
   CLAIM_SCOPE_OPTIONS,
@@ -164,6 +165,7 @@ export function RefractApp({
   const [byokChutes, setByokChutes] = useState("");
   const [byokDesearch, setByokDesearch] = useState("");
   const [byokMacrocosmos, setByokMacrocosmos] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   // UI feedback & modals
   const [isLoading, setIsLoading] = useState(false);
@@ -290,11 +292,14 @@ export function RefractApp({
           : {}),
       });
     } else {
+      const { exchange, asset, action, scope, pair, effectiveDate } = claimDraft;
       // CRITICAL: Only send claimOverride when user actually edited OCR fields
       await callVerifyApi({
         mode: "SNAPSHOT",
         snapshotId: activeScenarioId,
-        ...(isClaimEdited ? { claimOverride: claimDraft } : {}),
+        ...(isClaimEdited
+          ? { claimOverride: { exchange, asset, action, scope, pair, effectiveDate } }
+          : {}),
         ...(nextDisabled.length > 0 ? { disabledSubnets: nextDisabled } : {}),
       });
     }
@@ -302,10 +307,18 @@ export function RefractApp({
 
   const handleApplyOcrOverride = async () => {
     setIsClaimEdited(true);
+    const { exchange, asset, action, scope, pair, effectiveDate } = claimDraft;
     await callVerifyApi({
       mode: "SNAPSHOT",
       snapshotId: activeScenarioId,
-      claimOverride: claimDraft,
+      claimOverride: {
+        exchange,
+        asset,
+        action,
+        scope,
+        pair,
+        effectiveDate,
+      },
       ...(disabledSubnets.length > 0 ? { disabledSubnets } : {}),
     });
   };
@@ -369,6 +382,9 @@ export function RefractApp({
       ...(officialUrlHint.trim() ? { officialUrlHint: officialUrlHint.trim() } : {}),
       ...(disabledSubnets.length > 0 ? { disabledSubnets } : {}),
       ...(hasJudgeToken ? { judgeToken: judgeTokenParam } : {}),
+      ...(!hasJudgeToken && !hasByokKey && turnstileToken
+        ? { turnstileToken }
+        : {}),
       ...(hasByokKey
         ? {
             byok: {
@@ -856,7 +872,7 @@ export function RefractApp({
                 </ul>
               ) : (
                 <p className="mt-3 text-xs text-zinc-400">
-                  No X spread posts retrieved in current view (or SN13 disabled in ablation).
+                  No X spread posts retrieved in current view (offline snapshots omit live social posts; SN13 executes in live mode only).
                 </p>
               )}
             </section>
@@ -1270,6 +1286,18 @@ export function RefractApp({
                     </div>
                   )}
                 </div>
+
+                <TurnstileWidget
+                  visible={!hasJudgeToken && !hasByokKey}
+                  onToken={setTurnstileToken}
+                  onExpire={() => setTurnstileToken(null)}
+                />
+
+                {isLoading && isLiveMode && (
+                  <p className="font-mono text-[11px] text-emerald-300">
+                    Step: SN64 OCR extraction -&gt; SN22 primary source search -&gt; Official CMS/HTML fetch -&gt; Rule Engine...
+                  </p>
+                )}
 
                 <button
                   type="submit"
