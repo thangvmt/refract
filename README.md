@@ -2,6 +2,9 @@
 
 > **"Does this viral crypto exchange-listing, delisting, trading-halt, or regulator screenshot match an official primary announcement?"**
 
+- **Live Production App:** https://refract-dusky.vercel.app *(defaults to zero-cost deterministic `SNAPSHOT` replay via [`?source=snapshot`](https://refract-dusky.vercel.app/?source=snapshot))*
+- **CP#2 First Draft Demo Video (`2m 08s`, `1440×900`):** [Watch / Download MP4 (`v0.1.0-cp2-draft`)](https://github.com/thangvmt/refract/releases/tag/v0.1.0-cp2-draft)
+
 Refract is a fail-closed verification web application and JSON proof API (`POST /api/verify`) built for **Track 3 — Build with Bittensor Subnets** of the **2026 Bittensor Global Hackathon**.
 
 Rather than summarizing social media chatter, Refract extracts structured claim fields (`exchange`, `asset`, `pair`, `scope`, `action`, `effectiveDate`), discovers allowlisted official primary notices, resolves the Binance announcement AWS WAF cleanly via the Binance CMS Detail API, compares claimed vs. official clauses deterministically, and issues a cryptographically hashed `ProofReceipt` (`SHA-256`) plus downloadable PNG Proof Card.
