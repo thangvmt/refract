@@ -95,16 +95,21 @@ export async function POST(request: NextRequest) {
   }
 
   const config = getBudgetConfigFromEnv();
-  const hasByok = Boolean(reqData.byok?.chutesApiKey?.trim());
+  const hasAnyByok = Boolean(
+    reqData.byok &&
+      (reqData.byok.chutesApiKey?.trim() ||
+        reqData.byok.desearchApiKey?.trim() ||
+        reqData.byok.macrocosmosApiKey?.trim())
+  );
   const suppliedJudgeToken =
     reqData.judgeToken ?? request.headers.get("x-judge-token");
-  const pool: VerifyPool = hasByok
+  const pool: VerifyPool = hasAnyByok
     ? "BYOK"
     : isValidJudgeToken(suppliedJudgeToken)
       ? "JUDGE"
       : "PUBLIC";
 
-  if (!config.liveVerifyEnabled && pool !== "BYOK") {
+  if (!config.liveVerifyEnabled) {
     return NextResponse.json(
       {
         error: "LIVE_VERIFY_KILLSWITCH_ACTIVE",
@@ -145,66 +150,71 @@ export async function POST(request: NextRequest) {
   const store = resolveBudgetStore();
   const cacheKey = buildPipelineCacheKey(reqData);
 
-  if (pool !== "BYOK") {
-    const cached = await store.getJson<ProofReceipt>(cacheKey);
-    if (cached) {
+  try {
+    if (pool !== "BYOK") {
+      const cached = await store.getJson<ProofReceipt>(cacheKey);
+      if (cached) {
+        return NextResponse.json(
+          {
+            receipt: cached,
+            cacheHit: true,
+            pool,
+            actualCostUsd: 0,
+          },
+          { status: 200, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const reservation = await store.reserve({
+      pool,
+      ipHash,
+      dayKey,
+      config,
+    });
+
+    if (!reservation.allowed) {
       return NextResponse.json(
         {
-          receipt: cached,
-          cacheHit: true,
+          error: reservation.reason ?? "BUDGET_OR_RATE_LIMIT_EXCEEDED",
           pool,
-          actualCostUsd: 0,
+          fallbackMode: "SNAPSHOT",
+        },
+        { status: reservation.httpStatus ?? 429, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    let actualCostUsd = 0;
+    try {
+      const result = await runVerificationPipeline({
+        mode: "LIVE",
+        claimText: reqData.claimText,
+        imageBase64: reqData.imageBase64,
+        officialUrlHint: reqData.officialUrlHint,
+        claimOverride: reqData.claimOverride,
+        disabledSubnets: reqData.disabledSubnets,
+        byokOnly: pool === "BYOK",
+        byok: reqData.byok,
+      });
+      actualCostUsd = result.totalCostUsd;
+
+      if (pool !== "BYOK") {
+        await store.setJson(cacheKey, result.receipt, 86_400);
+      }
+
+      return NextResponse.json(
+        {
+          receipt: result.receipt,
+          cacheHit: false,
+          pool,
+          actualCostUsd,
         },
         { status: 200, headers: NO_STORE_HEADERS }
       );
+    } finally {
+      await store.settle(reservation, actualCostUsd);
     }
-  }
-
-  const dayKey = new Date().toISOString().slice(0, 10);
-  const reservation = await store.reserve({
-    pool,
-    ipHash,
-    dayKey,
-    config,
-  });
-
-  if (!reservation.allowed) {
-    return NextResponse.json(
-      {
-        error: reservation.reason ?? "BUDGET_OR_RATE_LIMIT_EXCEEDED",
-        pool,
-        fallbackMode: "SNAPSHOT",
-      },
-      { status: reservation.httpStatus ?? 429, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  let actualCostUsd = 0;
-  try {
-    const result = await runVerificationPipeline({
-      mode: "LIVE",
-      claimText: reqData.claimText,
-      imageBase64: reqData.imageBase64,
-      officialUrlHint: reqData.officialUrlHint,
-      claimOverride: reqData.claimOverride,
-      disabledSubnets: reqData.disabledSubnets,
-      byok: reqData.byok,
-    });
-    actualCostUsd = result.totalCostUsd;
-
-    if (pool !== "BYOK") {
-      await store.setJson(cacheKey, result.receipt, 86_400);
-    }
-
-    return NextResponse.json(
-      {
-        receipt: result.receipt,
-        cacheHit: false,
-        pool,
-        actualCostUsd,
-      },
-      { status: 200, headers: NO_STORE_HEADERS }
-    );
   } catch (err) {
     return NextResponse.json(
       {
@@ -213,7 +223,5 @@ export async function POST(request: NextRequest) {
       },
       { status: 500, headers: NO_STORE_HEADERS }
     );
-  } finally {
-    await store.settle(reservation, actualCostUsd);
   }
 }

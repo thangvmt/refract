@@ -77,8 +77,10 @@ export async function verifyTurnstileToken(
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) {
-    // Turnstile not configured in local dev or before Cloudflare widget is wired
-    return true;
+    // Fail-closed in production when Turnstile is unconfigured; allow only local dev/test runs
+    const isProdRuntime =
+      process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+    return !isProdRuntime;
   }
   if (!token) return false;
 
@@ -122,6 +124,20 @@ local publicGlobalSubCap = tonumber(ARGV[7])
 local inflight = tonumber(redis.call('GET', inflightKey) or '0')
 if inflight >= maxInFlight then
   return {0, 'MAX_IN_FLIGHT_EXCEEDED', tostring(inflight), '0'}
+end
+
+if poolType == 'BYOK' then
+  local byokIpCount = tonumber(redis.call('GET', ipKey) or '0')
+  if byokIpCount >= ipCap then
+    return {0, 'IP_DAILY_RATE_LIMIT_EXCEEDED', '0', tostring(byokIpCount)}
+  end
+  local newIp = redis.call('INCR', ipKey)
+  if newIp == 1 then
+    redis.call('EXPIRE', ipKey, 86400)
+  end
+  redis.call('INCR', inflightKey)
+  redis.call('EXPIRE', inflightKey, 120)
+  return {1, 'OK', tostring(redis.call('GET', globalKey) or '0'), '0'}
 end
 
 local globalSpent = tonumber(redis.call('GET', globalKey) or '0')
@@ -205,27 +221,24 @@ export function createRedisBudgetStore(
         };
       }
 
-      if (pool === "BYOK") {
-        return {
-          allowed: true,
-          pool,
-          reservedUsd: 0,
-          dayKey,
-          ipHash,
-        };
-      }
-
       const poolKey =
         pool === "JUDGE"
           ? "refract:budget:judge_usd"
-          : `refract:budget:public:${dayKey}`;
-      const ipKey = `refract:ratelimit:ip:${ipHash}:${dayKey}`;
+          : pool === "BYOK"
+            ? `refract:budget:byok:${dayKey}`
+            : `refract:budget:public:${dayKey}`;
+      const ipKey =
+        pool === "BYOK"
+          ? `refract:ratelimit:byok:ip:${ipHash}:${dayKey}`
+          : `refract:ratelimit:ip:${ipHash}:${dayKey}`;
       const poolCap =
         pool === "JUDGE" ? config.judgeReserveUsd : config.publicDailyCapUsd;
       const publicGlobalSubCap = Math.max(
         0,
         config.globalHardCapUsd - config.judgeReserveUsd
       );
+      const effectiveReserveUsd =
+        pool === "BYOK" ? 0 : config.estimatedRequestReserveUsd;
 
       const raw = (await redis.eval(
         RESERVE_LUA,
@@ -238,7 +251,7 @@ export function createRedisBudgetStore(
         [
           pool,
           String(config.maxInFlight),
-          String(config.estimatedRequestReserveUsd),
+          String(effectiveReserveUsd),
           String(config.globalHardCapUsd),
           String(poolCap),
           String(config.publicDailyIpLimit),
@@ -265,7 +278,7 @@ export function createRedisBudgetStore(
       return {
         allowed: true,
         pool,
-        reservedUsd: config.estimatedRequestReserveUsd,
+        reservedUsd: effectiveReserveUsd,
         reservationId: `${pool}:${dayKey}:${Date.now()}`,
         dayKey,
         ipHash,
@@ -275,16 +288,21 @@ export function createRedisBudgetStore(
     },
 
     async settle(reservation, actualCostUsd) {
-      if (!reservation.allowed || reservation.pool === "BYOK") return;
+      if (!reservation.allowed) return;
       const clampedActual = Math.max(
         0,
         Math.min(reservation.reservedUsd, actualCostUsd)
       );
-      const refund = Math.max(0, reservation.reservedUsd - clampedActual);
+      const refund =
+        reservation.pool === "BYOK"
+          ? 0
+          : Math.max(0, reservation.reservedUsd - clampedActual);
       const poolKey =
         reservation.pool === "JUDGE"
           ? "refract:budget:judge_usd"
-          : `refract:budget:public:${reservation.dayKey}`;
+          : reservation.pool === "BYOK"
+            ? `refract:budget:byok:${reservation.dayKey}`
+            : `refract:budget:public:${reservation.dayKey}`;
 
       await redis.eval(
         SETTLE_LUA,
@@ -335,10 +353,6 @@ export function createMemoryBudgetStore(): BudgetStore & {
           ipHash,
         };
       }
-      if (pool === "BYOK") {
-        return { allowed: true, pool, reservedUsd: 0, dayKey, ipHash };
-      }
-
       if (inflight >= config.maxInFlight) {
         return {
           allowed: false,
@@ -348,6 +362,34 @@ export function createMemoryBudgetStore(): BudgetStore & {
           reservedUsd: 0,
           dayKey,
           ipHash,
+        };
+      }
+
+      if (pool === "BYOK") {
+        const byokIpKey = `byok:${ipHash}:${dayKey}`;
+        const count = ipCounts.get(byokIpKey) ?? 0;
+        if (count >= config.publicDailyIpLimit) {
+          return {
+            allowed: false,
+            pool,
+            reason: "IP_DAILY_RATE_LIMIT_EXCEEDED",
+            httpStatus: 429,
+            reservedUsd: 0,
+            dayKey,
+            ipHash,
+          };
+        }
+        ipCounts.set(byokIpKey, count + 1);
+        inflight += 1;
+        return {
+          allowed: true,
+          pool,
+          reservedUsd: 0,
+          reservationId: `BYOK:${Date.now()}`,
+          dayKey,
+          ipHash,
+          globalSpentUsd: globalUsd,
+          poolSpentUsd: 0,
         };
       }
 
@@ -456,8 +498,9 @@ export function createMemoryBudgetStore(): BudgetStore & {
     },
 
     async settle(reservation, actualCostUsd) {
-      if (!reservation.allowed || reservation.pool === "BYOK") return;
+      if (!reservation.allowed) return;
       if (inflight > 0) inflight -= 1;
+      if (reservation.pool === "BYOK") return;
 
       const clampedActual = Math.max(
         0,

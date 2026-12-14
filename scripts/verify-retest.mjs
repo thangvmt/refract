@@ -6,33 +6,33 @@ const RETEST_CASES = [
     name: "trio_verified",
     snapshotId: "binance_chr_btc_verified",
     expectedVerdict: "VERIFIED",
-    expectedSpreadStatus: "SNAPSHOT_REPLAY",
+    expectedSpreadStatus: "UNAVAILABLE",
   },
   {
     name: "trio_refuted",
     snapshotId: "binance_chr_all_spot_refuted",
     expectedVerdict: "REFUTED",
-    expectedSpreadStatus: "SNAPSHOT_REPLAY",
+    expectedSpreadStatus: "UNAVAILABLE",
   },
   {
     name: "trio_unverified",
     snapshotId: "no_source_rumor_unverified",
     expectedVerdict: "UNVERIFIED",
-    expectedSpreadStatus: "SNAPSHOT_REPLAY",
+    expectedSpreadStatus: "UNAVAILABLE",
   },
   {
     name: "ablation_disable_sn64",
     snapshotId: "binance_chr_btc_verified",
     disabledSubnets: [64],
     expectedVerdict: "UNVERIFIED",
-    expectedSpreadStatus: "SNAPSHOT_REPLAY",
+    expectedSpreadStatus: "UNAVAILABLE",
   },
   {
     name: "ablation_disable_sn22",
     snapshotId: "binance_chr_btc_verified",
     disabledSubnets: [22],
     expectedVerdict: "UNVERIFIED",
-    expectedSpreadStatus: "SNAPSHOT_REPLAY",
+    expectedSpreadStatus: "UNAVAILABLE",
   },
   {
     name: "ablation_disable_sn13",
@@ -41,15 +41,46 @@ const RETEST_CASES = [
     expectedVerdict: "VERIFIED",
     expectedSpreadStatus: "UNAVAILABLE",
   },
+  {
+    name: "haedal_fdusd_verified",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "HAEDAL",
+      pair: "HAEDAL/FDUSD",
+    },
+    expectedVerdict: "VERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "haedal_usdc_refuted",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "HAEDAL",
+      pair: "HAEDAL/USDC",
+    },
+    expectedVerdict: "REFUTED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "missing_date_unverified",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      effectiveDate: null,
+    },
+    expectedVerdict: "UNVERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
 ];
 
 const summary = RETEST_CASES.map((tc) => {
   const run1 = runSnapshotReplay({
     snapshotId: tc.snapshotId,
+    claimOverride: tc.claimOverride,
     disabledSubnets: tc.disabledSubnets,
   });
   const run2 = runSnapshotReplay({
     snapshotId: tc.snapshotId,
+    claimOverride: tc.claimOverride,
     disabledSubnets: tc.disabledSubnets,
   });
 
@@ -63,13 +94,11 @@ const summary = RETEST_CASES.map((tc) => {
     tc.expectedVerdict,
     `${tc.name}: run2 expected verdict ${tc.expectedVerdict}, got ${run2.verdict}`
   );
-  if (tc.expectedSpreadStatus) {
-    assert.equal(
-      run1.spread.status,
-      tc.expectedSpreadStatus,
-      `${tc.name}: expected spread.status ${tc.expectedSpreadStatus}, got ${run1.spread.status}`
-    );
-  }
+  assert.equal(
+    run1.spread.status,
+    tc.expectedSpreadStatus,
+    `${tc.name}: expected spread.status ${tc.expectedSpreadStatus}, got ${run1.spread.status}`
+  );
   assert.equal(
     run1.receiptHash,
     run2.receiptHash,

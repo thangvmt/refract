@@ -148,11 +148,14 @@ export function parseMacrocosmosSpread(rawBody: string): SpreadContext {
 export async function fetchSpreadWithSn13(params: {
   keywords: string[];
   apiKey?: string;
+  allowServerEnvKey?: boolean;
 }): Promise<{
   spread: SpreadContext;
   trace: SubnetTraceEntry;
 }> {
-  const apiKey = params.apiKey?.trim() || process.env.MACROCOSMOS_API_KEY?.trim();
+  const apiKey =
+    params.apiKey?.trim() ||
+    (params.allowServerEnvKey === false ? undefined : process.env.MACROCOSMOS_API_KEY?.trim());
   const cleanKeywords = params.keywords
     .map((k) => k.trim())
     .filter((k) => k.length >= 2)
@@ -195,7 +198,7 @@ export async function fetchSpreadWithSn13(params: {
         keyword_mode: "any",
         limit: 5,
       },
-      18_000
+      8_000
     );
 
     if (res.status < 200 || res.status >= 300) {

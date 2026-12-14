@@ -149,7 +149,16 @@ function detectScopeFromOfficialText(
 
 function extractPairsFromText(text: string): string[] {
   const matches = text.match(/\b[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}\b/g) ?? [];
-  return Array.from(new Set(matches.map((m) => m.toUpperCase())));
+  const filtered = matches
+    .map((m) => m.toUpperCase())
+    .filter((pair) => {
+      const [base, quote] = pair.split("/");
+      if (!base || !quote) return false;
+      if (pair === "N/A" || pair === "24/7" || pair === "HTTP/2") return false;
+      // Require both sides to start with an alphabetic ticker char or contain letters cleanly (avoid 2025/12)
+      return /[A-Z]{2,}/.test(base) && /[A-Z]{2,}/.test(quote);
+    });
+  return Array.from(new Set(filtered));
 }
 
 function extractDateFromText(title: string, bodyText: string, publishedUtc: string | null): string | null {
@@ -402,8 +411,8 @@ export function evaluateClaim(
   const scopeCheck = scopeCompatibility(normalizedClaim, officialClaim, detectedPairs);
 
   const dateMatches =
-    claimedDate === null ||
-    officialClaim.effectiveDate === null ||
+    claimedDate !== null &&
+    officialClaim.effectiveDate !== null &&
     claimedDate === officialClaim.effectiveDate;
   const dateContradiction =
     claimedDate !== null &&

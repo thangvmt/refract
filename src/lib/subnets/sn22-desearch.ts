@@ -68,12 +68,15 @@ export function parseDesearchResults(rawBody: string): DesearchHit[] {
 export async function searchOfficialSourcesWithSn22(params: {
   claim: ClaimFields;
   apiKey?: string;
+  allowServerEnvKey?: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<{
   hits: DesearchHit[];
   trace: SubnetTraceEntry;
 }> {
-  const apiKey = params.apiKey?.trim() || process.env.DESEARCH_API_KEY?.trim();
+  const apiKey =
+    params.apiKey?.trim() ||
+    (params.allowServerEnvKey === false ? undefined : process.env.DESEARCH_API_KEY?.trim());
   const started = Date.now();
   const query = buildDesearchQuery(params.claim);
   const url = `${DESEARCH_WEB_ENDPOINT}?query=${encodeURIComponent(query)}`;

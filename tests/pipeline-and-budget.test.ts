@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   createMemoryBudgetStore,
+  verifyTurnstileToken,
   type BudgetConfig,
 } from "../src/lib/budget-guard";
 import { runVerificationPipeline } from "../src/lib/pipeline";
 import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread } from "../src/lib/subnets/sn13-macrocosmos";
-import { parseDesearchResults } from "../src/lib/subnets/sn22-desearch";
+import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
 import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
 
 describe("snapshot replay, toggle ablation, and T2 contracts", () => {
@@ -48,13 +49,29 @@ describe("snapshot replay, toggle ablation, and T2 contracts", () => {
     expect(receipt.verdict).toBe("REFUTED");
   });
 
-  it("enforces honest Toggle Ablation for SN22 (verdict drops) vs SN13 (context only)", async () => {
+  it("enforces honest Toggle Ablation for SN22, SN64 (even after claimOverride), and SN13", async () => {
     const withoutSn22 = await runVerificationPipeline({
       mode: "SNAPSHOT",
       snapshotId: "binance_chr_btc_verified",
       disabledSubnets: [22],
     });
     expect(withoutSn22.receipt.verdict).toBe("UNVERIFIED");
+
+    const withoutSn64AfterOverride = await runVerificationPipeline({
+      mode: "SNAPSHOT",
+      snapshotId: "binance_chr_btc_verified",
+      claimOverride: {
+        asset: "HAEDAL",
+        pair: "HAEDAL/FDUSD",
+      },
+      disabledSubnets: [64],
+    });
+    expect(withoutSn64AfterOverride.receipt.verdict).toBe("UNVERIFIED");
+    expect(withoutSn64AfterOverride.receipt.claim.pairs).toEqual(["HAEDAL/FDUSD"]);
+    expect(withoutSn64AfterOverride.receipt.claim.quote).not.toContain("CHR/BTC");
+    expect(
+      withoutSn64AfterOverride.receipt.subnetTrace.find((t) => t.netUid === 64)?.status
+    ).toBe("UNAVAILABLE");
 
     const withoutSn13 = await runVerificationPipeline({
       mode: "SNAPSHOT",
@@ -234,5 +251,69 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     const j3 = await store.reserve({ pool: "JUDGE", ipHash: "j3", dayKey: "2026-12-14", config: cfg });
     expect(j3.allowed).toBe(false);
     expect(j3.reason).toBe("GLOBAL_BUDGET_CAP_EXCEEDED");
+  });
+
+  it("enforces BYOK rate-limit, max_in_flight, kill-switch, and isolates server env keys", async () => {
+    const store = createMemoryBudgetStore();
+    const cfg: BudgetConfig = { ...BASE_CONFIG, publicDailyCapUsd: 1, maxInFlight: 2, publicDailyIpLimit: 2 };
+
+    const ks = await store.reserve({
+      pool: "BYOK",
+      ipHash: "byok-ip",
+      dayKey: "2026-12-14",
+      config: { ...cfg, liveVerifyEnabled: false },
+    });
+    expect(ks.allowed).toBe(false);
+    expect(ks.httpStatus).toBe(503);
+
+    const b1 = await store.reserve({ pool: "BYOK", ipHash: "byok-ip", dayKey: "2026-12-14", config: cfg });
+    const b2 = await store.reserve({ pool: "BYOK", ipHash: "byok-ip", dayKey: "2026-12-14", config: cfg });
+    expect(b1.allowed && b2.allowed).toBe(true);
+    const b3Concurrent = await store.reserve({ pool: "BYOK", ipHash: "other-byok", dayKey: "2026-12-14", config: cfg });
+    expect(b3Concurrent.reason).toBe("MAX_IN_FLIGHT_EXCEEDED");
+
+    await store.settle(b1, 0);
+    await store.settle(b2, 0);
+
+    const b3Ip = await store.reserve({ pool: "BYOK", ipHash: "byok-ip", dayKey: "2026-12-14", config: cfg });
+    expect(b3Ip.allowed).toBe(false);
+    expect(b3Ip.reason).toBe("IP_DAILY_RATE_LIMIT_EXCEEDED");
+
+    // Partial BYOK must NOT use process.env.DESEARCH_API_KEY
+    const prevKey = process.env.DESEARCH_API_KEY;
+    process.env.DESEARCH_API_KEY = "mock_server_key_isolated";
+    try {
+      const sn22 = await searchOfficialSourcesWithSn22({
+        claim: {
+          exchange: "BINANCE",
+          asset: "CHR",
+          pair: "CHR/BTC",
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2025-12-12",
+          quote: "test",
+        },
+        allowServerEnvKey: false,
+      });
+      expect(sn22.trace.status).toBe("UNAVAILABLE");
+      expect(sn22.hits).toHaveLength(0);
+    } finally {
+      if (prevKey === undefined) delete process.env.DESEARCH_API_KEY;
+      else process.env.DESEARCH_API_KEY = prevKey;
+    }
+  });
+
+  it("fails closed in verifyTurnstileToken when TURNSTILE_SECRET_KEY is missing in production", async () => {
+    const prevSecret = process.env.TURNSTILE_SECRET_KEY;
+    const prevNodeEnv = process.env.NODE_ENV;
+    delete process.env.TURNSTILE_SECRET_KEY;
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    try {
+      const ok = await verifyTurnstileToken(undefined, "1.2.3.4");
+      expect(ok).toBe(false);
+    } finally {
+      if (prevSecret !== undefined) process.env.TURNSTILE_SECRET_KEY = prevSecret;
+      if (prevNodeEnv !== undefined) (process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv;
+    }
   });
 });

@@ -23,6 +23,7 @@ export interface VerificationPipelineInput {
   officialUrlHint?: string;
   claimOverride?: Partial<ClaimFields>;
   disabledSubnets?: number[];
+  byokOnly?: boolean;
   byok?: {
     chutesApiKey?: string;
     desearchApiKey?: string;
@@ -107,7 +108,9 @@ export async function runVerificationPipeline(
     quote: input.claimText?.trim() || "No claim text extracted",
   };
 
-  if (disabled.has(64) && !input.claimOverride) {
+  const allowServerEnvKey = !input.byokOnly;
+
+  if (disabled.has(64) || (input.byokOnly && !input.byok?.chutesApiKey?.trim() && !(input.claimOverride && Object.keys(input.claimOverride).length >= 5))) {
     traces.push({
       netUid: 64,
       name: "Chutes",
@@ -117,15 +120,18 @@ export async function runVerificationPipeline(
       latencyMs: 0,
       actualCostUsd: 0,
       payloadSha256: null,
-      role: "Disabled via Toggle Ablation",
+      role: disabled.has(64)
+        ? "Disabled via Toggle Ablation"
+        : "BYOK requires user-supplied CHUTES_API_KEY (server env key isolated)",
     });
 
     const receiptBody = {
       receiptVersion: "1.0" as const,
       mode: "LIVE" as const,
       verdict: "UNVERIFIED" as const,
-      verdictReason:
-        "Fail-closed: SN64 Chutes OCR extraction is disabled via ablation toggle.",
+      verdictReason: disabled.has(64)
+        ? "Fail-closed: SN64 Chutes OCR extraction is disabled via ablation toggle."
+        : "Fail-closed: BYOK mode requires a valid CHUTES_API_KEY; server keys are isolated.",
       claim,
       officialClaim: null,
       fieldDiffs: [
@@ -175,13 +181,18 @@ export async function runVerificationPipeline(
       imageDataUrl,
       claimText: input.claimText,
       apiKey: input.byok?.chutesApiKey,
+      allowServerEnvKey,
     });
     claim = { ...sn64Res.claim, ...(input.claimOverride ?? {}) };
     totalCostUsd += sn64Res.trace.actualCostUsd ?? 0;
     traces.push(sn64Res.trace);
   }
 
-  // Run SN13 social spread check in parallel with official source lookup
+  // Run SN13 social spread check in parallel with official source lookup (capped at 8s)
+  const sn13Keywords = [claim.exchange, claim.asset]
+    .map((k) => k.trim())
+    .filter((k) => k.length >= 2 && k.toUpperCase() !== "UNKNOWN");
+
   const spreadPromise = disabled.has(13)
     ? Promise.resolve<{ spread: SpreadContext; trace: SubnetTraceEntry }>({
         spread: {
@@ -204,17 +215,17 @@ export async function runVerificationPipeline(
         },
       })
     : fetchSpreadWithSn13({
-        keywords: [`${claim.exchange} ${claim.asset}`.trim()],
+        keywords: sn13Keywords,
         apiKey: input.byok?.macrocosmosApiKey,
+        allowServerEnvKey,
       });
 
-  let candidateUrl: string | null =
-    input.officialUrlHint && isAllowlistedUrl(input.officialUrlHint)
-      ? input.officialUrlHint
-      : null;
+  const candidateUrls: string[] = [];
+  if (input.officialUrlHint && isAllowlistedUrl(input.officialUrlHint)) {
+    candidateUrls.push(input.officialUrlHint);
+  }
 
   if (disabled.has(22)) {
-    candidateUrl = null;
     traces.push({
       netUid: 22,
       name: "Desearch",
@@ -226,14 +237,17 @@ export async function runVerificationPipeline(
       payloadSha256: null,
       role: "Disabled via Toggle Ablation (primary source discovery off)",
     });
-  } else if (!candidateUrl) {
+  } else if (candidateUrls.length === 0) {
     const sn22Res = await searchOfficialSourcesWithSn22({
       claim,
       apiKey: input.byok?.desearchApiKey,
+      allowServerEnvKey,
     });
     totalCostUsd += sn22Res.trace.actualCostUsd ?? 0;
     traces.push(sn22Res.trace);
-    candidateUrl = sn22Res.hits[0]?.link ?? null;
+    for (const hit of sn22Res.hits.slice(0, 3)) {
+      candidateUrls.push(hit.link);
+    }
   } else {
     traces.push({
       netUid: 22,
@@ -249,19 +263,38 @@ export async function runVerificationPipeline(
   }
 
   let sourceRecord: SourceVerificationInput | null = null;
-  if (candidateUrl) {
-    try {
-      const fetched = await fetchOfficialSource(candidateUrl);
-      sourceRecord = {
-        officialUrl: fetched.officialUrl,
-        domain: fetched.domain,
-        publishedUtc: fetched.publishedUtc,
-        title: fetched.title,
-        bodyText: fetched.bodyText,
-        fetchedVia: fetched.fetchedVia,
-      };
-    } catch {
-      sourceRecord = null;
+  if (candidateUrls.length > 0) {
+    const assetToken = claim.asset.trim().replace(/[^A-Za-z0-9]/g, "");
+    const assetMatcher =
+      assetToken && assetToken.toUpperCase() !== "UNKNOWN"
+        ? new RegExp(`\\b${assetToken}\\b`, "i")
+        : null;
+
+    let firstValidSource: SourceVerificationInput | null = null;
+    for (const url of candidateUrls) {
+      try {
+        const fetched = await fetchOfficialSource(url);
+        const rec: SourceVerificationInput = {
+          officialUrl: fetched.officialUrl,
+          domain: fetched.domain,
+          publishedUtc: fetched.publishedUtc,
+          title: fetched.title,
+          bodyText: fetched.bodyText,
+          fetchedVia: fetched.fetchedVia,
+        };
+        if (!firstValidSource) {
+          firstValidSource = rec;
+        }
+        if (!assetMatcher || assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
+          sourceRecord = rec;
+          break;
+        }
+      } catch {
+        // Try next allowlisted hit cleanly
+      }
+    }
+    if (!sourceRecord) {
+      sourceRecord = firstValidSource;
     }
   }
 
@@ -276,6 +309,7 @@ export async function runVerificationPipeline(
       decisiveClause: evaluation.sourceProof.decisiveClause,
       officialUrl: evaluation.sourceProof.officialUrl,
       apiKey: input.byok?.chutesApiKey,
+      allowServerEnvKey,
     });
     totalCostUsd += sum.costUsd;
     if (sum.summary) {

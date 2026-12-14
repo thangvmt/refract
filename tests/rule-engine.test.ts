@@ -12,10 +12,10 @@ const BINANCE_CHR_SOURCE: SourceVerificationInput = {
   officialUrl:
     "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
   domain: "www.binance.com",
-  publishedUtc: "2025-12-12T03:00:00.000Z",
+  publishedUtc: "2025-12-10T03:00:00.000Z",
   title: "Notice of Removal of Spot Trading Pairs - 2025-12-12",
   bodyText:
-    "Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC, HAEDAL/USDC.",
+    "Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC, HAEDAL/FDUSD, LISTA/BNB, POWR/BTC, PROVE/BNB, UMA/BTC, ZRX/BTC.",
   fetchedVia: "BINANCE_CMS_API",
 };
 
@@ -131,5 +131,28 @@ describe("deterministic rule engine", () => {
     expect(parsed.officialClaim.asset).toBe("CHR");
     expect(parsed.officialClaim.pair).toBe("CHR/BTC");
     expect(parsed.officialClaim.effectiveDate).toBe("2025-12-12");
+  });
+
+  it("verifies HAEDAL/FDUSD and refutes HAEDAL/USDC against full 8-pair Binance notice", () => {
+    const haedalFdusd = evaluateClaim(
+      { ...BASE_CLAIM, asset: "HAEDAL", pair: "HAEDAL/FDUSD" },
+      BINANCE_CHR_SOURCE
+    );
+    expect(haedalFdusd.verdict).toBe("VERIFIED");
+
+    const haedalUsdc = evaluateClaim(
+      { ...BASE_CLAIM, asset: "HAEDAL", pair: "HAEDAL/USDC" },
+      BINANCE_CHR_SOURCE
+    );
+    expect(haedalUsdc.verdict).toBe("REFUTED");
+  });
+
+  it("fails closed to UNVERIFIED when claimed effectiveDate is missing (null)", () => {
+    const missingDate = evaluateClaim(
+      { ...BASE_CLAIM, effectiveDate: null },
+      BINANCE_CHR_SOURCE
+    );
+    expect(missingDate.verdict).toBe("UNVERIFIED");
+    expect(missingDate.verdictReason).not.toContain("effective date all match");
   });
 });

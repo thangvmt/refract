@@ -103,12 +103,15 @@ export async function extractClaimWithSn64(params: {
   imageDataUrl?: string;
   claimText?: string;
   apiKey?: string;
+  allowServerEnvKey?: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<{
   claim: ClaimFields;
   trace: SubnetTraceEntry;
 }> {
-  const apiKey = params.apiKey?.trim() || process.env.CHUTES_API_KEY?.trim();
+  const apiKey =
+    params.apiKey?.trim() ||
+    (params.allowServerEnvKey === false ? undefined : process.env.CHUTES_API_KEY?.trim());
   const model = params.imageDataUrl
     ? CHUTES_DEFAULT_VISION_MODEL
     : CHUTES_DEFAULT_TEXT_MODEL;
@@ -204,9 +207,12 @@ export async function summarizeWithSn64(params: {
   decisiveClause: string | null;
   officialUrl: string | null;
   apiKey?: string;
+  allowServerEnvKey?: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<{ summary: string; costUsd: number; latencyMs: number }> {
-  const apiKey = params.apiKey?.trim() || process.env.CHUTES_API_KEY?.trim();
+  const apiKey =
+    params.apiKey?.trim() ||
+    (params.allowServerEnvKey === false ? undefined : process.env.CHUTES_API_KEY?.trim());
   if (!apiKey) {
     return { summary: params.verdictReason, costUsd: 0, latencyMs: 0 };
   }
