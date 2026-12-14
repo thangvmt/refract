@@ -202,16 +202,33 @@ function extractPairsFromText(text: string): string[] {
   return Array.from(new Set(filtered));
 }
 
+function stripNonEffectiveDatePhrases(text: string): string {
+  return text
+    .replace(
+      /\b(?:published|posted|updated|announced|released|created|last\s+updated)\s*(?:on|at|:)?\s*\d{4}-\d{2}-\d{2}\b/gi,
+      " "
+    )
+    .replace(
+      /\b(?:[A-Z][A-Za-z0-9&.-]{1,24}\s+){0,2}team\s*,?\s*\d{4}-\d{2}-\d{2}\b/gi,
+      " "
+    );
+}
+
 function extractDateFromText(title: string, bodyText: string): string | null {
-  const effectiveContextBody = bodyText.match(
-    /(?:at|on|effective|from|starting|cease trading[^.\n]*?)\s+(\d{4}-\d{2}-\d{2})\b/i
+  const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
+
+  const actionAnchored = cleanedBody.match(
+    /\b(?:cease trading|remove|delist|will list|opens?\s+trading|suspend trading|halt trading|effective|starting|from)[^.\n]{0,160}?\b(\d{4}-\d{2}-\d{2})\b/i
   );
-  if (effectiveContextBody?.[1]) return effectiveContextBody[1];
+  if (actionAnchored?.[1]) return actionAnchored[1];
 
-  const bodyIso = bodyText.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (bodyIso?.[1]) return bodyIso[1];
+  const utcAnchored = cleanedBody.match(
+    /\b(?:at|on)\s+(\d{4}-\d{2}-\d{2})\s+\d{2}:\d{2}\s*\(?UTC\)?/i
+  );
+  if (utcAnchored?.[1]) return utcAnchored[1];
 
-  const titleIso = title.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  const cleanedTitle = stripNonEffectiveDatePhrases(title);
+  const titleIso = cleanedTitle.match(/\b(\d{4}-\d{2}-\d{2})\b/);
   if (titleIso?.[1]) return titleIso[1];
 
   return null;
@@ -375,6 +392,16 @@ function scopeCompatibility(
     };
   }
 
+  if (claimedScope === "UNKNOWN" || officialScope === "UNKNOWN") {
+    return {
+      ok: false,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial,
+    };
+  }
+
   if (
     claimedScope === "SPECIFIC_PAIR" &&
     (claimedPairs.length === 0 || invalidPairTokens.length > 0)
@@ -408,30 +435,20 @@ function scopeCompatibility(
     };
   }
 
-  if (claimedScope !== "UNKNOWN" && officialScope !== "UNKNOWN") {
-    if (claimedScope !== officialScope) {
-      return {
-        ok: false,
-        contradictory: true,
-        claimedDisplay: claimedScope,
-        officialDisplay: officialScope,
-        missingFromOfficial: [],
-      };
-    }
+  if (claimedScope !== officialScope) {
     return {
-      ok: true,
-      contradictory: false,
+      ok: false,
+      contradictory: true,
       claimedDisplay: claimedScope,
       officialDisplay: officialScope,
       missingFromOfficial: [],
     };
   }
-
   return {
-    ok: false,
+    ok: true,
     contradictory: false,
-    claimedDisplay: claimedPairs[0] ?? claimedScope,
-    officialDisplay: official.pair ?? officialScope,
+    claimedDisplay: claimedScope,
+    officialDisplay: officialScope,
     missingFromOfficial: [],
   };
 }
@@ -543,6 +560,12 @@ export function evaluateClaim(
     invalidPairTokens
   );
   const missingFromOfficial = scopeCheck.missingFromOfficial;
+  const quoteMissingFromOfficial =
+    officialPairs.size > 0
+      ? extractPairsFromText(rawClaim.quote).filter(
+          (p) => !officialPairs.has(p) && !claimedPairs.includes(p)
+        )
+      : [];
 
   const dateMatches =
     claimedDate !== null &&
@@ -583,6 +606,15 @@ export function evaluateClaim(
             },
           ]
         : [];
+
+  const quotePairDiffs: FieldDiff[] = quoteMissingFromOfficial.map((p) => ({
+    field: "pair" as const,
+    claimedValue: p,
+    officialValue: officialPairsListStr
+      ? `NOT IN OFFICIAL LIST (${officialPairsListStr})`
+      : null,
+    status: "MISMATCH" as const,
+  }));
 
   const fieldDiffs: FieldDiff[] = [
     {
@@ -627,6 +659,7 @@ export function evaluateClaim(
           : "MISSING",
     },
     ...pairDiffs,
+    ...quotePairDiffs,
     {
       field: "effectiveDate",
       claimedValue: claimedDate,
@@ -710,6 +743,16 @@ export function evaluateClaim(
     };
   }
 
+  if (quoteMissingFromOfficial.length > 0) {
+    return {
+      verdict: "REFUTED",
+      verdictReason: `Refuted: claimed quote cites pair(s) ${quoteMissingFromOfficial.join(", ")} absent from the official announcement (official pairs: ${officialPairsListStr}).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
   if (actionCheck.contradictory) {
     return {
       verdict: "REFUTED",
@@ -748,6 +791,7 @@ export function evaluateClaim(
     !isAssetPairBaseMismatch &&
     !isMissingRequiredPair &&
     missingFromOfficial.length === 0 &&
+    quoteMissingFromOfficial.length === 0 &&
     actionCheck.match &&
     scopeCheck.ok &&
     dateMatches &&

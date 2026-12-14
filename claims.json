@@ -31,7 +31,7 @@
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [464, 772],
+      "lineRange": [481, 816],
       "verifier": "tests/rule-engine.test.ts"
     },
     {

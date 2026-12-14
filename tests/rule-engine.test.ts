@@ -286,4 +286,64 @@ describe("deterministic rule engine", () => {
     const realNoticeEffDateClaim = evaluateClaim(BASE_CLAIM, BINANCE_CHR_SOURCE);
     expect(realNoticeEffDateClaim.verdict).toBe("VERIFIED");
   });
+
+  it("ignores footer signature dates (May FAIL A) and inline publish dates (May FAIL B)", () => {
+    const signatureDateOnlySource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
+      domain: "www.binance.com",
+      publishedUtc: "2025-12-10T03:00:00.000Z",
+      title: "Notice of Removal of Spot Trading Pairs",
+      bodyText:
+        "Binance will remove and cease trading on the following spot trading pairs: CHR/BTC Binance Team 2025-12-10",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const failA = evaluateClaim(
+      { ...BASE_CLAIM, effectiveDate: "2025-12-10" },
+      signatureDateOnlySource
+    );
+    expect(failA.officialClaim?.effectiveDate).toBeNull();
+    expect(failA.verdict).toBe("UNVERIFIED");
+
+    const inlinePublishedSource: SourceVerificationInput = {
+      ...BINANCE_CHR_SOURCE,
+      bodyText: `Published on 2025-12-10. ${BINANCE_CHR_SOURCE.bodyText}`,
+    };
+    const failB = evaluateClaim(
+      { ...BASE_CLAIM, effectiveDate: "2025-12-10" },
+      inlinePublishedSource
+    );
+    expect(failB.officialClaim?.effectiveDate).toBe("2025-12-12");
+    expect(failB.verdict).toBe("REFUTED");
+  });
+
+  it("fails closed to UNVERIFIED when claimed scope is UNKNOWN (August P2 #1)", () => {
+    const unknownScope = evaluateClaim(
+      { ...BASE_CLAIM, scope: "UNKNOWN" },
+      BINANCE_CHR_SOURCE
+    );
+    expect(unknownScope.verdict).toBe("UNVERIFIED");
+  });
+
+  it("refutes unlisted pairs mentioned inside claimed quote (August P2 #2)", () => {
+    const quoteForgedPair = evaluateClaim(
+      {
+        ...BASE_CLAIM,
+        pair: "CHR/BTC",
+        pairs: ["CHR/BTC"],
+        quote: "Binance will remove CHR/BTC and ETH/BTC on 2025-12-12.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(quoteForgedPair.verdict).toBe("REFUTED");
+    expect(quoteForgedPair.verdictReason).toContain("ETH/BTC");
+    expect(
+      quoteForgedPair.fieldDiffs.some(
+        (d) =>
+          d.field === "pair" &&
+          d.claimedValue === "ETH/BTC" &&
+          d.status === "MISMATCH"
+      )
+    ).toBe(true);
+  });
 });

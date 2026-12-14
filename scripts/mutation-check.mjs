@@ -64,6 +64,18 @@ const MUTANTS = [
     replacement:
       "  const effectiveDate = extractDateFromText(source.title, source.bodyText) ?? normalizeDate(source.publishedUtc);",
   },
+  {
+    id: "M10_SKIP_STRIP_PUBLISH_SIGNATURE_DATES",
+    description: "Skip stripping inline publish/signature dates before extracting effectiveDate",
+    target: "  const cleanedBody = stripNonEffectiveDatePhrases(bodyText);",
+    replacement: "  const cleanedBody = bodyText;",
+  },
+  {
+    id: "M11_ALLOW_UNKNOWN_SCOPE_VERIFIED",
+    description: "Allow UNKNOWN claimed scope to pass when pair matches",
+    target: '  if (claimedScope === "UNKNOWN" || officialScope === "UNKNOWN") {',
+    replacement: '  if (false && (claimedScope === "UNKNOWN" || officialScope === "UNKNOWN")) {',
+  },
 ];
 
 // Normalize CRLF vs LF before matching targets

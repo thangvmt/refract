@@ -198,7 +198,10 @@ export function ProofCardModal({
 
       // Subnet pills strip
       const traceSummary = receipt.subnetTrace
-        .map((t) => `${t.netUid ? `SN${t.netUid}` : "RULE"}:${t.status}`)
+        .map(
+          (t) =>
+            `${t.netUid ? `SN${t.netUid}` : t.name.includes("Binance") ? "CMS" : "RULE"}:${t.status}`
+        )
         .join("   |   ");
       ctx.fillStyle = "#a1a1aa";
       ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
