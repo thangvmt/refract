@@ -223,12 +223,12 @@ export async function summarizeWithSn64(params: {
       body: JSON.stringify({
         model: CHUTES_DEFAULT_TEXT_MODEL,
         temperature: 0,
-        max_tokens: 160,
+        max_tokens: 280,
         messages: [
           {
             role: "system",
             content:
-              "Write a concise 2-sentence verification summary grounded strictly in the provided verdict, reason, and decisive clause [SRC-1]. Never alter the verdict.",
+              "Write 1-2 concise plain-text sentences grounded strictly in the provided verdict, reason, and decisive clause [SRC-1]. No markdown, no bullet points, no <think> tags. Never alter the verdict. End with a period.",
           },
           {
             role: "user",
@@ -258,9 +258,13 @@ export async function summarizeWithSn64(params: {
     };
     const text = stripReasoningAndFences(
       String(parsed.choices?.[0]?.message?.content ?? "")
-    );
+    )
+      .replace(/\*{1,2}/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const isComplete = text.length >= 20 && /[.!?]$/.test(text);
     return {
-      summary: text || params.verdictReason,
+      summary: isComplete ? text : params.verdictReason,
       costUsd: computeUsageCostUsd(CHUTES_DEFAULT_TEXT_MODEL, parsed.usage),
       latencyMs: Date.now() - started,
     };

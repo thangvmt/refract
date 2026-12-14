@@ -204,10 +204,7 @@ export async function runVerificationPipeline(
         },
       })
     : fetchSpreadWithSn13({
-        keywords: [
-          `${claim.exchange} ${claim.asset}`.trim(),
-          claim.pair ?? claim.asset,
-        ],
+        keywords: [`${claim.exchange} ${claim.asset}`.trim()],
         apiKey: input.byok?.macrocosmosApiKey,
       });
 
