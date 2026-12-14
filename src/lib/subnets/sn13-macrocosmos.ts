@@ -1,0 +1,259 @@
+import { createHash } from "node:crypto";
+import http2 from "node:http2";
+import type { SpreadContext, SpreadPost, SubnetTraceEntry } from "../schemas";
+
+export const MACROCOSMOS_ORIGIN = "https://constellation.api.cloud.macrocosmos.ai";
+export const MACROCOSMOS_PATH = "/sn13.v1.Sn13Service/OnDemandData";
+
+function http2PostJson(
+  origin: string,
+  reqPath: string,
+  headers: Record<string, string>,
+  bodyObj: unknown,
+  timeoutMs: number
+): Promise<{ status: number; latencyMs: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const client = http2.connect(origin);
+    const payload = Buffer.from(JSON.stringify(bodyObj), "utf8");
+    let settled = false;
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        client.close();
+        reject(new Error(`SN13 HTTP/2 timed out after ${timeoutMs}ms`));
+      }
+    }, timeoutMs);
+
+    client.on("error", (err) => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        client.close();
+        reject(err);
+      }
+    });
+
+    const req = client.request({
+      ":method": "POST",
+      ":path": reqPath,
+      "content-type": "application/json",
+      "content-length": String(payload.byteLength),
+      ...headers,
+    });
+
+    let status = 0;
+    const chunks: Buffer[] = [];
+
+    req.on("response", (respHeaders) => {
+      status = Number(respHeaders[":status"] ?? 0);
+    });
+
+    req.on("data", (chunk) => {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    });
+
+    req.on("end", () => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        client.close();
+        resolve({
+          status,
+          latencyMs: Date.now() - started,
+          body: Buffer.concat(chunks).toString("utf8"),
+        });
+      }
+    });
+
+    req.on("error", (err) => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        client.close();
+        reject(err);
+      }
+    });
+
+    req.write(payload);
+    req.end();
+  });
+}
+
+export function parseMacrocosmosSpread(rawBody: string): SpreadContext {
+  const parsed = JSON.parse(rawBody) as {
+    data?: Array<{
+      datetime?: unknown;
+      text?: unknown;
+      source?: unknown;
+      uri?: unknown;
+      url?: unknown;
+      username?: unknown;
+      author?: unknown;
+    }>;
+  };
+
+  const rows = Array.isArray(parsed?.data) ? parsed.data : [];
+  const posts: SpreadPost[] = [];
+
+  for (const row of rows) {
+    const text = typeof row.text === "string" ? row.text.trim() : "";
+    const timestampUtc =
+      typeof row.datetime === "string" ? row.datetime : new Date().toISOString();
+    const rawUrl =
+      typeof row.uri === "string"
+        ? row.uri
+        : typeof row.url === "string"
+          ? row.url
+          : "https://x.com";
+    let safeUrl = "https://x.com";
+    try {
+      const u = new URL(rawUrl);
+      if (u.protocol === "https:") safeUrl = u.toString();
+    } catch {
+      safeUrl = "https://x.com";
+    }
+
+    const platform =
+      typeof row.source === "string" && row.source.toLowerCase() === "reddit"
+        ? "REDDIT"
+        : "X";
+    const author =
+      typeof row.username === "string"
+        ? row.username
+        : typeof row.author === "string"
+          ? row.author
+          : "public-post";
+
+    posts.push({
+      platform,
+      author,
+      url: safeUrl,
+      timestampUtc,
+      snippet: text.slice(0, 180),
+    });
+  }
+
+  posts.sort((a, b) => a.timestampUtc.localeCompare(b.timestampUtc));
+
+  return {
+    status: "LIVE_SUBNET",
+    sampleSizeN: rows.length,
+    firstSeenUtc: posts[0]?.timestampUtc ?? null,
+    earliestPosts: posts.slice(0, 5),
+  };
+}
+
+export async function fetchSpreadWithSn13(params: {
+  keywords: string[];
+  apiKey?: string;
+}): Promise<{
+  spread: SpreadContext;
+  trace: SubnetTraceEntry;
+}> {
+  const apiKey = params.apiKey?.trim() || process.env.MACROCOSMOS_API_KEY?.trim();
+  const cleanKeywords = params.keywords
+    .map((k) => k.trim())
+    .filter((k) => k.length >= 2)
+    .slice(0, 4);
+
+  if (!apiKey || cleanKeywords.length === 0) {
+    return {
+      spread: {
+        status: "UNAVAILABLE",
+        sampleSizeN: 0,
+        firstSeenUtc: null,
+        earliestPosts: [],
+      },
+      trace: {
+        netUid: 13,
+        name: "Data Universe OnDemand",
+        endpoint: `${MACROCOSMOS_ORIGIN}${MACROCOSMOS_PATH}`,
+        status: "UNAVAILABLE",
+        httpStatus: null,
+        latencyMs: 0,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Social first-seen & spread check (disabled or no key)",
+      },
+    };
+  }
+
+  const started = Date.now();
+  try {
+    const res = await http2PostJson(
+      MACROCOSMOS_ORIGIN,
+      MACROCOSMOS_PATH,
+      {
+        authorization: `Bearer ${apiKey}`,
+        "connect-protocol-version": "1",
+      },
+      {
+        source: "X",
+        keywords: cleanKeywords,
+        keyword_mode: "any",
+        limit: 10,
+      },
+      12_000
+    );
+
+    if (res.status < 200 || res.status >= 300) {
+      return {
+        spread: {
+          status: "UNAVAILABLE",
+          sampleSizeN: 0,
+          firstSeenUtc: null,
+          earliestPosts: [],
+        },
+        trace: {
+          netUid: 13,
+          name: "Data Universe OnDemand",
+          endpoint: `${MACROCOSMOS_ORIGIN}${MACROCOSMOS_PATH}`,
+          status: "UNAVAILABLE",
+          httpStatus: res.status,
+          latencyMs: res.latencyMs,
+          actualCostUsd: 0,
+          payloadSha256: createHash("sha256").update(res.body, "utf8").digest("hex"),
+          role: `Social spread lookup error (HTTP ${res.status})`,
+        },
+      };
+    }
+
+    const spread = parseMacrocosmosSpread(res.body);
+    return {
+      spread,
+      trace: {
+        netUid: 13,
+        name: "Data Universe OnDemand",
+        endpoint: `${MACROCOSMOS_ORIGIN}${MACROCOSMOS_PATH}`,
+        status: "LIVE_SUBNET",
+        httpStatus: res.status,
+        latencyMs: res.latencyMs,
+        actualCostUsd: 0.005,
+        payloadSha256: createHash("sha256").update(res.body, "utf8").digest("hex"),
+        role: `First-seen & X spread context (n=${spread.sampleSizeN}, never decides verdict)`,
+      },
+    };
+  } catch {
+    return {
+      spread: {
+        status: "UNAVAILABLE",
+        sampleSizeN: 0,
+        firstSeenUtc: null,
+        earliestPosts: [],
+      },
+      trace: {
+        netUid: 13,
+        name: "Data Universe OnDemand",
+        endpoint: `${MACROCOSMOS_ORIGIN}${MACROCOSMOS_PATH}`,
+        status: "UNAVAILABLE",
+        httpStatus: null,
+        latencyMs: Date.now() - started,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Social spread lookup timed out or unavailable",
+      },
+    };
+  }
+}
