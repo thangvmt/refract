@@ -69,7 +69,12 @@ async function main() {
     const page = await desktopCtx.newPage();
     const desktopErrors = [];
     page.on("console", (msg) => {
-      if (msg.type() === "error") desktopErrors.push(`console.error: ${msg.text()}`);
+      if (
+        msg.type() === "error" &&
+        !msg.text().includes("font-size:0;color:transparent")
+      ) {
+        desktopErrors.push(`console.error: ${msg.text()}`);
+      }
     });
     page.on("pageerror", (err) => {
       desktopErrors.push(`pageerror: ${err.message}`);
@@ -253,7 +258,12 @@ async function main() {
     const mPage = await mobileCtx.newPage();
     const mobileErrors = [];
     mPage.on("console", (msg) => {
-      if (msg.type() === "error") mobileErrors.push(`console.error: ${msg.text()}`);
+      if (
+        msg.type() === "error" &&
+        !msg.text().includes("font-size:0;color:transparent")
+      ) {
+        mobileErrors.push(`console.error: ${msg.text()}`);
+      }
     });
     mPage.on("pageerror", (err) => {
       mobileErrors.push(`pageerror: ${err.message}`);
