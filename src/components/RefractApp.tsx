@@ -201,7 +201,13 @@ export function RefractApp({
       setActivePool(data.pool);
       setCacheHit(data.cacheHit);
       setActualCostUsd(data.actualCostUsd);
-      setClaimDraft(data.receipt.claim);
+      setClaimDraft({
+        ...data.receipt.claim,
+        pair:
+          data.receipt.claim.pairs && data.receipt.claim.pairs.length > 1
+            ? data.receipt.claim.pairs.join(", ")
+            : data.receipt.claim.pair,
+      });
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : "Failed to verify claim"
@@ -240,7 +246,13 @@ export function RefractApp({
         setActivePool(data.pool);
         setCacheHit(data.cacheHit);
         setActualCostUsd(data.actualCostUsd);
-        setClaimDraft(data.receipt.claim);
+        setClaimDraft({
+          ...data.receipt.claim,
+          pair:
+            data.receipt.claim.pairs && data.receipt.claim.pairs.length > 1
+              ? data.receipt.claim.pairs.join(", ")
+              : data.receipt.claim.pair,
+        });
       } catch {
         // Initial SSR receipt stays visible
       }
@@ -271,14 +283,20 @@ export function RefractApp({
     setDisabledSubnets(nextDisabled);
 
     if (isLiveMode) {
+      const { exchange, asset, action, scope, pair, effectiveDate } = claimDraft;
       await callVerifyApi({
         mode: "LIVE",
         claimText: claimTextInput.trim() || receipt.claim.quote,
         ...(officialUrlHint.trim() ? { officialUrlHint: officialUrlHint.trim() } : {}),
         ...(uploadedImageDataUrl ? { imageBase64: uploadedImageDataUrl } : {}),
-        ...(isClaimEdited ? { claimOverride: claimDraft } : {}),
+        ...(isClaimEdited
+          ? { claimOverride: { exchange, asset, action, scope, pair, effectiveDate } }
+          : {}),
         ...(nextDisabled.length > 0 ? { disabledSubnets: nextDisabled } : {}),
         ...(hasJudgeToken ? { judgeToken: judgeTokenParam } : {}),
+        ...(!hasJudgeToken && !hasByokKey && turnstileToken
+          ? { turnstileToken }
+          : {}),
         ...(hasByokKey
           ? {
               byok: {
@@ -730,7 +748,7 @@ export function RefractApp({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#23252c]">
-                    {receipt.fieldDiffs.map((diff) => {
+                    {receipt.fieldDiffs.map((diff, idx) => {
                       const rowBg =
                         diff.status === "MISMATCH"
                           ? "bg-rose-500/10"
@@ -744,7 +762,7 @@ export function RefractApp({
                             ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
                             : "border-amber-500/40 bg-amber-500/10 text-amber-300";
                       return (
-                        <tr key={diff.field} className={rowBg}>
+                        <tr key={`${diff.field}-${idx}`} className={rowBg}>
                           <td className="px-3 py-2.5 font-mono font-semibold text-zinc-300">
                             {diff.field}
                           </td>
@@ -1103,7 +1121,7 @@ export function RefractApp({
                 </div>
                 <div>
                   <label className="mb-1 block font-mono text-[11px] text-zinc-400">
-                    Pair (nullable)
+                    Pair(s) (comma-separated, nullable)
                   </label>
                   <input
                     type="text"

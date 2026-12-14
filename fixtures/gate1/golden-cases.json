@@ -6,7 +6,7 @@
       "id": "binance_chr_btc_verified",
       "description": "Authentic Binance 2025-12-12 CHR/BTC spot pair removal notice",
       "officialUrl": "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
-      "claimText": "Binance Announcement (2025-12-12): Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC, HAEDAL/USDC.",
+      "claimText": "Binance Announcement (2025-12-12): Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC, HAEDAL/FDUSD.",
       "expectedVerdict": "VERIFIED"
     },
     {

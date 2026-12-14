@@ -198,6 +198,73 @@ async function main() {
     ]);
     await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
 
+    // Round 1b P0 regression checks via Zero-Call OCR Editor
+    await dateInput.fill("2025-12-12");
+
+    // 1. Asset mismatch vs claimed pair (CHR + ENJ/BTC -> UNVERIFIED)
+    await assetInput.fill("CHR");
+    await pairInput.fill("ENJ/BTC");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
+
+    // 2. Quote currency misclaimed (BTC + CHR/BTC -> REFUTED)
+    await assetInput.fill("BTC");
+    await pairInput.fill("CHR/BTC");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // 3. SPECIFIC_PAIR missing pair (null -> UNVERIFIED)
+    await assetInput.fill("CHR");
+    await pairInput.fill("");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
+
+    // 4. Multi-pair partial forgery (CHR/BTC, ETH/BTC -> REFUTED & diff shows ETH/BTC)
+    await pairInput.fill("CHR/BTC, ETH/BTC");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+    const diffTablePartial = await page.locator("table").first().innerText();
+    assert.ok(diffTablePartial.includes("ETH/BTC"), "Diff table missing forged ETH/BTC pair row");
+
+    // 5. Authentic multi-pair subset (LISTA/BNB, PROVE/BNB -> VERIFIED & both rows shown)
+    await assetInput.fill("LISTA");
+    await pairInput.fill("LISTA/BNB, PROVE/BNB");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+    const diffTableValid = await page.locator("table").first().innerText();
+    assert.ok(
+      diffTableValid.includes("LISTA/BNB") && diffTableValid.includes("PROVE/BNB"),
+      "Diff table must render both LISTA/BNB and PROVE/BNB pair rows"
+    );
+
+    // 6. Multi-pair second pair forged (LISTA/BNB, PROVE/USDC -> REFUTED & diff shows PROVE/USDC)
+    await pairInput.fill("LISTA/BNB, PROVE/USDC");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
+    ]);
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+    const diffTableMultiFake = await page.locator("table").first().innerText();
+    assert.ok(
+      diffTableMultiFake.includes("PROVE/USDC"),
+      "Diff table missing forged PROVE/USDC pair row"
+    );
+
     // Switch back to REFUTED for crisp screenshot & modal checks
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),

@@ -25,7 +25,7 @@ export function ReceiptApiModal({
   if (!open) return null;
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://refract.vercel.app";
+    typeof window !== "undefined" ? window.location.origin : "https://refract-dusky.vercel.app";
 
   const snapshotCurl = `curl -sS -X POST "${origin}/api/verify" \\
   -H "Content-Type: application/json" \\
@@ -33,7 +33,7 @@ export function ReceiptApiModal({
 
   const liveCurl = `curl -sS -X POST "${origin}/api/verify" \\
   -H "Content-Type: application/json" \\
-  -H "x-judge-token: <YOUR_JUDGE_OR_BYOK_TOKEN>" \\
+  -H "x-judge-token: <YOUR_JUDGE_TOKEN>" \\
   -d '{"mode":"LIVE","claimText":"Binance will remove and cease trading on spot pairs at 2025-12-12 03:00 (UTC): CHR/BTC."}'`;
 
   const formattedJson = JSON.stringify(receipt, null, 2);

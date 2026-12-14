@@ -150,9 +150,13 @@ export function ProofCardModal({
       ctx.font = "700 14px ui-monospace, SFMono-Regular, monospace";
       ctx.fillText("DETERMINISTIC FIELD DIFF (CLAIMED vs OFFICIAL)", 78, 366);
 
-      const visibleDiffs = receipt.fieldDiffs.slice(0, 5);
+      const statusWeight = (s: ProofReceipt["fieldDiffs"][number]["status"]) =>
+        s === "MISMATCH" ? 0 : s === "MISSING" ? 1 : 2;
+      const visibleDiffs = [...receipt.fieldDiffs]
+        .sort((a, b) => statusWeight(a.status) - statusWeight(b.status))
+        .slice(0, 6);
       visibleDiffs.forEach((diff, i) => {
-        const y = 398 + i * 26;
+        const y = 394 + i * 23;
         const statusColor =
           diff.status === "MATCH"
             ? "#10b981"
@@ -160,13 +164,13 @@ export function ProofCardModal({
               ? "#f43f5e"
               : "#f59e0b";
         ctx.fillStyle = statusColor;
-        ctx.font = "700 14px ui-monospace, SFMono-Regular, monospace";
+        ctx.font = "700 13px ui-monospace, SFMono-Regular, monospace";
         ctx.fillText(diff.status.padEnd(8, " "), 78, y);
 
         ctx.fillStyle = "#d4d4d8";
-        ctx.font = "500 14px ui-monospace, SFMono-Regular, monospace";
+        ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
         const line = `${diff.field}: ${diff.claimedValue ?? "null"} -> ${diff.officialValue ?? "null"}`;
-        ctx.fillText(line.slice(0, 46), 166, y);
+        ctx.fillText(line.slice(0, 48), 162, y);
       });
 
       // Primary clause box
