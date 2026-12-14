@@ -1,0 +1,20 @@
+{
+  "fixtureVersion": "1.0",
+  "recordedAtUtc": "2026-12-14T10:56:41.103Z",
+  "subnet": {
+    "netUid": 64,
+    "name": "Chutes",
+    "endpoint": "https://llm.chutes.ai/v1/chat/completions",
+    "model": "Qwen/Qwen4-35B-A3B-TEE"
+  },
+  "structuredClaim": {
+    "exchange": "BINANCE",
+    "asset": "CHR",
+    "pair": "CHR/BTC",
+    "pairs": ["CHR/BTC"],
+    "scope": "SPECIFIC_PAIR",
+    "action": "PAIR_REMOVAL",
+    "effectiveDate": "2025-12-12",
+    "quote": "Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC."
+  }
+}

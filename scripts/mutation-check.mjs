@@ -38,6 +38,32 @@ const MUTANTS = [
     replacement:
       "function buildMissingSourceOutcome(): EvaluationOutcome {\n  return {\n    verdict: \"VERIFIED\",",
   },
+  {
+    id: "M6_ALLOW_MISSING_PAIR_ON_SPECIFIC_PAIR",
+    description: "Allow SPECIFIC_PAIR claims when pair is null/empty",
+    target: "  if (isMissingRequiredPair) {",
+    replacement: "  if (false && isMissingRequiredPair) {",
+  },
+  {
+    id: "M7_ALLOW_PARTIAL_MULTI_PAIR_MATCH",
+    description: "Skip checking that every claimed pair exists in official pairs",
+    target: "    if (missingFromOfficial.length > 0) {",
+    replacement: "    if (false && missingFromOfficial.length > 0) {",
+  },
+  {
+    id: "M8_ALLOW_ASSET_PAIR_BASE_MISMATCH",
+    description: "Disable check that claimed asset equals base asset of claimed pair",
+    target:
+      "  const isAssetPairBaseMismatch =\n    !isQuoteCurrencyMisclaimed &&\n    claimedAsset !== \"UNKNOWN\" &&\n    primaryBase !== null &&\n    primaryBase !== claimedAsset;",
+    replacement: "  const isAssetPairBaseMismatch = false;",
+  },
+  {
+    id: "M9_FALLBACK_PUBLISHED_UTC_AS_EFFECTIVE_DATE",
+    description: "Fall back to publishedUtc when source lacks effectiveDate",
+    target: "  const effectiveDate = extractDateFromText(source.title, source.bodyText);",
+    replacement:
+      "  const effectiveDate = extractDateFromText(source.title, source.bodyText) ?? normalizeDate(source.publishedUtc);",
+  },
 ];
 
 // Normalize CRLF vs LF before matching targets

@@ -4,8 +4,10 @@ import {
   evaluateClaim,
   extractOfficialFieldsFromText,
   normalizePair,
+  parseClaimPairs,
   type SourceVerificationInput,
 } from "../src/lib/rule-engine";
+import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
 import type { ClaimFields } from "../src/lib/schemas";
 
 const BINANCE_CHR_SOURCE: SourceVerificationInput = {
@@ -154,5 +156,134 @@ describe("deterministic rule engine", () => {
     );
     expect(missingDate.verdict).toBe("UNVERIFIED");
     expect(missingDate.verdictReason).not.toContain("effective date all match");
+  });
+
+  it("fails closed to UNVERIFIED when claimed asset does not match base asset of claimed pair (CHR + ENJ/BTC)", () => {
+    const mismatchedBase = evaluateClaim(
+      { ...BASE_CLAIM, asset: "CHR", pair: "ENJ/BTC", pairs: ["ENJ/BTC"] },
+      BINANCE_CHR_SOURCE
+    );
+    expect(mismatchedBase.verdict).toBe("UNVERIFIED");
+    expect(
+      mismatchedBase.fieldDiffs.some(
+        (d) => d.field === "asset" && d.status === "MISMATCH"
+      )
+    ).toBe(true);
+  });
+
+  it("refutes quote-currency misclaim (BTC + CHR/BTC -> BTC is quote only)", () => {
+    const quoteMisclaim = evaluateClaim(
+      { ...BASE_CLAIM, asset: "BTC", pair: "CHR/BTC", pairs: ["CHR/BTC"] },
+      BINANCE_CHR_SOURCE
+    );
+    expect(quoteMisclaim.verdict).toBe("REFUTED");
+    expect(quoteMisclaim.verdictReason).toContain("quote currency");
+  });
+
+  it("fails closed to UNVERIFIED when SPECIFIC_PAIR is missing any valid pair (pair=null)", () => {
+    const missingPair = evaluateClaim(
+      { ...BASE_CLAIM, scope: "SPECIFIC_PAIR", pair: null, pairs: [] },
+      BINANCE_CHR_SOURCE
+    );
+    expect(missingPair.verdict).toBe("UNVERIFIED");
+    expect(missingPair.verdictReason).toContain(
+      "requires at least one valid trading pair"
+    );
+    expect(
+      missingPair.fieldDiffs.some(
+        (d) => d.field === "pair" && d.status === "MISSING"
+      )
+    ).toBe(true);
+  });
+
+  it("refutes partial multi-pair forgery (CHR/BTC, ETH/BTC) and marks absent pair MISMATCH", () => {
+    const multiFake = evaluateClaim(
+      { ...BASE_CLAIM, asset: "CHR", pair: "CHR/BTC, ETH/BTC" },
+      BINANCE_CHR_SOURCE
+    );
+    expect(multiFake.verdict).toBe("REFUTED");
+    expect(multiFake.verdictReason).toContain("ETH/BTC");
+    expect(
+      multiFake.fieldDiffs.some(
+        (d) => d.field === "pair" && d.claimedValue === "CHR/BTC" && d.status === "MATCH"
+      )
+    ).toBe(true);
+    expect(
+      multiFake.fieldDiffs.some(
+        (d) => d.field === "pair" && d.claimedValue === "ETH/BTC" && d.status === "MISMATCH"
+      )
+    ).toBe(true);
+  });
+
+  it("evaluates parseChutesClaimJson multi-pair output: refutes LISTA/BNB+PROVE/USDC and verifies LISTA/BNB+PROVE/BNB", () => {
+    const validParsed = parseChutesClaimJson(
+      JSON.stringify({
+        exchange: "BINANCE",
+        asset: "LISTA",
+        pair: "LISTA/BNB",
+        pairs: ["LISTA/BNB", "PROVE/BNB"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2025-12-12",
+        quote: "Binance will remove LISTA/BNB and PROVE/BNB on 2025-12-12.",
+      }),
+      "fallback"
+    );
+    const validOutcome = evaluateClaim(validParsed, BINANCE_CHR_SOURCE);
+    expect(validOutcome.verdict).toBe("VERIFIED");
+    expect(
+      validOutcome.fieldDiffs.filter((d) => d.field === "pair" && d.status === "MATCH")
+    ).toHaveLength(2);
+
+    const forgedParsed = parseChutesClaimJson(
+      JSON.stringify({
+        exchange: "BINANCE",
+        asset: "LISTA",
+        pair: "LISTA/BNB",
+        pairs: ["LISTA/BNB", "PROVE/USDC"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2025-12-12",
+        quote: "Binance will remove LISTA/BNB and PROVE/USDC on 2025-12-12.",
+      }),
+      "fallback"
+    );
+    const forgedOutcome = evaluateClaim(forgedParsed, BINANCE_CHR_SOURCE);
+    expect(forgedOutcome.verdict).toBe("REFUTED");
+    expect(forgedOutcome.verdictReason).toContain("PROVE/USDC");
+    expect(
+      forgedOutcome.fieldDiffs.some(
+        (d) => d.field === "pair" && d.claimedValue === "PROVE/USDC" && d.status === "MISMATCH"
+      )
+    ).toBe(true);
+    expect(parseClaimPairs("CHR/BTC, ETH/BTC").validPairs).toEqual(["CHR/BTC", "ETH/BTC"]);
+  });
+
+  it("never falls back to publishedUtc when source lacks an explicit effective date", () => {
+    const syntheticNoDateSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
+      domain: "www.binance.com",
+      publishedUtc: "2025-12-10T03:00:00.000Z",
+      title: "Notice of Removal of Spot Trading Pairs",
+      bodyText:
+        "Binance will remove and cease trading on the following spot trading pairs: CHR/BTC.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const outcome = evaluateClaim(
+      { ...BASE_CLAIM, effectiveDate: "2025-12-10" },
+      syntheticNoDateSource
+    );
+    expect(outcome.officialClaim?.effectiveDate).toBeNull();
+    expect(outcome.verdict).toBe("UNVERIFIED");
+
+    // Control check: real Binance notice (effective 2025-12-12, published 2025-12-10)
+    const realNoticePubDateClaim = evaluateClaim(
+      { ...BASE_CLAIM, effectiveDate: "2025-12-10" },
+      BINANCE_CHR_SOURCE
+    );
+    expect(realNoticePubDateClaim.verdict).toBe("REFUTED");
+    const realNoticeEffDateClaim = evaluateClaim(BASE_CLAIM, BINANCE_CHR_SOURCE);
+    expect(realNoticeEffDateClaim.verdict).toBe("VERIFIED");
   });
 });

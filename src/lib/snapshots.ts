@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import binanceCmsFixture from "../../fixtures/snapshots/binance-4c79639f-cms.json";
+import sn64ChrBtcFixture from "../../fixtures/snapshots/sn64-binance-chr-btc.json";
 import { flattenBinanceCmsBody } from "./allowlist";
 import {
   computeReceiptHash,
   evaluateClaim,
+  parseClaimPairs,
   type SourceVerificationInput,
 } from "./rule-engine";
 import {
@@ -39,6 +41,10 @@ const BINANCE_CMS_PUBLISHED_UTC = new Date(
 
 const BINANCE_CMS_FIXTURE_SHA256 = createHash("sha256")
   .update(JSON.stringify(binanceCmsFixture), "utf8")
+  .digest("hex");
+
+const SN64_CHR_FIXTURE_SHA256 = createHash("sha256")
+  .update(JSON.stringify(sn64ChrBtcFixture), "utf8")
   .digest("hex");
 
 const BINANCE_CHR_SOURCE: SourceVerificationInput = {
@@ -87,8 +93,8 @@ export const SNAPSHOT_SCENARIOS: Record<SnapshotScenario["id"], SnapshotScenario
     },
     recordedAtUtc: "2026-12-14T10:56:41.103Z",
     recordedRawSha256: {
-      sn64: "3f5c4a158053429f48c2947c20b70a776fe552455a73d74452237dae8f4d90e3",
-      sn22: BINANCE_CMS_FIXTURE_SHA256,
+      sn64: SN64_CHR_FIXTURE_SHA256,
+      sn22: null,
     },
   },
 
@@ -121,7 +127,7 @@ export const SNAPSHOT_SCENARIOS: Record<SnapshotScenario["id"], SnapshotScenario
     recordedAtUtc: "2026-12-14T10:56:41.103Z",
     recordedRawSha256: {
       sn64: null,
-      sn22: BINANCE_CMS_FIXTURE_SHA256,
+      sn22: null,
     },
   },
 
@@ -179,13 +185,33 @@ export function runSnapshotReplay(params: {
   };
 
   if (hasOverride) {
-    mergedClaim.pairs = mergedClaim.pair ? [mergedClaim.pair] : [];
+    if (params.claimOverride?.pairs !== undefined) {
+      const { validPairs } = parseClaimPairs(null, params.claimOverride.pairs);
+      mergedClaim.pairs = validPairs;
+      mergedClaim.pair =
+        params.claimOverride.pair !== undefined
+          ? parseClaimPairs(params.claimOverride.pair).validPairs[0] ?? null
+          : validPairs[0] ?? null;
+    } else if (params.claimOverride?.pair !== undefined) {
+      const { validPairs } = parseClaimPairs(params.claimOverride.pair);
+      mergedClaim.pairs = validPairs;
+    } else {
+      mergedClaim.pairs = parseClaimPairs(
+        mergedClaim.pair,
+        mergedClaim.pairs
+      ).validPairs;
+    }
+
     if (
       !params.claimOverride?.quote ||
       params.claimOverride.quote === scenario.claim.quote
     ) {
+      const displayPairs =
+        mergedClaim.pairs && mergedClaim.pairs.length > 0
+          ? mergedClaim.pairs.join(", ")
+          : mergedClaim.pair;
       mergedClaim.quote = `Manual OCR override: ${mergedClaim.exchange} ${mergedClaim.asset} ${mergedClaim.action} ${mergedClaim.scope}${
-        mergedClaim.pair ? ` (${mergedClaim.pair})` : ""
+        displayPairs ? ` (${displayPairs})` : ""
       }${mergedClaim.effectiveDate ? ` on ${mergedClaim.effectiveDate}` : ""}.`;
     }
   }
@@ -215,7 +241,7 @@ export function runSnapshotReplay(params: {
       endpoint: "https://llm.chutes.ai/v1/chat/completions",
       status: sn64Status,
       httpStatus: sn64Status === "SNAPSHOT_REPLAY" ? 200 : null,
-      latencyMs: sn64Status === "SNAPSHOT_REPLAY" ? 2434 : 0,
+      latencyMs: 0,
       actualCostUsd: 0,
       payloadSha256:
         sn64Status === "SNAPSHOT_REPLAY" ? scenario.recordedRawSha256.sn64 : null,
@@ -225,24 +251,39 @@ export function runSnapshotReplay(params: {
           ? "Manual OCR field override applied locally (0 subnet calls)"
           : scenario.provenance === "LOCAL_RULE"
             ? "Illustrative local test fixture (0 subnet calls)"
-            : "Recorded Gate 1 OCR/claim trace (0 live calls)",
+            : "Recorded SN64 claim fixture in fixtures/snapshots/sn64-binance-chr-btc.json (0 live calls)",
     },
     {
       netUid: 22,
       name: "Desearch",
       endpoint: "https://api.desearch.ai/web",
       status: sn22Status,
-      httpStatus: sn22Status === "SNAPSHOT_REPLAY" ? 200 : null,
-      latencyMs: sn22Status === "SNAPSHOT_REPLAY" ? 3543 : 0,
+      httpStatus: null,
+      latencyMs: 0,
       actualCostUsd: 0,
-      payloadSha256:
-        sn22Status === "SNAPSHOT_REPLAY" ? scenario.recordedRawSha256.sn22 : null,
+      payloadSha256: null,
       role: sn22Disabled
         ? "Disabled via Toggle Ablation (primary source lookup suppressed)"
         : scenario.source === null
           ? "Illustrative missing-source test fixture (0 subnet calls)"
-          : "Recorded Binance CMS API primary-source fixture (0 live calls)",
+          : "Offline snapshot skips live Desearch search and binds directly to the recorded Binance CMS fixture",
     },
+    ...(scenario.source !== null && !sn22Disabled
+      ? [
+          {
+            netUid: null,
+            name: "Binance CMS Source Fetch",
+            endpoint:
+              "https://www.binance.com/bapi/composite/v1/public/cms/article/detail/query?articleCode=4c79639f9d264dbfaa82f6b291d2e52a",
+            status: "SNAPSHOT_REPLAY" as const,
+            httpStatus: 200,
+            latencyMs: 0,
+            actualCostUsd: 0,
+            payloadSha256: BINANCE_CMS_FIXTURE_SHA256,
+            role: "Verifiable primary announcement payload from fixtures/snapshots/binance-4c79639f-cms.json",
+          },
+        ]
+      : []),
     {
       netUid: 13,
       name: "Data Universe OnDemand",

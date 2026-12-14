@@ -73,6 +73,47 @@ export function normalizePair(raw: string | null): string | null {
   return /^[A-Z0-9]{2,12}\/[A-Z0-9]{2,12}$/.test(cleaned) ? cleaned : null;
 }
 
+export function parseClaimPairs(
+  pair: string | null,
+  pairs?: string[]
+): { validPairs: string[]; invalidTokens: string[] } {
+  const rawTokens: string[] = [];
+  const splitTokens = (val: string) =>
+    val
+      .split(/[,;\n]+|\s+\band\b\s+/i)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+  if (pair) {
+    rawTokens.push(...splitTokens(pair));
+  }
+  if (pairs && pairs.length > 0) {
+    for (const entry of pairs) {
+      if (entry) {
+        rawTokens.push(...splitTokens(entry));
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  const validPairs: string[] = [];
+  const invalidTokens: string[] = [];
+
+  for (const token of rawTokens) {
+    const normalized = normalizePair(token);
+    if (normalized) {
+      if (!seen.has(normalized)) {
+        seen.add(normalized);
+        validPairs.push(normalized);
+      }
+    } else {
+      invalidTokens.push(token);
+    }
+  }
+
+  return { validPairs, invalidTokens };
+}
+
 export function normalizeDate(raw: string | null): string | null {
   if (!raw) return null;
   const iso = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -161,16 +202,18 @@ function extractPairsFromText(text: string): string[] {
   return Array.from(new Set(filtered));
 }
 
-function extractDateFromText(title: string, bodyText: string, publishedUtc: string | null): string | null {
-  const titleIso = title.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (titleIso?.[1]) return titleIso[1];
+function extractDateFromText(title: string, bodyText: string): string | null {
+  const effectiveContextBody = bodyText.match(
+    /(?:at|on|effective|from|starting|cease trading[^.\n]*?)\s+(\d{4}-\d{2}-\d{2})\b/i
+  );
+  if (effectiveContextBody?.[1]) return effectiveContextBody[1];
 
   const bodyIso = bodyText.match(/\b(\d{4}-\d{2}-\d{2})\b/);
   if (bodyIso?.[1]) return bodyIso[1];
 
-  if (publishedUtc) {
-    return normalizeDate(publishedUtc);
-  }
+  const titleIso = title.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (titleIso?.[1]) return titleIso[1];
+
   return null;
 }
 
@@ -206,30 +249,48 @@ function pickDecisiveClause(title: string, bodyText: string, claimedAsset: strin
  */
 export function extractOfficialFieldsFromText(
   source: SourceVerificationInput,
-  hintedAsset?: string
+  hintedAsset?: string,
+  hintedPairs?: string[]
 ): { officialClaim: ClaimFields; decisiveClause: string; detectedPairs: string[] } {
   const combined = `${source.title}. ${source.bodyText}`;
   const detectedPairs = extractPairsFromText(combined);
   const action = detectActionFromOfficialText(source.title, source.bodyText);
   const scope = detectScopeFromOfficialText(source.title, source.bodyText, action, detectedPairs);
-  const effectiveDate = extractDateFromText(source.title, source.bodyText, source.publishedUtc);
+  const effectiveDate = extractDateFromText(source.title, source.bodyText);
 
   let matchedPair: string | null = null;
   let asset = "UNKNOWN";
-  if (hintedAsset) {
-    const targetAsset = normalizeAsset(hintedAsset);
-    const pairForAsset = detectedPairs.find(
-      (p) => p.startsWith(`${targetAsset}/`) || p.endsWith(`/${targetAsset}`)
-    );
-    if (pairForAsset) {
-      matchedPair = pairForAsset;
+  if (detectedPairs.length > 0) {
+    const targetAsset = hintedAsset ? normalizeAsset(hintedAsset) : "";
+    const basePairForAsset =
+      targetAsset && targetAsset !== "UNKNOWN"
+        ? detectedPairs.find((p) => p.split("/")[0] === targetAsset)
+        : undefined;
+    if (basePairForAsset) {
+      matchedPair = basePairForAsset;
       asset = targetAsset;
-    } else if (new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)) {
+    } else if (hintedPairs && hintedPairs.length > 0) {
+      const detectedSet = new Set(detectedPairs);
+      const matchedHinted = hintedPairs.find((p) => detectedSet.has(p));
+      if (matchedHinted) {
+        matchedPair = matchedHinted;
+        asset = matchedHinted.split("/")[0] ?? "UNKNOWN";
+      } else {
+        matchedPair = detectedPairs[0];
+        asset = detectedPairs[0].split("/")[0] ?? "UNKNOWN";
+      }
+    } else if (detectedPairs[0]) {
+      matchedPair = detectedPairs[0];
+      asset = detectedPairs[0].split("/")[0] ?? "UNKNOWN";
+    }
+  } else if (hintedAsset) {
+    const targetAsset = normalizeAsset(hintedAsset);
+    if (
+      targetAsset !== "UNKNOWN" &&
+      new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)
+    ) {
       asset = targetAsset;
     }
-  } else if (detectedPairs[0]) {
-    matchedPair = detectedPairs[0];
-    asset = detectedPairs[0].split("/")[0] ?? "UNKNOWN";
   }
 
   const decisiveClause = pickDecisiveClause(
@@ -276,16 +337,27 @@ function buildMissingSourceOutcome(): EvaluationOutcome {
 function scopeCompatibility(
   claimed: ClaimFields,
   official: ClaimFields,
-  detectedPairs: string[]
-): { ok: boolean; contradictory: boolean; claimedDisplay: string; officialDisplay: string } {
+  detectedPairs: string[],
+  claimedPairs: string[],
+  invalidPairTokens: string[]
+): {
+  ok: boolean;
+  contradictory: boolean;
+  claimedDisplay: string;
+  officialDisplay: string;
+  missingFromOfficial: string[];
+} {
   const claimedScope = claimed.scope;
   const officialScope = official.scope;
-  const claimedPair = normalizePair(claimed.pair);
   const officialPairs = new Set(
     (detectedPairs.length > 0 ? detectedPairs : official.pair ? [official.pair] : []).map((p) =>
       p.toUpperCase()
     )
   );
+  const missingFromOfficial =
+    officialPairs.size > 0
+      ? claimedPairs.filter((p) => !officialPairs.has(p))
+      : [];
 
   // Critical falsification guard: screenshot broadens a single-pair removal into "all Spot" or full delisting
   if (
@@ -299,23 +371,40 @@ function scopeCompatibility(
       contradictory: true,
       claimedDisplay: claimedScope,
       officialDisplay: `${officialScope} (${Array.from(officialPairs).join(", ")})`,
+      missingFromOfficial: [],
     };
   }
 
-  if (claimedPair && officialPairs.size > 0) {
-    if (!officialPairs.has(claimedPair)) {
+  if (
+    claimedScope === "SPECIFIC_PAIR" &&
+    (claimedPairs.length === 0 || invalidPairTokens.length > 0)
+  ) {
+    return {
+      ok: false,
+      contradictory: false,
+      claimedDisplay: "SPECIFIC_PAIR (missing pair)",
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  if (claimedPairs.length > 0 && officialPairs.size > 0) {
+    if (missingFromOfficial.length > 0) {
       return {
         ok: false,
         contradictory: true,
-        claimedDisplay: claimedPair,
+        claimedDisplay: claimedPairs.join(", "),
         officialDisplay: Array.from(officialPairs).join(", "),
+        missingFromOfficial,
       };
     }
     return {
       ok: true,
       contradictory: false,
-      claimedDisplay: claimedPair,
-      officialDisplay: claimedPair,
+      claimedDisplay:
+        claimedScope === "SPECIFIC_PAIR" ? "SPECIFIC_PAIR" : claimedPairs.join(", "),
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
     };
   }
 
@@ -326,6 +415,7 @@ function scopeCompatibility(
         contradictory: true,
         claimedDisplay: claimedScope,
         officialDisplay: officialScope,
+        missingFromOfficial: [],
       };
     }
     return {
@@ -333,14 +423,16 @@ function scopeCompatibility(
       contradictory: false,
       claimedDisplay: claimedScope,
       officialDisplay: officialScope,
+      missingFromOfficial: [],
     };
   }
 
   return {
     ok: false,
     contradictory: false,
-    claimedDisplay: claimedPair ?? claimedScope,
+    claimedDisplay: claimedPairs[0] ?? claimedScope,
     officialDisplay: official.pair ?? officialScope,
+    missingFromOfficial: [],
   };
 }
 
@@ -379,7 +471,11 @@ export function evaluateClaim(
 
   const claimedExchange = normalizeExchange(rawClaim.exchange);
   const claimedAsset = normalizeAsset(rawClaim.asset);
-  const claimedPair = normalizePair(rawClaim.pair);
+  const { validPairs: claimedPairs, invalidTokens: invalidPairTokens } = parseClaimPairs(
+    rawClaim.pair,
+    rawClaim.pairs
+  );
+  const claimedPair = claimedPairs[0] ?? null;
   const claimedDate = normalizeDate(rawClaim.effectiveDate);
 
   const normalizedClaim: ClaimFields = {
@@ -387,11 +483,15 @@ export function evaluateClaim(
     exchange: claimedExchange,
     asset: claimedAsset,
     pair: claimedPair,
+    pairs: claimedPairs,
     effectiveDate: claimedDate,
   };
 
-  const { officialClaim, decisiveClause, detectedPairs } =
-    extractOfficialFieldsFromText(source, claimedAsset);
+  const { officialClaim, decisiveClause, detectedPairs } = extractOfficialFieldsFromText(
+    source,
+    claimedAsset,
+    claimedPairs
+  );
 
   const sourceProof: SourceProof = {
     officialUrl: source.officialUrl,
@@ -402,13 +502,47 @@ export function evaluateClaim(
     fetchedVia: source.fetchedVia,
   };
 
+  const officialPairs = new Set(detectedPairs.map((p) => p.toUpperCase()));
+  const officialBaseAssets = new Set(
+    detectedPairs.map((p) => p.split("/")[0] ?? "").filter(Boolean)
+  );
+
+  const primaryPair = claimedPairs[0] ?? null;
+  const [primaryBase, primaryQuote] = primaryPair ? primaryPair.split("/") : [null, null];
+
+  const isQuoteCurrencyMisclaimed =
+    claimedAsset !== "UNKNOWN" &&
+    primaryQuote !== null &&
+    primaryQuote === claimedAsset &&
+    !officialBaseAssets.has(claimedAsset);
+
+  const isAssetPairBaseMismatch =
+    !isQuoteCurrencyMisclaimed &&
+    claimedAsset !== "UNKNOWN" &&
+    primaryBase !== null &&
+    primaryBase !== claimedAsset;
+
+  const isMissingRequiredPair =
+    normalizedClaim.scope === "SPECIFIC_PAIR" &&
+    (claimedPairs.length === 0 || invalidPairTokens.length > 0);
+
   const exchangeMatches =
     claimedExchange !== "UNKNOWN" && claimedExchange === officialClaim.exchange;
   const assetMatches =
-    claimedAsset !== "UNKNOWN" && claimedAsset === officialClaim.asset;
+    claimedAsset !== "UNKNOWN" &&
+    claimedAsset === officialClaim.asset &&
+    !isQuoteCurrencyMisclaimed &&
+    !isAssetPairBaseMismatch;
 
   const actionCheck = actionContradiction(normalizedClaim.action, officialClaim.action);
-  const scopeCheck = scopeCompatibility(normalizedClaim, officialClaim, detectedPairs);
+  const scopeCheck = scopeCompatibility(
+    normalizedClaim,
+    officialClaim,
+    detectedPairs,
+    claimedPairs,
+    invalidPairTokens
+  );
+  const missingFromOfficial = scopeCheck.missingFromOfficial;
 
   const dateMatches =
     claimedDate !== null &&
@@ -418,6 +552,37 @@ export function evaluateClaim(
     claimedDate !== null &&
     officialClaim.effectiveDate !== null &&
     claimedDate !== officialClaim.effectiveDate;
+
+  const officialPairsListStr = Array.from(officialPairs).join(", ");
+  const pairDiffs: FieldDiff[] =
+    claimedPairs.length > 0
+      ? claimedPairs.map((p) => {
+          const inOfficial = officialPairs.size > 0 && officialPairs.has(p);
+          return {
+            field: "pair" as const,
+            claimedValue: p,
+            officialValue: inOfficial
+              ? p
+              : officialPairsListStr
+                ? `NOT IN OFFICIAL LIST (${officialPairsListStr})`
+                : null,
+            status: inOfficial
+              ? ("MATCH" as const)
+              : officialPairs.size > 0
+                ? ("MISMATCH" as const)
+                : ("MISSING" as const),
+          };
+        })
+      : normalizedClaim.scope === "SPECIFIC_PAIR"
+        ? [
+            {
+              field: "pair" as const,
+              claimedValue: rawClaim.pair ?? null,
+              officialValue: officialPairsListStr || null,
+              status: "MISSING" as const,
+            },
+          ]
+        : [];
 
   const fieldDiffs: FieldDiff[] = [
     {
@@ -429,8 +594,17 @@ export function evaluateClaim(
     {
       field: "asset",
       claimedValue: claimedAsset,
-      officialValue: officialClaim.asset,
-      status: assetMatches ? "MATCH" : officialClaim.asset === "UNKNOWN" ? "MISSING" : "MISMATCH",
+      officialValue: isAssetPairBaseMismatch
+        ? primaryBase
+        : officialClaim.asset,
+      status:
+        isQuoteCurrencyMisclaimed || isAssetPairBaseMismatch
+          ? "MISMATCH"
+          : assetMatches
+            ? "MATCH"
+            : officialClaim.asset === "UNKNOWN"
+              ? "MISSING"
+              : "MISMATCH",
     },
     {
       field: "action",
@@ -452,28 +626,70 @@ export function evaluateClaim(
           ? "MISMATCH"
           : "MISSING",
     },
+    ...pairDiffs,
     {
       field: "effectiveDate",
       claimedValue: claimedDate,
       officialValue: officialClaim.effectiveDate,
       status:
-        claimedDate === null && officialClaim.effectiveDate === null
+        claimedDate === null || officialClaim.effectiveDate === null
           ? "MISSING"
-          : claimedDate === null
-            ? "MISSING"
-            : dateMatches
-              ? "MATCH"
-              : "MISMATCH",
+          : dateMatches
+            ? "MATCH"
+            : "MISMATCH",
     },
   ];
 
-  // Unrelated official page (different exchange or target asset absent from official text) -> UNVERIFIED
-  if (!exchangeMatches || !assetMatches) {
+  // Unrelated exchange -> UNVERIFIED
+  if (!exchangeMatches) {
     return {
       verdict: "UNVERIFIED",
-      verdictReason: !exchangeMatches
-        ? `Fail-closed: claimed exchange ${claimedExchange} does not match official source ${officialClaim.exchange}.`
-        : `Fail-closed: target asset ${claimedAsset} could not be confirmed in the retrieved primary notice.`,
+      verdictReason: `Fail-closed: claimed exchange ${claimedExchange} does not match official source ${officialClaim.exchange}.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // Quote currency misclaimed as removed base asset -> REFUTED
+  if (isQuoteCurrencyMisclaimed) {
+    return {
+      verdict: "REFUTED",
+      verdictReason: `Refuted: ${claimedAsset} is only the quote currency of ${primaryPair}, not a removed base asset (official notice applies to ${primaryBase}).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // Claimed asset does not match base asset of claimed pair -> UNVERIFIED
+  if (isAssetPairBaseMismatch) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed: claimed asset ${claimedAsset} does not match the base asset (${primaryBase}) of claimed pair ${primaryPair}.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // Target asset absent from official text -> UNVERIFIED
+  if (!assetMatches) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed: target asset ${claimedAsset} could not be confirmed in the retrieved primary notice.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // SPECIFIC_PAIR claim missing a valid pair -> UNVERIFIED
+  if (isMissingRequiredPair) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        "Fail-closed: SPECIFIC_PAIR claim requires at least one valid trading pair (e.g. CHR/BTC).",
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -484,7 +700,10 @@ export function evaluateClaim(
   if (scopeCheck.contradictory) {
     return {
       verdict: "REFUTED",
-      verdictReason: `Refuted: screenshot claims ${scopeCheck.claimedDisplay}, whereas primary announcement specifies ${scopeCheck.officialDisplay}.`,
+      verdictReason:
+        missingFromOfficial.length > 0
+          ? `Refuted: claimed pair(s) ${missingFromOfficial.join(", ")} are absent from the official announcement (official pairs: ${officialPairsListStr}).`
+          : `Refuted: screenshot claims ${scopeCheck.claimedDisplay}, whereas primary announcement specifies ${scopeCheck.officialDisplay}.`,
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -511,10 +730,24 @@ export function evaluateClaim(
     };
   }
 
+  if (officialClaim.effectiveDate === null && claimedDate !== null) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed: official announcement does not establish an effective date matching ${claimedDate} (publication timestamp is not treated as an effective date).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
   // Require all decisive positive criteria before granting VERIFIED
   if (
     exchangeMatches &&
     assetMatches &&
+    !isQuoteCurrencyMisclaimed &&
+    !isAssetPairBaseMismatch &&
+    !isMissingRequiredPair &&
+    missingFromOfficial.length === 0 &&
     actionCheck.match &&
     scopeCheck.ok &&
     dateMatches &&

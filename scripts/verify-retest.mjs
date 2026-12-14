@@ -70,6 +70,68 @@ const RETEST_CASES = [
     expectedVerdict: "UNVERIFIED",
     expectedSpreadStatus: "UNAVAILABLE",
   },
+  {
+    name: "asset_pair_mismatch_unverified",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "CHR",
+      pair: "ENJ/BTC",
+    },
+    expectedVerdict: "UNVERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "quote_asset_misclaimed_refuted",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "BTC",
+      pair: "CHR/BTC",
+    },
+    expectedVerdict: "REFUTED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "specific_pair_missing_pair_unverified",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      scope: "SPECIFIC_PAIR",
+      pair: null,
+    },
+    expectedVerdict: "UNVERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "multi_pair_partial_fake_refuted",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "CHR",
+      pair: "CHR/BTC, ETH/BTC",
+    },
+    expectedVerdict: "REFUTED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "multi_pair_lista_prove_valid_verified",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "LISTA",
+      pair: "LISTA/BNB",
+      pairs: ["LISTA/BNB", "PROVE/BNB"],
+    },
+    expectedVerdict: "VERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "multi_pair_lista_prove_usdc_refuted",
+    snapshotId: "binance_chr_btc_verified",
+    claimOverride: {
+      asset: "LISTA",
+      pair: "LISTA/BNB",
+      pairs: ["LISTA/BNB", "PROVE/USDC"],
+    },
+    expectedVerdict: "REFUTED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
 ];
 
 const summary = RETEST_CASES.map((tc) => {

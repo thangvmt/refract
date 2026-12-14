@@ -31,7 +31,7 @@
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [363, 545],
+      "lineRange": [464, 772],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
@@ -52,7 +52,7 @@
       "id": "snapshot-replay-and-toggle-ablation",
       "claim": "Snapshot replay executes the real deterministic rule engine offline with deterministic SHA-256 hashes and live Toggle Ablation support.",
       "file": "src/lib/snapshots.ts",
-      "lineRange": [165, 308],
+      "lineRange": [171, 348],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
