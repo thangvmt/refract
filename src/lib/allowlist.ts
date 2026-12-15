@@ -20,7 +20,11 @@ export interface OfficialFetchResult {
   title: string;
   publishedUtc: string | null;
   bodyText: string;
-  fetchedVia: "BINANCE_CMS_API" | "DIRECT_HTML";
+  fetchedVia:
+    | "BINANCE_CMS_API"
+    | "UPBIT_NOTICE_API"
+    | "NEXT_DATA_JSON"
+    | "DIRECT_HTML";
   httpStatus: number;
   byteLength: number;
 }
@@ -111,6 +115,176 @@ export function extractBinanceArticleCode(rawUrl: string): string | null {
     /\/support\/announcement\/detail\/([a-zA-Z0-9_-]{8,64})\/?$/
   );
   return detailFallback?.[1] ?? null;
+}
+
+/**
+ * Extracts Upbit numeric notice ID from allowlisted upbit.com notice URLs.
+ */
+export function extractUpbitNoticeId(rawUrl: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = assertAllowlistedUrl(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.hostname.toLowerCase() !== "upbit.com") {
+    return null;
+  }
+  const queryId = parsed.searchParams.get("id")?.trim();
+  if (queryId && /^\d{1,12}$/.test(queryId)) {
+    return queryId;
+  }
+  const pathMatch = parsed.pathname.match(/\/service_center\/notice\/(\d{1,12})\/?$/i);
+  return pathMatch?.[1] ?? null;
+}
+
+function cleanHtmlString(fragment: string): string {
+  return fragment
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeTimestampUtc(raw: unknown): string | null {
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const ms = raw > 1e12 ? raw : raw * 1000;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    const num = Number(raw.trim());
+    if (Number.isFinite(num) && num > 1e9) {
+      const ms = num > 1e12 ? num : num * 1000;
+      const d = new Date(ms);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    const d = new Date(raw.trim());
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  return null;
+}
+
+/**
+ * Extracts structured title, body, and publish timestamp from Next.js __NEXT_DATA__ JSON
+ * (used by OKX Support and Bybit Announcements).
+ */
+export function extractNextDataAnnouncement(
+  html: string
+): { title: string; bodyText: string; publishedUtc: string | null } | null {
+  const match = html.match(
+    /<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i
+  );
+  if (!match?.[1]) return null;
+
+  let root: unknown;
+  try {
+    root = JSON.parse(match[1]);
+  } catch {
+    return null;
+  }
+
+  let bestTitle = "";
+  let bestBody = "";
+  let bestPublished: string | null = null;
+
+  const visit = (node: unknown, depth: number) => {
+    if (!node || typeof node !== "object" || depth > 12) return;
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item, depth + 1);
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    for (const key of ["title", "headline", "subject"]) {
+      const val = obj[key];
+      if (typeof val === "string") {
+        const cleaned = cleanHtmlString(val);
+        if (cleaned.length > bestTitle.length && cleaned.length <= 300) {
+          bestTitle = cleaned;
+        }
+      }
+    }
+    for (const key of ["content", "body", "contentBody", "articleContent", "description"]) {
+      const val = obj[key];
+      if (typeof val === "string") {
+        const cleaned = cleanHtmlString(val);
+        if (cleaned.length > bestBody.length) {
+          bestBody = cleaned;
+        }
+      }
+    }
+    if (!bestPublished) {
+      for (const key of [
+        "publishTime",
+        "publishDate",
+        "publishedAt",
+        "releaseDate",
+        "dateTimestamp",
+        "createdAt",
+      ]) {
+        if (obj[key] !== undefined && obj[key] !== null) {
+          const ts = normalizeTimestampUtc(obj[key]);
+          if (ts) {
+            bestPublished = ts;
+            break;
+          }
+        }
+      }
+    }
+    for (const child of Object.values(obj)) {
+      if (child && typeof child === "object") {
+        visit(child, depth + 1);
+      }
+    }
+  };
+
+  visit(root, 0);
+  if (bestBody.length < 40) return null;
+  return {
+    title: bestTitle || "Official Notice",
+    bodyText: bestBody,
+    publishedUtc: bestPublished,
+  };
+}
+
+/**
+ * Extracts main article body and publication timestamp from SEC / CFTC regulator pages.
+ */
+export function extractRegulatorPressRelease(html: string): {
+  title: string;
+  bodyText: string;
+  publishedUtc: string | null;
+} {
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const titleTagMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title =
+    (h1Match?.[1] ? cleanHtmlString(h1Match[1]) : "") ||
+    (titleTagMatch?.[1] ? cleanHtmlString(titleTagMatch[1]) : "") ||
+    "Official Notice";
+
+  const metaDateMatch =
+    html.match(/<meta[^>]+(?:property|name)=["'](?:article:published_time|date|pubdate)["'][^>]+content=["']([^"']+)["']/i) ??
+    html.match(/<time[^>]+datetime=["']([^"']+)["']/i);
+  const publishedUtc = metaDateMatch?.[1]
+    ? normalizeTimestampUtc(metaDateMatch[1])
+    : null;
+
+  const articleMatch =
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ??
+    html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
+  const bodyText = articleMatch?.[1]
+    ? cleanHtmlString(articleMatch[1])
+    : cleanHtmlString(html);
+
+  return { title, bodyText, publishedUtc };
 }
 
 interface CmsNode {
@@ -289,6 +463,51 @@ export async function fetchOfficialSource(
     };
   }
 
+  const upbitId = extractUpbitNoticeId(parsed.toString());
+  if (upbitId) {
+    const apiUrl = `https://api-manager.upbit.com/api/v1/notices/${encodeURIComponent(
+      upbitId
+    )}`;
+    const res = await fetchFn(apiUrl, {
+      method: "GET",
+      redirect: "error",
+      headers: {
+        "User-Agent": "RefractProofEngine/1.0 (+https://refract-dusky.vercel.app)",
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Upbit Notice API returned HTTP ${res.status}`);
+    }
+
+    const { text, byteLength } = await readResponseWithCap(res, maxBytes);
+    const payload = JSON.parse(text) as {
+      data?: {
+        title?: string;
+        body?: string;
+        created_at?: string;
+      };
+    };
+    const title = payload.data?.title?.trim();
+    const rawBody = payload.data?.body;
+    if (!title || !rawBody) {
+      throw new Error("Upbit Notice API response missing title or body");
+    }
+
+    return {
+      officialUrl: parsed.toString(),
+      domain,
+      title,
+      publishedUtc: normalizeTimestampUtc(payload.data?.created_at),
+      bodyText: cleanHtmlString(rawBody),
+      fetchedVia: "UPBIT_NOTICE_API",
+      httpStatus: res.status,
+      byteLength,
+    };
+  }
+
   const userAgent =
     domain === "www.sec.gov" || domain === "www.cftc.gov"
       ? "RefractProofEngine/1.0 (contact@tatthang.io)"
@@ -309,6 +528,40 @@ export async function fetchOfficialSource(
   }
 
   const { text, byteLength } = await readResponseWithCap(res, maxBytes);
+
+  if (domain === "www.okx.com" || domain === "announcements.bybit.com") {
+    const nextData = extractNextDataAnnouncement(text);
+    if (nextData) {
+      return {
+        officialUrl: parsed.toString(),
+        domain,
+        title: nextData.title,
+        publishedUtc: nextData.publishedUtc,
+        bodyText: nextData.bodyText,
+        fetchedVia: "NEXT_DATA_JSON",
+        httpStatus: res.status,
+        byteLength,
+      };
+    }
+  }
+
+  if (domain === "www.sec.gov" || domain === "www.cftc.gov") {
+    const reg = extractRegulatorPressRelease(text);
+    if (!reg.bodyText) {
+      throw new Error("Regulator page returned empty article content");
+    }
+    return {
+      officialUrl: parsed.toString(),
+      domain,
+      title: reg.title,
+      publishedUtc: reg.publishedUtc,
+      bodyText: reg.bodyText,
+      fetchedVia: "DIRECT_HTML",
+      httpStatus: res.status,
+      byteLength,
+    };
+  }
+
   const { title, text: cleanText } = stripHtmlToText(text);
   if (!cleanText) {
     throw new Error("Official source returned empty content (possible WAF challenge)");

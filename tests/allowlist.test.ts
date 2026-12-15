@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   assertAllowlistedUrl,
   extractBinanceArticleCode,
+  extractNextDataAnnouncement,
+  extractRegulatorPressRelease,
+  extractUpbitNoticeId,
+  fetchOfficialSource,
   flattenBinanceCmsBody,
   isAllowlistedUrl,
 } from "../src/lib/allowlist";
@@ -53,5 +57,59 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
     expect(flattenBinanceCmsBody(sampleJson)).toBe(
       "Binance will remove CHR/BTC. Effective 2025-12-12."
     );
+  });
+
+  it("maps Upbit notice URLs to Upbit Notice API while keeping api-manager blocked directly", async () => {
+    expect(extractUpbitNoticeId("https://upbit.com/service_center/notice?id=4712")).toBe("4712");
+    expect(isAllowlistedUrl("https://api-manager.upbit.com/api/v1/notices/4712")).toBe(false);
+
+    const mockFetch: typeof fetch = async (url) => {
+      expect(String(url)).toBe("https://api-manager.upbit.com/api/v1/notices/4712");
+      return new Response(
+        JSON.stringify({
+          data: {
+            title: "[Trade] Market Support Termination (CHR/KRW)",
+            body: "<p>Upbit will terminate market support for CHR/KRW on 2025-12-12.</p>",
+            created_at: "2025-12-10T03:00:00Z",
+          },
+        }),
+        { status: 200 }
+      );
+    };
+
+    const res = await fetchOfficialSource("https://upbit.com/service_center/notice?id=4712", {
+      fetchImpl: mockFetch,
+    });
+    expect(res.fetchedVia).toBe("UPBIT_NOTICE_API");
+    expect(res.publishedUtc).toBe("2025-12-10T03:00:00.000Z");
+    expect(res.bodyText).toContain("CHR/KRW");
+  });
+
+  it("extracts OKX/Bybit NEXT_DATA announcements and SEC/CFTC press releases cleanly", async () => {
+    const okxHtml = `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+      props: {
+        pageProps: {
+          article: {
+            title: "OKX to delist ABC/USDT spot trading pair",
+            content:
+              "<p>OKX will delist the ABC/USDT spot trading pair at 2025-12-15 08:00 UTC due to listing review.</p>",
+            publishTime: "2025-12-11T08:00:00Z",
+          },
+        },
+      },
+    })}</script></body></html>`;
+
+    expect(extractNextDataAnnouncement(okxHtml)?.publishedUtc).toBe("2025-12-11T08:00:00.000Z");
+    const okxRes = await fetchOfficialSource("https://www.okx.com/help/okx-to-delist-abc-usdt", {
+      fetchImpl: async () => new Response(okxHtml, { status: 200 }),
+    });
+    expect(okxRes.fetchedVia).toBe("NEXT_DATA_JSON");
+    expect(okxRes.bodyText).toContain("ABC/USDT");
+
+    const secHtml = `<html><head><title>SEC.gov | Charges</title></head><body><nav>Menu</nav><main><h1>SEC Charges XYZ Platform</h1><time datetime="2025-12-12T15:00:00Z">Dec 12, 2025</time><p>The SEC filed litigation against XYZ Platform for unregistered offerings.</p></main></body></html>`;
+    const parsedSec = extractRegulatorPressRelease(secHtml);
+    expect(parsedSec.title).toBe("SEC Charges XYZ Platform");
+    expect(parsedSec.publishedUtc).toBe("2025-12-12T15:00:00.000Z");
+    expect(parsedSec.bodyText).not.toContain("Menu");
   });
 });

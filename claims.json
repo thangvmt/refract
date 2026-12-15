@@ -24,7 +24,7 @@
       "id": "sn13-macrocosmos-spread-context",
       "claim": "SN13 Data Universe OnDemand queries X social spread over HTTP/2 Connect in parallel and never alters the primary-source verdict.",
       "file": "src/lib/subnets/sn13-macrocosmos.ts",
-      "lineRange": [148, 263],
+      "lineRange": [169, 284],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
@@ -38,7 +38,7 @@
       "id": "ssrf-allowlist-and-binance-cms-waf",
       "claim": "Allowlist enforces HTTPS, blocks IP literals/redirects, caps fetched bodies at 200 KB, and routes Binance URLs through the Binance CMS Detail API.",
       "file": "src/lib/allowlist.ts",
-      "lineRange": [225, 327],
+      "lineRange": [399, 580],
       "verifier": "tests/allowlist.test.ts"
     },
     {
