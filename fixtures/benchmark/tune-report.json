@@ -1,0 +1,271 @@
+{
+  "generatedAtUtc": "2026-12-15T08:01:07.005Z",
+  "split": "tune",
+  "totalCases": 15,
+  "sn13AblationDecision": "KEEP_CORE_SUBNET",
+  "summary": {
+    "realAccuracy": {
+      "k": 14,
+      "n": 15,
+      "rate": 0.9333,
+      "lower": 0.7018,
+      "upper": 0.9881
+    },
+    "realAbstention": {
+      "k": 1,
+      "n": 15,
+      "rate": 0.0667,
+      "lower": 0.0119,
+      "upper": 0.2982
+    },
+    "negativeFalseVerified": {
+      "k": 0,
+      "n": 0,
+      "rate": 0,
+      "lower": 0,
+      "upper": 1
+    },
+    "refutedRecall": {
+      "k": 0,
+      "n": 0,
+      "rate": 0,
+      "lower": 0,
+      "upper": 1
+    },
+    "unverifiedFailClosed": {
+      "k": 0,
+      "n": 0,
+      "rate": 0,
+      "lower": 0,
+      "upper": 1
+    },
+    "mediaForensics": {
+      "metadataSignalMatches": "0/0",
+      "verdictPreservedUnaltered": "0/0"
+    },
+    "subnetReportCard": {
+      "sn64": {
+        "calls": 15,
+        "ok": 15,
+        "p50Ms": 3564,
+        "p95Ms": 15491
+      },
+      "sn22": {
+        "calls": 15,
+        "ok": 15,
+        "p50Ms": 3728,
+        "p95Ms": 5090
+      },
+      "sn13": {
+        "calls": 15,
+        "totalCases": 15,
+        "validHits": 14,
+        "hitRate": 0.9333,
+        "p50Ms": 2293,
+        "p95Ms": 18017
+      }
+    },
+    "refractLatencyP50Ms": 12455,
+    "refractLatencyP95Ms": 26126,
+    "refractAvgCostUsd": 0.009814,
+    "cumulativeSpendUsd": 0.147213,
+    "baseline": null
+  },
+  "results": [
+    {
+      "event_id": "ev_01_sec",
+      "source_group": "SEC",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.sec.gov/newsroom/press-releases/2026-90-sec-issues-innovation-exemption-facilitate-trading-tokenized-nms-stock-request-comment",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "Verified: the claim matches the allowlisted SEC announcement, which confirms the exchange, asset, action, scope, and effective date. The source states that the Commission approved exemptive relief for on-chain secondary trading on a TSV under the \"Innovation Exemption\" and invited public comment on all aspects of it.",
+      "cost_usd": 0.010082,
+      "latency_ms": 12575
+    },
+    {
+      "event_id": "ev_02_cftc",
+      "source_group": "CFTC",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.cftc.gov/PressRoom/PressReleases/9303-26",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: the claim matches the allowlisted primary announcement, with exchange, asset, action, scope/pair, and effective date all confirmed. The decisive clause is \"Release Number 9303-26\" in the CFTC press release at https://www.cftc.gov/PressRoom/PressReleases/9303-26.",
+      "cost_usd": 0.010097,
+      "latency_ms": 13511
+    },
+    {
+      "event_id": "ev_03_cftc",
+      "source_group": "CFTC",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.cftc.gov/PressRoom/PressReleases/9305-26",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: the claim matches the allowlisted primary announcement, with the exchange, asset, action, scope/pair, and effective date all confirmed. The decisive clause states that the court permanently enjoined the respondents from further violations of the Commodity Exchange Act and CFTC regulations as charged and imposed permanent registration and trading bans.",
+      "cost_usd": 0.010093,
+      "latency_ms": 11363
+    },
+    {
+      "event_id": "ev_04_sec",
+      "source_group": "SEC",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.sec.gov/newsroom/press-releases/2026-100-sec-proposal-would-address-how-investment-advisers-funds-can-custody-crypto-assets-under-federal",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "Verified against allowlisted primary announcement: exchange, asset, action, scope/pair, and effective date all match.",
+      "cost_usd": 0.010089,
+      "latency_ms": 12000
+    },
+    {
+      "event_id": "ev_05_cftc",
+      "source_group": "CFTC",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.cftc.gov/PressRoom/PressReleases/9307-26",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED. The claim was checked against the allowlisted primary announcement, and the exchange, asset, action, scope/pair, and effective date all match the source identified as Release Number 9307-26 at https://www.cftc.gov/PressRoom/PressReleases/9307-26.",
+      "cost_usd": 0.010091,
+      "latency_ms": 11784
+    },
+    {
+      "event_id": "ev_06_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/1dfe10f0e0fb4e7ab0eb8874e9fdab0e",
+      "sn13_valid_hit": false,
+      "sn13_n": 0,
+      "verdict_reason": "VERIFIED: the allowlisted primary announcement confirms that Binance will list RWUSD and open trading for the RWUSD/USDT pair at 2026-10-13 08:00 (UTC). Exchange, asset, action, scope/pair, and effective date all match the source.",
+      "cost_usd": 0.005082,
+      "latency_ms": 26126
+    },
+    {
+      "event_id": "ev_07_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/290a660c0b2e4e888c582cd29ecf9ecc",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: Binance's allowlisted primary announcement confirms the exchange, asset, action, scope, and effective date, stating that Epic Chain (EPIC) and QuickSwap (QUICK) will be delisted and cease trading on all spot trading pairs at 2026-10-28 03:00 UTC.",
+      "cost_usd": 0.010124,
+      "latency_ms": 12455
+    },
+    {
+      "event_id": "ev_08_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/ad54863d7b0446ebae48bbf3b868ee20",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: The announcement's exchange, asset, action, scope/pair and effective date all match the claim, as Binance states it will remove and cease trading on the spot pairs BONK/FDUSD, JUP/FDUSD, LDO/FDUSD and WAL/BNB at 2026-10-23 03:00 (UTC), while noting that delisting a spot pair does not affect token availability on Binance Spot.",
+      "cost_usd": 0.010166,
+      "latency_ms": 19324
+    },
+    {
+      "event_id": "ev_09_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/c30e6891afa54651ba950f8af144f861",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: The claim matches Binance's allowlisted primary announcement, which confirms the exchange, asset, action, scope/pair, and effective date. The announcement states that Binance Futures will close all positions and automatically settle the USDⓈ-M PTBUSDT and MITOUSDT perpetual contracts at 2026-10-23 09:00 UTC, with delisting after settlement is complete.",
+      "cost_usd": 0.010215,
+      "latency_ms": 17202
+    },
+    {
+      "event_id": "ev_10_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/5ef55cf8358e4a48b2512a156e89c8e5",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: The announcement confirms Binance Futures will launch the PREDICTUSDT perpetual contract with pre-market trading starting 2026-10-25 08:15 UTC at up to 5x leverage, with Predict.fun (PREDICT) as the underlying asset. Exchange, asset, action, trading pair, and effective date all match the allowlisted primary source.",
+      "cost_usd": 0.010085,
+      "latency_ms": 12157
+    },
+    {
+      "event_id": "ev_11_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "UNVERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": false,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/de45689cbd7b4e1fa87055cdf5a85997",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "The verdict is UNVERIFIED on a fail-closed basis because the target asset could not be confirmed in the retrieved primary notice. That notice states Binance will remove and cease trading the listed spot pairs (AAVE/BTC, ATOM/BTC, CAKE/BTC, DASH/BTC, ETC/BTC, ICP/BTC, PENDLE/BTC, RENDER/BTC, TAO/BTC, THETA/BTC, XAUT/BTC and XTZ/BTC) at 2026-10-30 03:00 UTC, without confirming the asset at issue.",
+      "cost_usd": 0.010341,
+      "latency_ms": 19971
+    },
+    {
+      "event_id": "ev_12_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/a259777ee4104befa3daba5c1eadc7b5",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: The claim matches Binance's allowlisted primary announcement, which states that Binance will list Predict (PREDICT) and open trading for the following spot trading pairs at 2026-10-30 10:00 (UTC). Exchange, asset, action, scope/pair, and effective date all align with the source.",
+      "cost_usd": 0.010088,
+      "latency_ms": 11382
+    },
+    {
+      "event_id": "ev_13_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/2d89a5966b174a2689ab2c2a15db1757",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "Verified: the allowlisted Binance announcement confirms the exchange, asset, action, pair, and effective dates, stating that Binance Futures will launch the HYPEUSDC perpetual contract at 2026-11-16 08:30 (UTC) and the TRXUSDC perpetual contract at 2026-11-16 08:35 (UTC), both with up to 75x leverage.",
+      "cost_usd": 0.010378,
+      "latency_ms": 23797
+    },
+    {
+      "event_id": "ev_14_binance",
+      "source_group": "BINANCE",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.binance.com/en/support/announcement/detail/1c44ea17a57943aa95752f7b7360bd69",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: Binance's official announcement confirms it will remove and cease trading on the spot pairs GAS/TRY, HBAR/BNB, HIVE/TRY, KSM/TRY and ZAMA/TRY effective 2026-11-20 03:00 UTC, so the exchange, asset, action, scope and effective date all match the claim.",
+      "cost_usd": 0.010172,
+      "latency_ms": 12271
+    },
+    {
+      "event_id": "ev_15_okx",
+      "source_group": "OKX",
+      "actual_verdict": "VERIFIED",
+      "ground_truth_verdict": "VERIFIED",
+      "matched": true,
+      "retrieved_url": "https://www.okx.com/en-us/help/okx-to-list-xant-for-spot-trading-and-convert-ant-pre-ipo-futures",
+      "sn13_valid_hit": true,
+      "sn13_n": 5,
+      "verdict_reason": "VERIFIED: The claim matches OKX's allowlisted primary announcement, which states that OKX will list xANT for spot trading and convert ANTHROPIC Pre-IPO futures. Exchange, asset, action, scope/pair, and the November 18, 2026 effective date all align with the source.",
+      "cost_usd": 0.01011,
+      "latency_ms": 12164
+    }
+  ]
+}

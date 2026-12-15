@@ -81,12 +81,21 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
       ? parsed.effectiveDate.trim()
       : null;
 
+  let finalAsset = assetRaw;
+  if (
+    (!finalAsset || finalAsset.trim().toUpperCase() === "UNKNOWN") &&
+    pairRaw &&
+    /^[A-Za-z0-9]{2,12}\/[A-Za-z0-9]{2,12}$/.test(pairRaw.trim())
+  ) {
+    finalAsset = pairRaw.trim().split("/")[0].toUpperCase();
+  }
+
   return ClaimFieldsSchema.parse({
     exchange:
       typeof parsed.exchange === "string" && parsed.exchange.trim()
         ? parsed.exchange.trim()
         : "UNKNOWN",
-    asset: assetRaw,
+    asset: finalAsset,
     pair: pairRaw,
     pairs: pairsList,
     scope: scopeParsed.success ? scopeParsed.data : "UNKNOWN",
@@ -149,12 +158,12 @@ export async function extractClaimWithSn64(params: {
     body: JSON.stringify({
       model,
       temperature: 0,
-      max_tokens: 1200,
+      max_tokens: 1800,
       messages: [
         {
           role: "system",
           content:
-            "You extract structured claims from crypto announcements. Return ONLY compact JSON with keys: exchange (e.g. BINANCE, COINBASE, OKX, BYBIT, SEC), asset (primary ticker like CHR), pair (e.g. CHR/BTC or null if all-spot/broad), pairs (optional array), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD or null), quote (exact decisive sentence from input). If multiple pairs are listed, set asset to the first base ticker and pairs to all extracted pairs. Output valid compact JSON immediately with minimal thinking.",
+            "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (primary base ticker like CHR or GAS — NEVER UNKNOWN if a pair is visible; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN — use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without explicit pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or body, else null), quote (decisive sentence). /no_think",
         },
         {
           role: "user",
@@ -164,7 +173,7 @@ export async function extractClaimWithSn64(params: {
         },
       ],
     }),
-    signal: AbortSignal.timeout(16_000),
+    signal: AbortSignal.timeout(28_000),
   });
 
   const rawBody = await res.text();
@@ -175,10 +184,16 @@ export async function extractClaimWithSn64(params: {
   }
 
   const parsedResp = JSON.parse(rawBody) as {
-    choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+    choices?: Array<{
+      message?: { content?: string; reasoning_content?: string };
+      finish_reason?: string;
+    }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  const content = String(parsedResp.choices?.[0]?.message?.content ?? "");
+  const msg = parsedResp.choices?.[0]?.message;
+  const content = String(msg?.content ?? "").trim()
+    ? String(msg?.content ?? "")
+    : String(msg?.reasoning_content ?? "");
   if (!content.trim()) {
     const finish = parsedResp.choices?.[0]?.finish_reason ?? "unknown";
     throw new Error(`SN64 returned empty content (finish_reason=${finish})`);

@@ -129,8 +129,9 @@ function exchangeFromDomain(domain: string): string {
   return normalizeExchange(domain);
 }
 
-function detectActionFromOfficialText(title: string, bodyText: string): ClaimAction {
+function detectActionFromOfficialText(title: string, bodyText: string, domain = ""): ClaimAction {
   const combined = `${title} ${bodyText}`.toLowerCase();
+  const isRegulatorDomain = domain === "www.sec.gov" || domain === "www.cftc.gov";
 
   if (
     /removal of spot trading pairs|will remove and cease trading on the following spot trading pairs|cease trading on the following trading pairs/i.test(
@@ -141,7 +142,7 @@ function detectActionFromOfficialText(title: string, bodyText: string): ClaimAct
   }
 
   if (
-    /will delist|delisting of|decide to delist|cease trading on all spot trading pairs for/i.test(
+    /will delist|will be delisting|delisting of|decide to delist|to delist perpetual|cease trading on all spot trading pairs for/i.test(
       combined
     )
   ) {
@@ -152,11 +153,20 @@ function detectActionFromOfficialText(title: string, bodyText: string): ClaimAct
     return "TRADING_HALT";
   }
 
-  if (/will list|new spot trading pair|opens trading for|adds support for/i.test(combined)) {
+  if (
+    /will list|will resume listing|will launch|new spot trading pair|opens trading for|adds support for|has listed|announces? the listing|is pleased to launch|perpetual contract.*trading is now open/i.test(
+      combined
+    )
+  ) {
     return "LISTING";
   }
 
-  if (/charges|settlement|enforcement action|sec approves|cftc charges|litigation/i.test(combined)) {
+  if (
+    isRegulatorDomain ||
+    /\b(?:sec charges|sec approves|sec proposes|sec issues|sec seeks|sec publishes|cftc charges|cftc staff|cftc seeks|cftc approves|cftc secures|enforcement action|litigation release)\b/i.test(
+      combined
+    )
+  ) {
     return "REGULATORY_ACTION";
   }
 
@@ -170,10 +180,17 @@ function detectScopeFromOfficialText(
   pairs: string[]
 ): ClaimScope {
   const combined = `${title} ${bodyText}`;
+  if (action === "REGULATORY_ACTION") {
+    return "PLATFORM_WIDE";
+  }
   if (/all spot trading pairs|delist .* from all spot|cease all spot trading/i.test(combined)) {
     return "ALL_SPOT";
   }
-  if (/all futures|all perpetual/i.test(combined)) {
+  if (
+    (/perpetual contract|all futures|all perpetual|x-perp/i.test(title) ||
+      (/perpetual contract|x-perp/i.test(combined) && !/\bspot trading\b/i.test(combined))) &&
+    pairs.length === 0
+  ) {
     return "ALL_FUTURES";
   }
   if (pairs.length > 0 && action === "PAIR_REMOVAL") {
@@ -188,28 +205,82 @@ function detectScopeFromOfficialText(
   return "UNKNOWN";
 }
 
+const NON_PAIR_SIDE_TOKENS = new Set([
+  "AND", "OR", "NA", "YES", "NO", "BUY", "SELL", "ON", "OFF", "IN", "OUT",
+  "GET", "POST", "PUT", "DELETE", "HEAD", "API", "FAPI", "SAPI", "DAPI",
+  "HTTP", "HTTPS", "WWW", "COM", "NET", "ORG", "GOV", "TRADE", "MARKET", "INFO",
+  "SPOT", "HELP", "NEWS", "PRESS", "UTC", "GMT", "MAX", "MIN", "AVG", "INDEX",
+]);
+
 function extractPairsFromText(text: string): string[] {
-  const matches = text.match(/\b[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}\b/g) ?? [];
+  const normalized = text.replace(/\b([A-Za-z0-9]{2,10})\s+\/\s*([A-Za-z0-9]{2,10})\b/g, "$1/$2");
+  const matches = normalized.match(/\b[A-Za-z0-9]{2,10}\/[A-Za-z0-9]{2,10}\b/g) ?? [];
   const filtered = matches
+    .filter((raw) => {
+      const [rawBase, rawQuote] = raw.split("/");
+      if (!rawBase || !rawQuote) return false;
+      // Require genuine uppercase ticker characters on both sides (reject prose "and/or" or URL paths "trade/market")
+      return /[A-Z]{2,}/.test(rawBase) && /[A-Z]{2,}/.test(rawQuote);
+    })
     .map((m) => m.toUpperCase())
     .filter((pair) => {
       const [base, quote] = pair.split("/");
       if (!base || !quote) return false;
       if (pair === "N/A" || pair === "24/7" || pair === "HTTP/2") return false;
-      // Require both sides to start with an alphabetic ticker char or contain letters cleanly (avoid 2025/12)
+      if (NON_PAIR_SIDE_TOKENS.has(base) || NON_PAIR_SIDE_TOKENS.has(quote)) return false;
       return /[A-Z]{2,}/.test(base) && /[A-Z]{2,}/.test(quote);
     });
   return Array.from(new Set(filtered));
 }
 
+const MONTH_NAME_MAP: Record<string, string> = {
+  jan: "01",
+  january: "01",
+  feb: "02",
+  february: "02",
+  mar: "03",
+  march: "03",
+  apr: "04",
+  april: "04",
+  may: "05",
+  jun: "06",
+  june: "06",
+  jul: "07",
+  july: "07",
+  aug: "08",
+  august: "08",
+  sep: "09",
+  sept: "09",
+  september: "09",
+  oct: "10",
+  october: "10",
+  nov: "11",
+  november: "11",
+  dec: "12",
+  december: "12",
+};
+
+function parseDateToken(token: string): string | null {
+  const iso = token.match(/\b(\d{4})[-/](\d{2})[-/](\d{2})\b/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const eng = token.match(
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2}),?\s+(\d{4})\b/i
+  );
+  if (eng) {
+    const mon = MONTH_NAME_MAP[eng[1].toLowerCase()];
+    if (mon) return `${eng[3]}-${mon}-${eng[2].padStart(2, "0")}`;
+  }
+  return null;
+}
+
 function stripNonEffectiveDatePhrases(text: string): string {
   return text
     .replace(
-      /\b(?:published|posted|updated|announced|released|created|last\s+updated)\s*(?:on|at|:)?\s*\d{4}-\d{2}-\d{2}\b/gi,
+      /\b(?:published|posted|updated|announced|released|created|last\s+updated)\s*(?:on|at|:)?\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
       " "
     )
     .replace(
-      /\b(?:[A-Z][A-Za-z0-9&.-]{1,24}\s+){0,2}team\s*,?\s*\d{4}-\d{2}-\d{2}\b/gi,
+      /\b(?:[A-Z][A-Za-z0-9&.-]{1,24}\s+){0,2}team\s*,?\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
       " "
     );
 }
@@ -217,10 +288,19 @@ function stripNonEffectiveDatePhrases(text: string): string {
 function extractDateFromText(title: string, bodyText: string): string | null {
   const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
 
+  const datePattern =
+    "(\\d{4}[-/]\\d{2}[-/]\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2},?\\s+\\d{4})";
+
   const actionAnchored = cleanedBody.match(
-    /\b(?:cease trading|remove|delist|will list|opens?\s+trading|suspend trading|halt trading|effective|starting|from)[^.\n]{0,160}?\b(\d{4}-\d{2}-\d{2})\b/i
+    new RegExp(
+      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|opens?\\s+trading|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
+      "i"
+    )
   );
-  if (actionAnchored?.[1]) return actionAnchored[1];
+  if (actionAnchored?.[1]) {
+    const parsed = parseDateToken(actionAnchored[1]);
+    if (parsed) return parsed;
+  }
 
   const utcAnchored = cleanedBody.match(
     /\b(?:at|on)\s+(\d{4}-\d{2}-\d{2})\s+\d{2}:\d{2}\s*\(?UTC\)?/i
@@ -228,8 +308,11 @@ function extractDateFromText(title: string, bodyText: string): string | null {
   if (utcAnchored?.[1]) return utcAnchored[1];
 
   const cleanedTitle = stripNonEffectiveDatePhrases(title);
-  const titleIso = cleanedTitle.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (titleIso?.[1]) return titleIso[1];
+  const titleDate = parseDateToken(cleanedTitle);
+  if (titleDate) return titleDate;
+
+  const regBodyDate = parseDateToken(cleanedBody.slice(0, 600));
+  if (regBodyDate) return regBodyDate;
 
   return null;
 }
@@ -270,35 +353,64 @@ export function extractOfficialFieldsFromText(
   hintedPairs?: string[]
 ): { officialClaim: ClaimFields; decisiveClause: string; detectedPairs: string[] } {
   const combined = `${source.title}. ${source.bodyText}`;
-  const detectedPairs = extractPairsFromText(combined);
-  const action = detectActionFromOfficialText(source.title, source.bodyText);
+  const action = detectActionFromOfficialText(source.title, source.bodyText, source.domain);
+  const detectedPairs =
+    action === "REGULATORY_ACTION" ? [] : extractPairsFromText(combined);
   const scope = detectScopeFromOfficialText(source.title, source.bodyText, action, detectedPairs);
   const effectiveDate = extractDateFromText(source.title, source.bodyText);
 
+  // Extract perpetual contract pairs like PTBUSDT / HYPEUSDC when notice scope is ALL_FUTURES
+  const perpetualContractPairs: string[] = [];
+  if (scope === "ALL_FUTURES") {
+    const contractMatches = combined.match(/\b([A-Z0-9]{2,14})(USDT|USDC|USD|PERP)\b/g) ?? [];
+    for (const tok of contractMatches) {
+      const m = tok.match(/^([A-Z0-9]{2,14})(USDT|USDC|USD|PERP)$/);
+      if (m && m[1] !== "USD" && m[1] !== "USDT" && m[1] !== "USDC") {
+        const quote = m[2] === "PERP" ? "USD" : m[2];
+        const synthPair = `${m[1]}/${quote}`;
+        if (!perpetualContractPairs.includes(synthPair)) {
+          perpetualContractPairs.push(synthPair);
+        }
+      }
+    }
+  }
+  const effectivePairs = detectedPairs.length > 0 ? detectedPairs : perpetualContractPairs;
+
   let matchedPair: string | null = null;
   let asset = "UNKNOWN";
-  if (detectedPairs.length > 0) {
+  if (action === "REGULATORY_ACTION") {
+    if (/\b(?:crypto|digital\s+assets?|tokenized|blockchain|bitcoin|ether|virtual\s+currency)\b/i.test(combined)) {
+      asset = hintedAsset && hintedAsset !== "UNKNOWN" ? normalizeAsset(hintedAsset) : "CRYPTO";
+    }
+  } else if (effectivePairs.length > 0) {
     const targetAsset = hintedAsset ? normalizeAsset(hintedAsset) : "";
     const basePairForAsset =
       targetAsset && targetAsset !== "UNKNOWN"
-        ? detectedPairs.find((p) => p.split("/")[0] === targetAsset)
+        ? effectivePairs.find((p) => p.split("/")[0] === targetAsset)
         : undefined;
     if (basePairForAsset) {
       matchedPair = basePairForAsset;
       asset = targetAsset;
+    } else if (
+      targetAsset &&
+      targetAsset !== "UNKNOWN" &&
+      new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)
+    ) {
+      asset = targetAsset;
+      matchedPair = effectivePairs[0];
     } else if (hintedPairs && hintedPairs.length > 0) {
-      const detectedSet = new Set(detectedPairs);
+      const detectedSet = new Set(effectivePairs);
       const matchedHinted = hintedPairs.find((p) => detectedSet.has(p));
       if (matchedHinted) {
         matchedPair = matchedHinted;
         asset = matchedHinted.split("/")[0] ?? "UNKNOWN";
       } else {
-        matchedPair = detectedPairs[0];
-        asset = detectedPairs[0].split("/")[0] ?? "UNKNOWN";
+        matchedPair = effectivePairs[0];
+        asset = effectivePairs[0].split("/")[0] ?? "UNKNOWN";
       }
-    } else if (detectedPairs[0]) {
-      matchedPair = detectedPairs[0];
-      asset = detectedPairs[0].split("/")[0] ?? "UNKNOWN";
+    } else if (effectivePairs[0]) {
+      matchedPair = effectivePairs[0];
+      asset = effectivePairs[0].split("/")[0] ?? "UNKNOWN";
     }
   } else if (hintedAsset) {
     const targetAsset = normalizeAsset(hintedAsset);
@@ -314,22 +426,22 @@ export function extractOfficialFieldsFromText(
     source.title,
     source.bodyText,
     asset,
-    detectedPairs
+    effectivePairs
   );
 
   return {
     officialClaim: {
       exchange: exchangeFromDomain(source.domain),
       asset,
-      pair: matchedPair ?? detectedPairs[0] ?? null,
-      pairs: detectedPairs,
+      pair: matchedPair ?? effectivePairs[0] ?? null,
+      pairs: effectivePairs,
       scope,
       action,
       effectiveDate,
       quote: decisiveClause,
     },
     decisiveClause,
-    detectedPairs,
+    detectedPairs: effectivePairs,
   };
 }
 
@@ -376,6 +488,22 @@ function scopeCompatibility(
       ? claimedPairs.filter((p) => !officialPairs.has(p))
       : [];
 
+  if (
+    claimed.action === "LISTING" &&
+    official.action === "LISTING" &&
+    claimedScope === "FULL_ASSET" &&
+    officialScope === "SPECIFIC_PAIR" &&
+    claimedPairs.length === 0
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
   // Critical falsification guard: screenshot broadens a single-pair removal into "all Spot" or full delisting
   if (
     (claimedScope === "ALL_SPOT" ||
@@ -410,6 +538,50 @@ function scopeCompatibility(
       ok: false,
       contradictory: false,
       claimedDisplay: "SPECIFIC_PAIR (missing pair)",
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  if (
+    claimed.action === "DELISTING" &&
+    official.action === "DELISTING" &&
+    ((claimedScope === "FULL_ASSET" && officialScope === "ALL_SPOT") ||
+      (claimedScope === "ALL_SPOT" && officialScope === "FULL_ASSET"))
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  if (
+    claimedScope === "ALL_FUTURES" &&
+    officialScope === "ALL_FUTURES" &&
+    missingFromOfficial.length === 0
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  if (
+    claimedScope === "SPECIFIC_PAIR" &&
+    officialScope === "ALL_FUTURES" &&
+    claimedPairs.length > 0 &&
+    missingFromOfficial.length === 0
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
       officialDisplay: officialScope,
       missingFromOfficial: [],
     };

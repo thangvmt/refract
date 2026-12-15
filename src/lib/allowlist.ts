@@ -193,7 +193,8 @@ export function extractNextDataAnnouncement(
   }
 
   let bestTitle = "";
-  let bestBody = "";
+  let bestPrimaryBody = "";
+  let bestDescFallback = "";
   let bestPublished: string | null = null;
 
   const visit = (node: unknown, depth: number) => {
@@ -212,13 +213,19 @@ export function extractNextDataAnnouncement(
         }
       }
     }
-    for (const key of ["content", "body", "contentBody", "articleContent", "description"]) {
+    for (const key of ["content_html", "articleContent", "contentBody", "content", "body"]) {
       const val = obj[key];
       if (typeof val === "string") {
         const cleaned = cleanHtmlString(val);
-        if (cleaned.length > bestBody.length) {
-          bestBody = cleaned;
+        if (cleaned.length > bestPrimaryBody.length) {
+          bestPrimaryBody = cleaned;
         }
+      }
+    }
+    if (typeof obj.description === "string") {
+      const cleaned = cleanHtmlString(obj.description);
+      if (cleaned.length > bestDescFallback.length) {
+        bestDescFallback = cleaned;
       }
     }
     if (!bestPublished) {
@@ -247,10 +254,11 @@ export function extractNextDataAnnouncement(
   };
 
   visit(root, 0);
-  if (bestBody.length < 40) return null;
+  const finalBody = bestPrimaryBody.length >= 40 ? bestPrimaryBody : bestDescFallback;
+  if (finalBody.length < 40) return null;
   return {
     title: bestTitle || "Official Notice",
-    bodyText: bestBody,
+    bodyText: finalBody,
     publishedUtc: bestPublished,
   };
 }
@@ -508,12 +516,19 @@ export async function fetchOfficialSource(
     };
   }
 
+  let fetchTargetUrl = parsed.toString();
+  if (domain === "announcements.bybit.com" && /^\/en-us\//i.test(parsed.pathname)) {
+    const canon = new URL(parsed.toString());
+    canon.pathname = parsed.pathname.replace(/^\/en-us\//i, "/en/");
+    fetchTargetUrl = canon.toString();
+  }
+
   const userAgent =
     domain === "www.sec.gov" || domain === "www.cftc.gov"
       ? "RefractProofEngine/1.0 (contact@tatthang.io)"
       : "Mozilla/5.0 (compatible; RefractProofEngine/1.0)";
 
-  const res = await fetchFn(parsed.toString(), {
+  const res = await fetchFn(fetchTargetUrl, {
     method: "GET",
     redirect: "error",
     headers: {
@@ -543,6 +558,21 @@ export async function fetchOfficialSource(
         byteLength,
       };
     }
+    if (domain === "www.okx.com") {
+      const okxArticle = extractRegulatorPressRelease(text);
+      if (okxArticle.bodyText.length >= 40) {
+        return {
+          officialUrl: parsed.toString(),
+          domain,
+          title: okxArticle.title.replace(/\s*\|\s*OKX\s*$/i, ""),
+          publishedUtc: okxArticle.publishedUtc,
+          bodyText: okxArticle.bodyText,
+          fetchedVia: "DIRECT_HTML",
+          httpStatus: res.status,
+          byteLength,
+        };
+      }
+    }
   }
 
   if (domain === "www.sec.gov" || domain === "www.cftc.gov") {
@@ -550,12 +580,15 @@ export async function fetchOfficialSource(
     if (!reg.bodyText) {
       throw new Error("Regulator page returned empty article content");
     }
+    const cleanedBody = reg.bodyText
+      .replace(/^More in this Section[\s\S]{0,400}?\bPress Release\b\s*/i, "")
+      .trim();
     return {
       officialUrl: parsed.toString(),
       domain,
       title: reg.title,
       publishedUtc: reg.publishedUtc,
-      bodyText: reg.bodyText,
+      bodyText: cleanedBody || reg.bodyText,
       fetchedVia: "DIRECT_HTML",
       httpStatus: res.status,
       byteLength,

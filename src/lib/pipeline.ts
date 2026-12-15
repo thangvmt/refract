@@ -251,7 +251,7 @@ export async function runVerificationPipeline(
     });
     totalCostUsd += sn22Res.trace.actualCostUsd ?? 0;
     traces.push(sn22Res.trace);
-    for (const hit of sn22Res.hits.slice(0, 3)) {
+    for (const hit of sn22Res.hits.slice(0, 6)) {
       candidateUrls.push(hit.link);
     }
   } else {
@@ -272,11 +272,73 @@ export async function runVerificationPipeline(
   if (candidateUrls.length > 0) {
     const assetToken = claim.asset.trim().replace(/[^A-Za-z0-9]/g, "");
     const assetMatcher =
-      assetToken && assetToken.toUpperCase() !== "UNKNOWN"
-        ? new RegExp(`\\b${assetToken}\\b`, "i")
+      assetToken &&
+      assetToken.toUpperCase() !== "UNKNOWN" &&
+      assetToken.toUpperCase() !== "CRYPTO"
+        ? new RegExp(`\\b${assetToken}`, "i")
         : null;
+    const pairSymbol = claim.pair ? claim.pair.replace("/", "") : null;
+    const quoteTerms = (claim.quote.match(/\b[A-Za-z0-9-]{4,20}\b/g) ?? [])
+      .map((t) => t.toLowerCase())
+      .filter(
+        (t) =>
+          ![
+            "this",
+            "that",
+            "will",
+            "from",
+            "with",
+            "following",
+            "trading",
+            "binance",
+            "coinbase",
+            "bybit",
+            "cftc",
+            "press",
+            "release",
+            "announce",
+            "announcement",
+          ].includes(t)
+      )
+      .slice(0, 6);
 
-    let firstValidSource: SourceVerificationInput | null = null;
+    const scoreCandidate = (rec: SourceVerificationInput): number => {
+      const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
+      let score = 0;
+      if (assetMatcher && assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
+        score += 10;
+      }
+      if (pairSymbol && hay.includes(pairSymbol.toLowerCase())) {
+        score += 8;
+      }
+      if (claim.pair && hay.includes(claim.pair.toLowerCase())) {
+        score += 8;
+      }
+      if (claim.effectiveDate && hay.includes(claim.effectiveDate)) {
+        score += 7;
+      }
+      if (
+        (claim.scope === "ALL_FUTURES" || /perpetual|futures|x-perp/i.test(claim.quote)) &&
+        /perpetual|futures|x-perp/i.test(`${rec.title} ${rec.bodyText}`)
+      ) {
+        score += 5;
+      } else if (
+        claim.scope === "SPECIFIC_PAIR" &&
+        !/perpetual/i.test(claim.quote) &&
+        /\bspot\b/i.test(`${rec.title} ${rec.bodyText}`)
+      ) {
+        score += 3;
+      }
+      for (const term of quoteTerms) {
+        if (hay.includes(term)) score += 2;
+      }
+      if (rec.title.length > 15 && !rec.title.toLowerCase().includes("home")) {
+        score += 1;
+      }
+      return score;
+    };
+
+    let bestScore = -1;
     for (const url of candidateUrls) {
       try {
         const fetched = await fetchOfficialSource(url);
@@ -288,19 +350,18 @@ export async function runVerificationPipeline(
           bodyText: fetched.bodyText,
           fetchedVia: fetched.fetchedVia,
         };
-        if (!firstValidSource) {
-          firstValidSource = rec;
-        }
-        if (!assetMatcher || assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
+        const sc = scoreCandidate(rec);
+        if (!sourceRecord || sc > bestScore) {
           sourceRecord = rec;
+          bestScore = sc;
+        }
+        // Early stop only on strong multi-signal alignment (asset + date/pair + action context)
+        if (sc >= 18) {
           break;
         }
       } catch {
         // Try next allowlisted hit cleanly
       }
-    }
-    if (!sourceRecord) {
-      sourceRecord = firstValidSource;
     }
   }
 

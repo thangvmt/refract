@@ -112,4 +112,34 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
     expect(parsedSec.publishedUtc).toBe("2025-12-12T15:00:00.000Z");
     expect(parsedSec.bodyText).not.toContain("Menu");
   });
+
+  it("prioritizes Bybit articleDetail.content_html over pageEntry.description and canonicalizes /en-US/", async () => {
+    const bybitHtml = `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+      props: {
+        pageProps: {
+          pageEntry: {
+            description: "Stay on top of the latest listings, launches and what is trending.",
+          },
+          articleDetail: {
+            title: "Delisting of PUFFERUSDT Perpetual Contract",
+            content_html:
+              "<p>Bybit will be delisting the PUFFERUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.</p>",
+          },
+        },
+      },
+    })}</script></body></html>`;
+
+    const fetched = await fetchOfficialSource(
+      "https://announcements.bybit.com/en-US/article/delisting-of-pufferusdt-perpetual-contract--art2f147b834baa/",
+      {
+        fetchImpl: async (url) => {
+          expect(String(url)).toContain("/en/article/");
+          return new Response(bybitHtml, { status: 200 });
+        },
+      }
+    );
+    expect(fetched.fetchedVia).toBe("NEXT_DATA_JSON");
+    expect(fetched.bodyText).toContain("PUFFERUSDT Perpetual Contract");
+    expect(fetched.bodyText).not.toContain("Stay on top");
+  });
 });

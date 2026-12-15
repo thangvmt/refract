@@ -20,29 +20,83 @@ export interface DesearchHit {
   snippet: string;
 }
 
+const QUERY_STOPWORDS = new Set([
+  "the", "and", "for", "will", "that", "this", "with", "from", "following", "trading",
+  "binance", "okx", "bybit", "sec", "cftc", "upbit", "coinbase", "official", "notice",
+  "announcement", "press", "release", "staff", "commission", "today", "utc",
+]);
+
+function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
+  const words = (quote.match(/\b[A-Za-z0-9-]{3,24}\b/g) ?? [])
+    .map((w) => w.trim())
+    .filter((w) => !QUERY_STOPWORDS.has(w.toLowerCase()) && !/^20\d{2}/.test(w));
+  const out: string[] = [];
+  for (const w of words) {
+    if (!out.some((x) => x.toLowerCase() === w.toLowerCase())) {
+      out.push(w);
+    }
+    if (out.length >= maxTerms) break;
+  }
+  return out;
+}
+
 export function buildDesearchQuery(claim: ClaimFields): string {
   const parts: string[] = [];
-  if (claim.exchange && claim.exchange !== "UNKNOWN") {
+  const exUpper = claim.exchange.toUpperCase();
+  if (claim.exchange && exUpper !== "UNKNOWN") {
     parts.push(claim.exchange);
   }
-  if (claim.action === "PAIR_REMOVAL" || claim.action === "DELISTING") {
-    parts.push("removal spot trading pairs delist");
-  } else if (claim.action === "LISTING") {
-    parts.push("will list trading pair");
+
+  if (claim.action === "REGULATORY_ACTION") {
+    parts.push("press release");
+    parts.push(...extractDistinctiveQuoteTerms(claim.quote, 5));
+  } else {
+    if (claim.action === "PAIR_REMOVAL" || claim.action === "DELISTING") {
+      parts.push("delist");
+    } else if (claim.action === "LISTING") {
+      parts.push(claim.scope === "ALL_FUTURES" || /perpetual|futures|x-perp/i.test(claim.quote) ? "perpetual contract launch" : "will list");
+    } else if (claim.action === "TRADING_HALT") {
+      parts.push("suspend halt trading");
+    }
+
+    if (claim.pair) {
+      parts.push(claim.pair);
+    } else if (claim.asset && claim.asset !== "UNKNOWN" && claim.asset !== "CRYPTO") {
+      parts.push(claim.asset);
+    }
+    const extraTerms = extractDistinctiveQuoteTerms(claim.quote, 3);
+    for (const t of extraTerms) {
+      if (!parts.some((p) => p.toLowerCase().includes(t.toLowerCase()))) {
+        parts.push(t);
+      }
+    }
   }
-  if (claim.pair) {
-    parts.push(claim.pair);
-  } else if (claim.asset && claim.asset !== "UNKNOWN") {
-    parts.push(claim.asset);
-  }
+
   if (claim.effectiveDate) {
     parts.push(claim.effectiveDate);
   }
-  const siteHint = EXCHANGE_SITE_HINTS[claim.exchange.toUpperCase()];
+  const siteHint = EXCHANGE_SITE_HINTS[exUpper];
   if (siteHint) {
     parts.push(`site:${siteHint}`);
   }
   return parts.join(" ").trim() || claim.quote;
+}
+
+function isGenericLandingUrl(rawUrl: string): boolean {
+  try {
+    const p = new URL(rawUrl).pathname.replace(/\/+$/, "");
+    if (!p || p === "") return true;
+    return [
+      "/search-filings",
+      "/newsroom",
+      "/newsroom/press-releases",
+      "/PressRoom/PressReleases",
+      "/en/support/announcement",
+      "/help",
+    ].includes(p);
+  } catch {
+    return true;
+  }
 }
 
 export function parseDesearchResults(rawBody: string): DesearchHit[] {
@@ -55,6 +109,7 @@ export function parseDesearchResults(rawBody: string): DesearchHit[] {
   for (const item of items) {
     if (typeof item?.link !== "string") continue;
     if (!isAllowlistedUrl(item.link)) continue;
+    if (isGenericLandingUrl(item.link)) continue;
     hits.push({
       title: typeof item.title === "string" ? item.title : "Official Notice",
       link: item.link,

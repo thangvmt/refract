@@ -346,4 +346,129 @@ describe("deterministic rule engine", () => {
       )
     ).toBe(true);
   });
+
+  it("supports Binance Futures perpetual launches without misclassifying automatic settlement as REGULATORY_ACTION", () => {
+    const futuresSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/2d89a5966b174a2689ab2c2a15db1757",
+      domain: "www.binance.com",
+      publishedUtc: "2026-11-11T08:00:00.000Z",
+      title: "Binance Futures Will Launch USDⓈ-Margined HYPEUSDC Perpetual Contract (2026-11-16)",
+      bodyText:
+        "Binance Futures will launch HYPEUSDC Perpetual Contract at 2026-11-16 08:30 (UTC). Automatic settlement rules apply.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const outcome = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "HYPE",
+        pair: null,
+        scope: "ALL_FUTURES",
+        action: "LISTING",
+        effectiveDate: "2026-11-16",
+        quote: "Binance Futures will launch HYPEUSDC Perpetual Contract on 2026-11-16.",
+      },
+      futuresSource
+    );
+    expect(outcome.verdict).toBe("VERIFIED");
+    expect(outcome.officialClaim?.action).toBe("LISTING");
+    expect(outcome.officialClaim?.scope).toBe("ALL_FUTURES");
+  });
+
+  it("verifies SEC/CFTC regulatory notices with English dates while refusing tampered dates", () => {
+    const secSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.sec.gov/newsroom/press-releases/2026-100-sec-proposal-custody-crypto-assets",
+      domain: "www.sec.gov",
+      publishedUtc: null,
+      title: "SEC Proposal Would Address Custody of Crypto Assets",
+      bodyText:
+        "WASHINGTON — Oct. 1, 2026 — The Securities and Exchange Commission today proposed rules for digital assets custody.",
+      fetchedVia: "DIRECT_HTML",
+    };
+
+    const valid = evaluateClaim(
+      {
+        exchange: "SEC",
+        asset: "CRYPTO",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "REGULATORY_ACTION",
+        effectiveDate: "2026-10-01",
+        quote: "SEC proposed rules for digital assets custody on Oct 1, 2026.",
+      },
+      secSource
+    );
+    expect(valid.verdict).toBe("VERIFIED");
+
+    const tamperedDate = evaluateClaim(
+      {
+        exchange: "SEC",
+        asset: "CRYPTO",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "REGULATORY_ACTION",
+        effectiveDate: "2026-10-08",
+        quote: "SEC proposed rules for digital assets custody on Oct 8, 2026.",
+      },
+      secSource
+    );
+    expect(tamperedDate.verdict).toBe("REFUTED");
+  });
+
+  it("verifies full token DELISTING announcements and spaced OKX spot pairs", () => {
+    const delistAllSpot: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/290a660c0b2e4e888c582cd29ecf9ecc",
+      domain: "www.binance.com",
+      publishedUtc: "2026-10-14T03:00:00.000Z",
+      title: "Binance Will Delist EPIC, QUICK on 2026-10-28",
+      bodyText:
+        "Based on our most recent reviews, we have decided to delist and cease trading on all spot trading pairs for the following token(s) at 2026-10-28 03:00 (UTC): Epic Chain (EPIC), QuickSwap (QUICK).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const epicRes = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "EPIC",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-10-28",
+        quote: "Binance Will Delist EPIC, QUICK on 2026-10-28",
+      },
+      delistAllSpot
+    );
+    expect(epicRes.verdict).toBe("VERIFIED");
+
+    const fapiNoiseFutures: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/5ef55cf8358e4a48b2512a156e89c8e5",
+      domain: "www.binance.com",
+      publishedUtc: "2026-10-25T08:00:00.000Z",
+      title: "Binance Futures Will Launch USDⓈ-Margined PREDICTUSDT Perpetual Contract Pre-Market Trading (2026-10-25)",
+      bodyText:
+        "Binance Futures will launch PREDICTUSDT Perpetual Contract at 2026-10-25 08:15 (UTC). Please refer to GET /fapi/v1/exchangeInfo and/or the margin schedule for details.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const predictRes = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "PREDICT",
+        pair: "PREDICT/USDT",
+        pairs: ["PREDICT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-10-25",
+        quote: "Binance Futures will launch PREDICTUSDT Perpetual Contract on 2026-10-25.",
+      },
+      fapiNoiseFutures
+    );
+    expect(predictRes.verdict).toBe("VERIFIED");
+    expect(predictRes.officialClaim?.pairs).not.toContain("GET/FAPI");
+    expect(predictRes.officialClaim?.pairs).not.toContain("AND/OR");
+  });
 });
