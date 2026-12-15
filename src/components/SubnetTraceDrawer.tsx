@@ -32,7 +32,7 @@ export function SubnetTraceDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/85"
       role="dialog"
       aria-modal="true"
       aria-label="Bittensor Subnet Trace"

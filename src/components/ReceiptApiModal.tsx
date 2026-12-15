@@ -53,7 +53,7 @@ export function ReceiptApiModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Proof Receipt JSON and API"
@@ -79,7 +79,7 @@ export function ReceiptApiModal({
         <div className="space-y-4 overflow-y-auto p-5">
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+              <span className="font-mono text-xs uppercase tracking-wider text-zinc-300">
                 1. Zero-Cost Snapshot Replay (curl)
               </span>
               <button
@@ -107,7 +107,7 @@ export function ReceiptApiModal({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+              <span className="font-mono text-xs uppercase tracking-wider text-zinc-300">
                 2. Live Bittensor Pipeline Endpoint (curl)
               </span>
               <button
@@ -135,7 +135,7 @@ export function ReceiptApiModal({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-zinc-400">
+              <span className="font-mono text-xs uppercase tracking-wider text-zinc-300">
                 3. Current ProofReceipt JSON (SHA-256: {receipt.receiptHash.slice(0, 16)}...)
               </span>
               <button

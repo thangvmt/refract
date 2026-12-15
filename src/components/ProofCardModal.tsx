@@ -82,25 +82,35 @@ export function ProofCardModal({
       const palette = VERDICT_PALETTE[receipt.verdict];
 
       // Background
-      ctx.fillStyle = "#09090b";
+      ctx.fillStyle = "#090b0f";
       ctx.fillRect(0, 0, 1200, 675);
 
       // Outer frame
-      ctx.strokeStyle = "#23252c";
+      ctx.strokeStyle = "#242834";
       ctx.lineWidth = 2;
       ctx.strokeRect(28, 28, 1144, 619);
 
       // Top bar
-      ctx.fillStyle = "#111216";
+      ctx.fillStyle = "#101218";
       ctx.fillRect(29, 29, 1142, 76);
 
       ctx.fillStyle = "#f4f4f5";
       ctx.font = "700 24px ui-sans-serif, system-ui, sans-serif";
       ctx.fillText("REFRACT", 58, 75);
 
-      ctx.fillStyle = "#a1a1aa";
+      ctx.fillStyle = "#d4d4d8";
       ctx.font = "500 18px ui-sans-serif, system-ui, sans-serif";
       ctx.fillText("Primary-Source Proof Receipt on Bittensor", 178, 75);
+
+      if (receipt.finneyAnchor) {
+        ctx.fillStyle = "#064e3b";
+        ctx.fillRect(680, 48, 224, 38);
+        ctx.strokeStyle = "#059669";
+        ctx.strokeRect(680, 48, 224, 38);
+        ctx.fillStyle = "#6ee7b7";
+        ctx.font = "600 14px ui-monospace, SFMono-Regular, monospace";
+        ctx.fillText(`FINNEY #${receipt.finneyAnchor.blockNumber}`, 698, 72);
+      }
 
       // Mode pill on right
       const modeText = receipt.mode === "LIVE" ? "LIVE VERIFICATION" : "SNAPSHOT REPLAY";
@@ -108,7 +118,7 @@ export function ProofCardModal({
       ctx.fillRect(920, 48, 224, 38);
       ctx.strokeStyle = "#2e313a";
       ctx.strokeRect(920, 48, 224, 38);
-      ctx.fillStyle = "#d4d4d8";
+      ctx.fillStyle = "#e4e4e7";
       ctx.font = "600 14px ui-monospace, SFMono-Regular, monospace";
       ctx.fillText(modeText, 942, 72);
 
@@ -198,10 +208,11 @@ export function ProofCardModal({
 
       // Subnet pills strip
       const traceSummary = receipt.subnetTrace
-        .map(
-          (t) =>
-            `${t.netUid ? `SN${t.netUid}` : t.name.includes("Binance") ? "CMS" : "RULE"}:${t.status}`
-        )
+        .map((t) => {
+          if (t.netUid) return `SN${t.netUid}:${t.status}`;
+          if (t.name.includes("Rule Engine")) return `RULE:${t.status}`;
+          return `SRC:${t.status}`;
+        })
         .join("   |   ");
       ctx.fillStyle = "#a1a1aa";
       ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
@@ -250,7 +261,7 @@ export function ProofCardModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Shareable Proof Card"
@@ -316,7 +327,7 @@ export function ProofCardModal({
                 <a
                   href={dataUrl}
                   download={`refract-proof-${receipt.verdict.toLowerCase()}-${receipt.receiptHash.slice(0, 8)}.png`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download PNG

@@ -8,8 +8,28 @@
 @layer base {
   html,
   body {
-    background-color: #09090b;
+    background-color: #090b0f;
     color: #f4f4f5;
     overflow-x: clip;
+    caret-color: #34d399;
+    scrollbar-color: #2e3440 #090b0f;
   }
+
+  ::selection {
+    background-color: rgba(16, 185, 129, 0.28);
+    color: #ecfdf5;
+  }
+
+  :focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
