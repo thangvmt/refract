@@ -145,10 +145,32 @@ export function parseMacrocosmosSpread(rawBody: string): SpreadContext {
   };
 }
 
+export function buildSn13Keywords(
+  exchange: string,
+  asset: string,
+  pair?: string | null
+): string[] {
+  const clean = (v?: string | null) => {
+    const t = v?.trim() ?? "";
+    return t.length >= 2 && t.toUpperCase() !== "UNKNOWN" ? t : "";
+  };
+  const normAsset = clean(asset).toUpperCase();
+  const normPair = clean(pair).toUpperCase();
+  const normExchange = clean(exchange).toUpperCase();
+
+  // Keep queries high-signal: prefer asset + exact pair rather than broad exchange name under keyword_mode="any"
+  const picked = [normPair, normAsset].filter(Boolean);
+  if (picked.length === 0 && normExchange) {
+    picked.push(normExchange);
+  }
+  return Array.from(new Set(picked)).slice(0, 4);
+}
+
 export async function fetchSpreadWithSn13(params: {
   keywords: string[];
   apiKey?: string;
   allowServerEnvKey?: boolean;
+  timeoutMs?: number;
 }): Promise<{
   spread: SpreadContext;
   trace: SubnetTraceEntry;
@@ -198,7 +220,7 @@ export async function fetchSpreadWithSn13(params: {
         keyword_mode: "any",
         limit: 5,
       },
-      8_000
+      params.timeoutMs ?? 8_000
     );
 
     if (res.status < 200 || res.status >= 300) {

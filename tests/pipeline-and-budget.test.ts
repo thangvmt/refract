@@ -6,7 +6,7 @@ import {
 } from "../src/lib/budget-guard";
 import { runVerificationPipeline } from "../src/lib/pipeline";
 import { ProofReceiptSchema } from "../src/lib/schemas";
-import { parseMacrocosmosSpread } from "../src/lib/subnets/sn13-macrocosmos";
+import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
 import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
 
@@ -315,5 +315,30 @@ describe("6-layer anti-abuse atomic budget guard", () => {
       if (prevSecret !== undefined) process.env.TURNSTILE_SECRET_KEY = prevSecret;
       if (prevNodeEnv !== undefined) (process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv;
     }
+  });
+
+  it("defers SN13 cleanly when deferSpread is true and builds focused SN13 keywords", async () => {
+    expect(buildSn13Keywords("BINANCE", "CHR", "CHR/BTC")).toEqual(["CHR/BTC", "CHR"]);
+    expect(buildSn13Keywords("BINANCE", "UNKNOWN", null)).toEqual(["BINANCE"]);
+
+    const { receipt, totalCostUsd } = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      disabledSubnets: [22],
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "CHR",
+        pair: "CHR/BTC",
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2025-12-12",
+      },
+    });
+    expect(totalCostUsd).toBe(0);
+    expect(receipt.verdict).toBe("UNVERIFIED");
+    const sn13 = receipt.subnetTrace.find((t) => t.netUid === 13);
+    expect(sn13?.status).toBe("UNAVAILABLE");
+    expect(sn13?.role).toContain("Deferred to non-blocking async /api/spread");
   });
 });

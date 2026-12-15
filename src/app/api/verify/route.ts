@@ -1,16 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import {
-  createMemoryBudgetStore,
-  createRedisBudgetStore,
-  getBudgetConfigFromEnv,
-  hashIpAddress,
-  isValidJudgeToken,
-  verifyTurnstileToken,
-  type BudgetStore,
-  type VerifyPool,
-} from "@/lib/budget-guard";
 import { buildPipelineCacheKey, runVerificationPipeline } from "@/lib/pipeline";
+import { authorizeLivePoolRequest, NO_STORE_HEADERS } from "@/lib/route-guard";
 import { ClaimFieldsSchema, type ProofReceipt } from "@/lib/schemas";
 
 export const runtime = "nodejs";
@@ -30,6 +21,7 @@ const VerifyRequestSchema = z.object({
   officialUrlHint: z.string().url().max(500).optional(),
   claimOverride: ClaimFieldsSchema.partial().optional(),
   disabledSubnets: z.array(z.number().int().positive()).max(6).optional(),
+  deferSpread: z.boolean().optional(),
   turnstileToken: z.string().max(2048).optional(),
   judgeToken: z.string().max(256).optional(),
   byok: z
@@ -40,18 +32,6 @@ const VerifyRequestSchema = z.object({
     })
     .optional(),
 });
-
-const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
-
-let fallbackStore: BudgetStore | null = null;
-function resolveBudgetStore(): BudgetStore {
-  const redisStore = createRedisBudgetStore();
-  if (redisStore) return redisStore;
-  if (!fallbackStore) {
-    fallbackStore = createMemoryBudgetStore();
-  }
-  return fallbackStore;
-}
 
 export async function POST(request: NextRequest) {
   let rawBody: unknown;
@@ -94,60 +74,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const config = getBudgetConfigFromEnv();
-  const hasAnyByok = Boolean(
-    reqData.byok &&
-      (reqData.byok.chutesApiKey?.trim() ||
-        reqData.byok.desearchApiKey?.trim() ||
-        reqData.byok.macrocosmosApiKey?.trim())
-  );
-  const suppliedJudgeToken =
-    reqData.judgeToken ?? request.headers.get("x-judge-token");
-  const pool: VerifyPool = hasAnyByok
-    ? "BYOK"
-    : isValidJudgeToken(suppliedJudgeToken)
-      ? "JUDGE"
-      : "PUBLIC";
+  const gate = await authorizeLivePoolRequest({
+    request,
+    byok: reqData.byok,
+    judgeToken: reqData.judgeToken,
+    turnstileToken: reqData.turnstileToken,
+    requiredServerEnvKeys: ["CHUTES_API_KEY", "DESEARCH_API_KEY"],
+  });
+  if (!gate.ok) return gate.response;
 
-  if (!config.liveVerifyEnabled) {
-    return NextResponse.json(
-      {
-        error: "LIVE_VERIFY_KILLSWITCH_ACTIVE",
-        budget_mode: "SNAPSHOT_ONLY_KILLSWITCH",
-        fallbackMode: "SNAPSHOT",
-      },
-      { status: 503, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  if (
-    pool === "PUBLIC" &&
-    (!process.env.CHUTES_API_KEY || !process.env.DESEARCH_API_KEY)
-  ) {
-    return NextResponse.json(
-      {
-        error: "LIVE_SUBNET_KEYS_NOT_CONFIGURED",
-        fallbackMode: "SNAPSHOT",
-      },
-      { status: 503, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
-  const clientIp = forwardedFor.split(",")[0]?.trim() || "127.0.0.1";
-  const ipHash = hashIpAddress(clientIp);
-
-  if (pool === "PUBLIC") {
-    const turnstileOk = await verifyTurnstileToken(reqData.turnstileToken, clientIp);
-    if (!turnstileOk) {
-      return NextResponse.json(
-        { error: "TURNSTILE_VERIFICATION_FAILED", fallbackMode: "SNAPSHOT" },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
-    }
-  }
-
-  const store = resolveBudgetStore();
+  const { pool, config, store, ipHash, dayKey } = gate.context;
   const cacheKey = buildPipelineCacheKey(reqData);
 
   try {
@@ -166,7 +102,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const dayKey = new Date().toISOString().slice(0, 10);
     const reservation = await store.reserve({
       pool,
       ipHash,
@@ -194,6 +129,7 @@ export async function POST(request: NextRequest) {
         officialUrlHint: reqData.officialUrlHint,
         claimOverride: reqData.claimOverride,
         disabledSubnets: reqData.disabledSubnets,
+        deferSpread: reqData.deferSpread,
         byokOnly: pool === "BYOK",
         byok: reqData.byok,
       });

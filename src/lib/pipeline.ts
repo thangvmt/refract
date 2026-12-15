@@ -12,7 +12,7 @@ import {
   type SubnetTraceEntry,
 } from "./schemas";
 import { runSnapshotReplay, type SnapshotScenario } from "./snapshots";
-import { fetchSpreadWithSn13 } from "./subnets/sn13-macrocosmos";
+import { buildSn13Keywords, fetchSpreadWithSn13 } from "./subnets/sn13-macrocosmos";
 import { searchOfficialSourcesWithSn22 } from "./subnets/sn22-desearch";
 import { extractClaimWithSn64, summarizeWithSn64 } from "./subnets/sn64-chutes";
 
@@ -24,6 +24,8 @@ export interface VerificationPipelineInput {
   officialUrlHint?: string;
   claimOverride?: Partial<ClaimFields>;
   disabledSubnets?: number[];
+  deferSpread?: boolean;
+  finneyAnchorFn?: typeof fetchFinneyBlockAnchor;
   byokOnly?: boolean;
   byok?: {
     chutesApiKey?: string;
@@ -62,6 +64,7 @@ export function buildPipelineCacheKey(input: VerificationPipelineInput): string 
     officialUrlHint: input.officialUrlHint?.trim() ?? "",
     claimOverride: input.claimOverride ?? null,
     disabledSubnets: [...(input.disabledSubnets ?? [])].sort((a, b) => a - b),
+    ...(input.deferSpread ? { deferSpread: true } : {}),
   });
   return `refract:cache:receipt:${createHash("sha256").update(payload).digest("hex")}`;
 }
@@ -190,37 +193,38 @@ export async function runVerificationPipeline(
   }
 
   // Run Finney block anchor & SN13 social spread check in parallel with official source lookup
-  const finneyAnchorPromise = fetchFinneyBlockAnchor();
-  const sn13Keywords = [claim.exchange, claim.asset]
-    .map((k) => k.trim())
-    .filter((k) => k.length >= 2 && k.toUpperCase() !== "UNKNOWN");
+  const finneyAnchorPromise = (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
+  const sn13Keywords = buildSn13Keywords(claim.exchange, claim.asset, claim.pair);
 
-  const spreadPromise = disabled.has(13)
-    ? Promise.resolve<{ spread: SpreadContext; trace: SubnetTraceEntry }>({
-        spread: {
-          status: "UNAVAILABLE",
-          sampleSizeN: 0,
-          firstSeenUtc: null,
-          earliestPosts: [],
-        },
-        trace: {
-          netUid: 13,
-          name: "Data Universe OnDemand",
-          endpoint:
-            "https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData",
-          status: "UNAVAILABLE",
-          httpStatus: null,
-          latencyMs: 0,
-          actualCostUsd: 0,
-          payloadSha256: null,
-          role: "Disabled via Toggle Ablation",
-        },
-      })
-    : fetchSpreadWithSn13({
-        keywords: sn13Keywords,
-        apiKey: input.byok?.macrocosmosApiKey,
-        allowServerEnvKey,
-      });
+  const spreadPromise =
+    disabled.has(13) || input.deferSpread
+      ? Promise.resolve<{ spread: SpreadContext; trace: SubnetTraceEntry }>({
+          spread: {
+            status: "UNAVAILABLE",
+            sampleSizeN: 0,
+            firstSeenUtc: null,
+            earliestPosts: [],
+          },
+          trace: {
+            netUid: 13,
+            name: "Data Universe OnDemand",
+            endpoint:
+              "https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData",
+            status: "UNAVAILABLE",
+            httpStatus: null,
+            latencyMs: 0,
+            actualCostUsd: 0,
+            payloadSha256: null,
+            role: disabled.has(13)
+              ? "Disabled via Toggle Ablation"
+              : "Deferred to non-blocking async /api/spread endpoint",
+          },
+        })
+      : fetchSpreadWithSn13({
+          keywords: sn13Keywords,
+          apiKey: input.byok?.macrocosmosApiKey,
+          allowServerEnvKey,
+        });
 
   const candidateUrls: string[] = [];
   if (input.officialUrlHint && isAllowlistedUrl(input.officialUrlHint)) {
