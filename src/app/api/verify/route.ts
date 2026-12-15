@@ -13,6 +13,8 @@ const VerifyRequestSchema = z.object({
     .enum([
       "binance_chr_btc_verified",
       "binance_chr_all_spot_refuted",
+      "exchange_multi_verified",
+      "regulator_sec_verified",
       "no_source_rumor_unverified",
     ])
     .optional(),

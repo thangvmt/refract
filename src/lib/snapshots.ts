@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import binanceCmsFixture from "../../fixtures/snapshots/binance-4c79639f-cms.json";
+import okxStrnFixture from "../../fixtures/snapshots/okx-strn-usdt.json";
+import secCryptoFixture from "../../fixtures/snapshots/sec-2026-126-crypto.json";
 import sn64ChrBtcFixture from "../../fixtures/snapshots/sn64-binance-chr-btc.json";
 import { flattenBinanceCmsBody } from "./allowlist";
 import {
@@ -21,9 +23,14 @@ export interface SnapshotScenario {
   id:
     | "binance_chr_btc_verified"
     | "binance_chr_all_spot_refuted"
+    | "exchange_multi_verified"
+    | "regulator_sec_verified"
     | "no_source_rumor_unverified";
   label: string;
   provenance: "SNAPSHOT_REPLAY" | "LOCAL_RULE";
+  sourceFetchLabel?: string;
+  sourceFixtureSha256?: string;
+  sourceFixturePath?: string;
   claim: ClaimFields;
   source: SourceVerificationInput | null;
   spread: SpreadContext;
@@ -47,6 +54,14 @@ const SN64_CHR_FIXTURE_SHA256 = createHash("sha256")
   .update(JSON.stringify(sn64ChrBtcFixture), "utf8")
   .digest("hex");
 
+const OKX_STRN_FIXTURE_SHA256 = createHash("sha256")
+  .update(JSON.stringify(okxStrnFixture), "utf8")
+  .digest("hex");
+
+const SEC_CRYPTO_FIXTURE_SHA256 = createHash("sha256")
+  .update(JSON.stringify(secCryptoFixture), "utf8")
+  .digest("hex");
+
 const BINANCE_CHR_SOURCE: SourceVerificationInput = {
   officialUrl:
     "https://www.binance.com/en/support/announcement/detail/4c79639f9d264dbfaa82f6b291d2e52a",
@@ -55,6 +70,24 @@ const BINANCE_CHR_SOURCE: SourceVerificationInput = {
   title: binanceCmsFixture.data.title,
   bodyText: flattenBinanceCmsBody(binanceCmsFixture.data.body),
   fetchedVia: "BINANCE_CMS_API",
+};
+
+const OKX_STRN_SOURCE: SourceVerificationInput = {
+  officialUrl: okxStrnFixture.official_url,
+  domain: okxStrnFixture.domain,
+  publishedUtc: okxStrnFixture.published_utc,
+  title: okxStrnFixture.title,
+  bodyText: okxStrnFixture.body_text,
+  fetchedVia: "DIRECT_HTML",
+};
+
+const SEC_CRYPTO_SOURCE: SourceVerificationInput = {
+  officialUrl: secCryptoFixture.official_url,
+  domain: secCryptoFixture.domain,
+  publishedUtc: secCryptoFixture.published_utc,
+  title: secCryptoFixture.title,
+  bodyText: secCryptoFixture.body_text,
+  fetchedVia: "DIRECT_HTML",
 };
 
 const OFFLINE_UNAVAILABLE_SPREAD: SpreadContext = {
@@ -125,6 +158,77 @@ export const SNAPSHOT_SCENARIOS: Record<SnapshotScenario["id"], SnapshotScenario
       note: "No EXIF/C2PA markers (browser F12 DOM edit leaves clean PNG headers). Primary-source text refutes the claim.",
     },
     recordedAtUtc: "2026-12-14T10:56:41.103Z",
+    recordedRawSha256: {
+      sn64: null,
+      sn22: null,
+    },
+  },
+
+  exchange_multi_verified: {
+    id: "exchange_multi_verified",
+    label: "OKX 2026-12-09 STRN/USDT Spot Listing (Multi-Exchange)",
+    provenance: "SNAPSHOT_REPLAY",
+    sourceFetchLabel: "OKX Help HTML Source Fetch",
+    sourceFixtureSha256: OKX_STRN_FIXTURE_SHA256,
+    sourceFixturePath: "fixtures/snapshots/okx-strn-usdt.json",
+    claim: {
+      exchange: "OKX",
+      asset: "STRN",
+      pair: "STRN/USDT",
+      pairs: ["STRN/USDT"],
+      scope: "SPECIFIC_PAIR",
+      action: "LISTING",
+      effectiveDate: "2026-12-09",
+      quote: "STRN/USDT spot trading will open at Dec 9, 2026 12:00 UTC.",
+    },
+    source: OKX_STRN_SOURCE,
+    spread: OFFLINE_UNAVAILABLE_SPREAD,
+    mediaSignals: {
+      status: "UNKNOWN",
+      format: "PNG",
+      byteLength: 118_420,
+      softwareTags: [],
+      hasExif: false,
+      hasC2pa: false,
+      note: "No EXIF, C2PA, or editing-software chunks observed. Returns UNKNOWN fail-closed.",
+    },
+    recordedAtUtc: "2026-12-15T07:39:00.000Z",
+    recordedRawSha256: {
+      sn64: null,
+      sn22: null,
+    },
+  },
+
+  regulator_sec_verified: {
+    id: "regulator_sec_verified",
+    label: "SEC 2026-126 Crypto Assets Broker-Dealer Proposal (Regulator)",
+    provenance: "SNAPSHOT_REPLAY",
+    sourceFetchLabel: "SEC Press Release Source Fetch",
+    sourceFixtureSha256: SEC_CRYPTO_FIXTURE_SHA256,
+    sourceFixturePath: "fixtures/snapshots/sec-2026-126-crypto.json",
+    claim: {
+      exchange: "SEC",
+      asset: "CRYPTO",
+      pair: null,
+      pairs: [],
+      scope: "PLATFORM_WIDE",
+      action: "REGULATORY_ACTION",
+      effectiveDate: "2026-12-08",
+      quote:
+        "Today, the Commission proposed amendments to its broker-dealer financial responsibility rules that provide a clear pathway for broker-dealers to custody non-security crypto assets.",
+    },
+    source: SEC_CRYPTO_SOURCE,
+    spread: OFFLINE_UNAVAILABLE_SPREAD,
+    mediaSignals: {
+      status: "UNKNOWN",
+      format: "PNG",
+      byteLength: 124_600,
+      softwareTags: [],
+      hasExif: false,
+      hasC2pa: false,
+      note: "No EXIF, C2PA, or editing-software chunks observed. Returns UNKNOWN fail-closed.",
+    },
+    recordedAtUtc: "2026-12-15T07:39:00.000Z",
     recordedRawSha256: {
       sn64: null,
       sn22: null,
@@ -272,15 +376,21 @@ export function runSnapshotReplay(params: {
       ? [
           {
             netUid: null,
-            name: "Binance CMS Source Fetch",
+            name: scenario.sourceFetchLabel ?? "Binance CMS Source Fetch",
             endpoint:
-              "https://www.binance.com/bapi/composite/v1/public/cms/article/detail/query?articleCode=4c79639f9d264dbfaa82f6b291d2e52a",
+              scenario.source.fetchedVia === "BINANCE_CMS_API"
+                ? "https://www.binance.com/bapi/composite/v1/public/cms/article/detail/query?articleCode=4c79639f9d264dbfaa82f6b291d2e52a"
+                : scenario.source.officialUrl,
             status: "SNAPSHOT_REPLAY" as const,
             httpStatus: 200,
             latencyMs: 0,
             actualCostUsd: 0,
-            payloadSha256: BINANCE_CMS_FIXTURE_SHA256,
-            role: "Verifiable primary announcement payload from fixtures/snapshots/binance-4c79639f-cms.json",
+            payloadSha256:
+              scenario.sourceFixtureSha256 ?? BINANCE_CMS_FIXTURE_SHA256,
+            role: `Verifiable primary announcement payload from ${
+              scenario.sourceFixturePath ??
+              "fixtures/snapshots/binance-4c79639f-cms.json"
+            }`,
           },
         ]
       : []),

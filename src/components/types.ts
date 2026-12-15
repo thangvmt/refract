@@ -3,6 +3,8 @@ import type { ClaimAction, ClaimScope, ProofReceipt, SubnetStatus, Verdict } fro
 export type SnapshotScenarioId =
   | "binance_chr_all_spot_refuted"
   | "binance_chr_btc_verified"
+  | "exchange_multi_verified"
+  | "regulator_sec_verified"
   | "no_source_rumor_unverified";
 
 export type VerifyPool = "SNAPSHOT" | "PUBLIC" | "JUDGE" | "BYOK";
@@ -24,7 +26,7 @@ export interface VerifyApiError {
 
 export interface SnapshotScenarioMeta {
   id: SnapshotScenarioId;
-  querySlug: "refuted" | "verified" | "unverified";
+  querySlug: "refuted" | "verified" | "okx" | "sec" | "unverified";
   shortTitle: string;
   label: string;
   expectedVerdict: Verdict;
@@ -35,7 +37,7 @@ export const SNAPSHOT_SCENARIO_META: SnapshotScenarioMeta[] = [
   {
     id: "binance_chr_all_spot_refuted",
     querySlug: "refuted",
-    shortTitle: "CHR All Spot (Edited)",
+    shortTitle: "Binance F12 Inflation",
     label: "Edited Screenshot: 'Delist CHR from All Spot Pairs'",
     expectedVerdict: "REFUTED",
     summary: "Catches F12 scope inflation: ALL_SPOT vs SPECIFIC_PAIR (CHR/BTC).",
@@ -43,10 +45,26 @@ export const SNAPSHOT_SCENARIO_META: SnapshotScenarioMeta[] = [
   {
     id: "binance_chr_btc_verified",
     querySlug: "verified",
-    shortTitle: "CHR/BTC Pair Removal",
+    shortTitle: "Binance CHR/BTC Pair",
     label: "Binance 2025-12-12 CHR/BTC Pair Removal",
     expectedVerdict: "VERIFIED",
     summary: "Authentic pair-removal clause matched against Binance CMS API.",
+  },
+  {
+    id: "exchange_multi_verified",
+    querySlug: "okx",
+    shortTitle: "OKX STRN/USDT Listing",
+    label: "OKX 2026-12-09 STRN/USDT Spot Listing",
+    expectedVerdict: "VERIFIED",
+    summary: "Multi-exchange HTML proof matched against www.okx.com.",
+  },
+  {
+    id: "regulator_sec_verified",
+    querySlug: "sec",
+    shortTitle: "SEC 2026-126 Crypto",
+    label: "SEC 2026-12-08 Broker-Dealer Crypto Proposal",
+    expectedVerdict: "VERIFIED",
+    summary: "Regulator press release matched directly on www.sec.gov.",
   },
   {
     id: "no_source_rumor_unverified",

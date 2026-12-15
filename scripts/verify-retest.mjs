@@ -21,6 +21,18 @@ const RETEST_CASES = [
     expectedSpreadStatus: "UNAVAILABLE",
   },
   {
+    name: "multi_exchange_okx_strn_verified",
+    snapshotId: "exchange_multi_verified",
+    expectedVerdict: "VERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
+    name: "regulator_sec_2026_126_verified",
+    snapshotId: "regulator_sec_verified",
+    expectedVerdict: "VERIFIED",
+    expectedSpreadStatus: "UNAVAILABLE",
+  },
+  {
     name: "ablation_disable_sn64",
     snapshotId: "binance_chr_btc_verified",
     disabledSubnets: [64],

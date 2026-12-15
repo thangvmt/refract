@@ -14,6 +14,8 @@ const DiscordTestRequestSchema = z.object({
     .enum([
       "binance_chr_all_spot_refuted",
       "binance_chr_btc_verified",
+      "exchange_multi_verified",
+      "regulator_sec_verified",
       "no_source_rumor_unverified",
     ])
     .default("binance_chr_all_spot_refuted"),
