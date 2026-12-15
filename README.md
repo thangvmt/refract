@@ -15,11 +15,13 @@ Rather than summarizing social media chatter, Refract extracts structured claim 
 
 | Component | NetUID | Production Endpoint | Implementation (`File:Line`) | Output Impact |
 | :--- | :--- | :--- | :--- | :--- |
-| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:102-288`](src/lib/subnets/sn64-chutes.ts#L102-L288) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
-| **Desearch** | **SN22** | `https://api.desearch.ai/web` | [`src/lib/subnets/sn22-desearch.ts:68-164`](src/lib/subnets/sn22-desearch.ts#L68-L164) | Verdict layer: discovers official announcements and filters hits strictly against `OFFICIAL_PRIMARY_ALLOWLIST`. Toggling off prevents source verification (`UNVERIFIED`). |
-| **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:148-263`](src/lib/subnets/sn13-macrocosmos.ts#L148-L263) | Context layer only (`8s` timeout): retrieves X earliest spread posts & `sampleSizeN`. Strictly isolated from `evaluateClaim` — toggling off or timing out reports `UNAVAILABLE` without changing the verdict. |
-| **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:363-545`](src/lib/rule-engine.ts#L363-L545) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), action inflation (`DELISTING` vs `PAIR_REMOVAL`), missing/mismatched dates (`null` fails closed to `UNVERIFIED`), and missing sources. |
-| **SSRF Allowlist & WAF Router** | Local | Allowlisted official domains + Binance CMS Detail API | [`src/lib/allowlist.ts:45-327`](src/lib/allowlist.ts#L45-L327) | Blocks private IPs, HTTP redirects, and >200 KB responses; routes Binance announcement links to Binance's JSON CMS endpoint (`HTTP 200`). |
+| **Chutes** | **SN64** | `https://llm.chutes.ai/v1/chat/completions` (`Qwen/Qwen4-35B-A3B-TEE`) | [`src/lib/subnets/sn64-chutes.ts:111-304`](src/lib/subnets/sn64-chutes.ts#L111-L304) | Verdict layer: extracts structured OCR/claim fields and generates citation-bound verdict summary without mutating deterministic verdicts. Toggling off fails closed to `UNVERIFIED`. |
+| **Desearch** | **SN22** | `https://api.desearch.ai/web` | [`src/lib/subnets/sn22-desearch.ts:43-219`](src/lib/subnets/sn22-desearch.ts#L43-L219) | Verdict layer: discovers official announcements and filters hits strictly against `OFFICIAL_PRIMARY_ALLOWLIST`. Toggling off prevents source verification (`UNVERIFIED`). |
+| **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:169-285`](src/lib/subnets/sn13-macrocosmos.ts#L169-L285) | Context layer only (decoupled `POST /api/spread`, `14/15` tune hit rate -> `KEEP_CORE_SUBNET`): retrieves X earliest spread posts & `sampleSizeN` without delaying or altering the deterministic verdict. |
+| **Finney RPC** | Mainnet | `https://entrypoint-finney.opentensor.ai:443` (`chain_getHeader`) | [`src/lib/finney-anchor.ts:34-77`](src/lib/finney-anchor.ts#L34-L77) | Zero-cost (`$0`) on-chain proof timestamping: stamps every live `ProofReceipt` and PNG Proof Card with the live Bittensor Finney block height and block hash. |
+| **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:350-1008`](src/lib/rule-engine.ts#L350-L1008) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), action inflation (`DELISTING` vs `PAIR_REMOVAL`), missing/mismatched dates (`null` fails closed to `UNVERIFIED`), and missing sources. |
+| **SSRF Allowlist & WAF Router** | Local | Allowlisted official domains + Binance CMS Detail API | [`src/lib/allowlist.ts:407-614`](src/lib/allowlist.ts#L407-L614) | Blocks private IPs, HTTP redirects, and >200 KB responses; routes Binance links via Binance CMS API and parses OKX/Bybit/`__NEXT_DATA__`/SEC/CFTC releases. |
+| **Mod Bots & Alerts** | Integration | `POST /api/telegram/webhook` & `POST /api/webhook/discord-test` | [`src/lib/bot-formatters.ts:38-187`](src/lib/bot-formatters.ts#L38-L187) | Community moderator `/verify` replies on Telegram (`timingSafeEqual` + PUBLIC budget guard) and SSRF-allowlisted `$0` Discord Rich Embed webhook testing. |
 | **Atomic Budget & Cache Guard** | Infra | Upstash Redis Lua `RESERVE_LUA` / `SETTLE_LUA` | [`src/lib/budget-guard.ts:108-355`](src/lib/budget-guard.ts#L108-L355) | Enforces `$25` global hard cap, isolates `$8` Judge Reserve Pool, enforces Turnstile fail-closed on public live, limits BYOK/public IPs (`3/IP/day`, `max_in_flight=3`), isolates server keys from BYOK, and supports instant kill-switch. |
 
 ---
@@ -46,13 +48,23 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 
 ---
 
-## Preregistered Evaluation Benchmark
+## Preregistered Evaluation Benchmark (`40 Real Events + 20 Controls`)
 
-- **Document:** [`docs/PREREGISTRATION_BENCHMARK_v1.md`](docs/PREREGISTRATION_BENCHMARK_v1.md) (Immutable)
-- **Public Timestamped Gist:** `https://gist.github.com/thangvmt/fb0e80aab3ca4082ec6a2c8851ff7ef9`
-- **SHA-256 Lock:** `03d1f6c08d2234cf7ffebf66fc003041b8545c288f47819ca8ce58a232e36f19`
-- **Design:** `40` consecutive crypto announcement events (`15` tune split locked prior to running the frozen `25` out-of-sample test split) + `20` controlled falsification cases + Wilson 95% confidence intervals vs. a budget-matched single-LLM+search baseline.
-- **Current Honest Status:** Preregistration lock and deterministic rule/ablation harness are live for Milestone 1 (`CP#2`). The full 40-event + 20-control benchmark and live community moderator rollout execute in Milestone 2 (`2026-12-23` – `2027-01-11`).
+- **Preregistration Lock:** [`docs/PREREGISTRATION_BENCHMARK_v1.md`](docs/PREREGISTRATION_BENCHMARK_v1.md) (Immutable · SHA-256 `03d1f6c08d2234cf7ffebf66fc003041b8545c288f47819ca8ce58a232e36f19` · [Gist](https://gist.github.com/thangvmt/fb0e80aab3ca4082ec6a2c8851ff7ef9))
+- **Empirical Report & Raw Artifact:** [`docs/BENCHMARK_REPORT_v1.md`](docs/BENCHMARK_REPORT_v1.md) · [`fixtures/benchmark/benchmark-results.json`](fixtures/benchmark/benchmark-results.json) (Engine frozen at commit `e00fc9f` prior to `test` + `control` run)
+- **Measured Frozen Holdout Results (`$0.750` total empirical benchmark cost):**
+  - **Negative `false-VERIFIED` Rate (`n = 14`):** **`0 / 14` (`0.0%`, Wilson 95% UB `21.5%`)** — `14 / 14` (`100%`) tampered/rumor claims rejected (`5 REFUTED + 9 UNVERIFIED`), matching or outperforming zero-false-positive safety of the single-LLM+search baseline (`72.0%` baseline real accuracy vs `68.0%` Refract where Baseline issued 1 false-`REFUTED` on `ev_21_bybit`).
+  - **Tune / Test Real Accuracy:** `14 / 15` (`93.3%`, CI `70.2%–98.8%`) on `tune`; `17 / 25` (`68.0%`, CI `48.4%–82.8%`) on chronological out-of-sample `test` (with all misses openly itemized in [`BENCHMARK_REPORT_v1.md`](docs/BENCHMARK_REPORT_v1.md)).
+  - **Media Forensics (`n = 6`):** **`6 / 6` (`100%`)** (`3/3 UNKNOWN` stripped PNG/JPEG/WebP, `3/3 SIGNAL_DETECTED` Photoshop/GIMP/Canva C2PA, `0/6` claim verdict leakage).
+  - **Subnet Report Card & SN13 Decision:** `SN64` `15/15` tune (`42/42` HTTP 200 on test+control, `p50 3,792ms`), `SN22` `15/15` tune (`42/42` HTTP 200, `p50 3,101ms`), **`SN13` `14/15` (`93.33%`) tune / `37/45` (`82.22%`) holdout (`p50 8,763ms`) -> `KEEP_CORE_SUBNET`**, anchored to Finney `#9726449–#9726478` (`$0`).
+
+---
+
+## Community Moderator Bots & 3-Tab Forensic Terminal
+
+- **3-Tab Forensic Terminal (`/?source=snapshot`):** **Verify Desk** (5 multi-source presets across Binance, OKX, SEC, and Missing-Source controls + 5-step pipeline stepper + async `POST /api/spread` + `<mark>` decisive clause diff + Finney block anchor), **Benchmark Lab (40+20)** (live telemetry from `benchmark-results.json`), and **Mod Bot & API** (Telegram preview + SSRF-safe `$0` Discord webhook tester + Phase 2 zkTLS roadmap).
+- **Telegram Moderator Webhook (`POST /api/telegram/webhook`):** Validates `X-Telegram-Bot-Api-Secret-Token` via SHA-256 `timingSafeEqual`; `/start` & `/help` execute at `$0`, while `/verify` routes cleanly through the isolated `PUBLIC` budget pool.
+- **Discord Alert Tester (`POST /api/webhook/discord-test`):** Strictly restricted to HTTPS `discord.com/api/webhooks/` URLs (`10/IP/day`) and dispatches deterministic Rich Embeds from recorded `$0` snapshots.
 
 ---
 

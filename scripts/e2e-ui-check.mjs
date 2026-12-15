@@ -93,10 +93,43 @@ async function main() {
     );
     assert.ok(desktopOverflowInitial, "Desktop horizontal overflow detected");
 
-    // Click CHR/BTC Pair Removal -> VERIFIED
+    // Click Binance CHR/BTC Pair -> VERIFIED
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /CHR\/BTC Pair Removal/i }).click(),
+      page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // Multi-exchange & regulator presets: OKX + SEC -> VERIFIED
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /OKX STRN\/USDT Listing/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+    assert.ok((await page.locator("body").innerText()).includes("www.okx.com"), "Missing www.okx.com proof");
+
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /SEC 2026-126 Crypto/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+    assert.ok((await page.locator("body").innerText()).includes("www.sec.gov"), "Missing www.sec.gov proof");
+
+    // Verify Benchmark Lab & Mod Bot tabs before continuing Verify Desk ablation checks
+    await page.getByRole("button", { name: /Benchmark Lab \(40\+20\)/i }).click();
+    const benchBody = await page.locator("body").innerText();
+    assert.ok(benchBody.includes("0 / 14 (0.0%)"), "Benchmark Lab missing 0 / 14 headline");
+    assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark Lab missing KEEP_CORE_SUBNET");
+
+    await page.getByRole("button", { name: /Mod Bot & API/i }).click();
+    const botBody = await page.locator("body").innerText();
+    assert.ok(botBody.includes("Discord Webhook URL"), "Mod Bot tab missing Discord Webhook URL input");
+    assert.ok(botBody.includes("ROADMAP"), "Mod Bot tab missing Phase 2 roadmap notice");
+
+    await page.getByRole("button", { name: /Verify Desk/i }).click();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
@@ -138,7 +171,7 @@ async function main() {
     // Zero-Call OCR Editor on REFUTED case
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /CHR All Spot \(Edited\)/i }).click(),
+      page.getByRole("button", { name: /Binance F12 Inflation/i }).click(),
     ]);
     await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
@@ -156,7 +189,7 @@ async function main() {
     // Switch back to REFUTED, then verify HAEDAL/FDUSD, HAEDAL/USDC, missing date, and post-edit SN64 ablation
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /CHR\/BTC Pair Removal/i }).click(),
+      page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
@@ -268,7 +301,7 @@ async function main() {
     // Switch back to REFUTED for crisp screenshot & modal checks
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /CHR All Spot \(Edited\)/i }).click(),
+      page.getByRole("button", { name: /Binance F12 Inflation/i }).click(),
     ]);
     await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
