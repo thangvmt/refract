@@ -227,7 +227,8 @@ export function RefractApp({
   const [uploadedImageMeta, setUploadedImageMeta] = useState<string | null>(null);
   const [uploadPreviewError, setUploadPreviewError] = useState(false);
 
-  // Optional BYOK keys in React memory only
+  // Optional BYOK keys & Judge token in React memory only
+  const [judgeTokenInput, setJudgeTokenInput] = useState("");
   const [byokChutes, setByokChutes] = useState("");
   const [byokDesearch, setByokDesearch] = useState("");
   const [byokMacrocosmos, setByokMacrocosmos] = useState("");
@@ -243,7 +244,8 @@ export function RefractApp({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasByokKey = byokChutes.trim().length > 0;
-  const hasJudgeToken = judgeTokenParam.length > 0;
+  const effectiveJudgeToken = judgeTokenParam || judgeTokenInput.trim();
+  const hasJudgeToken = effectiveJudgeToken.length > 0;
 
   const triggerAsyncSpread = async (
     verifiedReceipt: ProofReceipt,
@@ -263,7 +265,7 @@ export function RefractApp({
           exchange: verifiedReceipt.claim.exchange,
           asset: verifiedReceipt.claim.asset,
           pair: verifiedReceipt.claim.pair,
-          ...(hasJudgeToken ? { judgeToken: judgeTokenParam } : {}),
+          ...(hasJudgeToken ? { judgeToken: effectiveJudgeToken } : {}),
           ...(byokMacrocosmos.trim() || hasByokKey
             ? {
                 byok: {
@@ -427,7 +429,7 @@ export function RefractApp({
             ? { claimOverride: { exchange, asset, action, scope, pair, effectiveDate } }
             : {}),
           ...(nextDisabled.length > 0 ? { disabledSubnets: nextDisabled } : {}),
-          ...(hasJudgeToken ? { judgeToken: judgeTokenParam } : {}),
+          ...(hasJudgeToken ? { judgeToken: effectiveJudgeToken } : {}),
           ...(!hasJudgeToken && !hasByokKey && turnstileToken ? { turnstileToken } : {}),
           ...(hasByokKey
             ? {
@@ -824,6 +826,22 @@ export function RefractApp({
                           className="w-full rounded border border-[#2c313f] bg-[#101218] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
                         />
                       </div>
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="judge-token-input"
+                          className="mb-1 block text-xs text-zinc-300"
+                        >
+                          Optional Judge Access Token (bypasses Turnstile on localhost)
+                        </label>
+                        <input
+                          id="judge-token-input"
+                          type="password"
+                          value={judgeTokenInput}
+                          onChange={(e) => setJudgeTokenInput(e.target.value)}
+                          placeholder="Paste JUDGE_ACCESS_TOKEN (stored in RAM only)"
+                          className="w-full rounded border border-[#2c313f] bg-[#101218] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                        />
+                      </div>
                       <input
                         type="password"
                         value={byokChutes}
@@ -854,6 +872,14 @@ export function RefractApp({
                   onToken={setTurnstileToken}
                   onExpire={() => setTurnstileToken(null)}
                 />
+                {showTurnstile && (
+                  <p className="max-w-[70ch] text-xs text-zinc-400 [text-wrap:pretty]">
+                    Running on localhost? Cloudflare Turnstile only verifies production domains — paste{" "}
+                    <code className="font-mono text-zinc-200">JUDGE_ACCESS_TOKEN</code> in Advanced
+                    options (or append <code className="font-mono text-zinc-200">?judge=...</code>) to
+                    test Live Subnets locally.
+                  </p>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button

@@ -31,6 +31,8 @@ const SUPPORTED_DOMAINS = [
 
 export function SelfProveTab() {
   const [emlText, setEmlText] = useState("");
+  const [originalEmlText, setOriginalEmlText] = useState<string | null>(null);
+  const [isTamperedUpload, setIsTamperedUpload] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [showRawPaste, setShowRawPaste] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -77,12 +79,40 @@ export function SelfProveTab() {
     reader.onload = () => {
       const text = typeof reader.result === "string" ? reader.result : "";
       setEmlText(text);
+      setOriginalEmlText(text || null);
+      setIsTamperedUpload(false);
       setErrorMsg(null);
       if (text.trim()) {
         void runVerifyEmail({ mode: "UPLOAD", emlContent: text });
       }
     };
     reader.readAsText(file);
+  }
+
+  function handleTamperUploadedEmail() {
+    if (!originalEmlText) return;
+    const cleanFake = fakeAmountInput.trim() || "$12,400.00";
+    const targetAmount = receipt?.extracted.detectedAmount;
+    let mutated: string;
+    if (targetAmount && originalEmlText.includes(targetAmount)) {
+      mutated = originalEmlText.replaceAll(targetAmount, cleanFake);
+    } else {
+      const sep = originalEmlText.indexOf("\r\n\r\n");
+      mutated =
+        sep >= 0
+          ? originalEmlText.slice(0, sep + 4) +
+            `${cleanFake} [TAMPERED_TEST]\r\n` +
+            originalEmlText.slice(sep + 4)
+          : `${originalEmlText}\r\n${cleanFake} [TAMPERED_TEST]\r\n`;
+    }
+    setIsTamperedUpload(true);
+    void runVerifyEmail({ mode: "UPLOAD", emlContent: mutated });
+  }
+
+  function handleRestoreOriginalEmail() {
+    if (!originalEmlText) return;
+    setIsTamperedUpload(false);
+    void runVerifyEmail({ mode: "UPLOAD", emlContent: originalEmlText });
   }
 
   const verdictStyle =
@@ -185,7 +215,11 @@ export function SelfProveTab() {
             <button
               type="button"
               disabled={isLoading || !emlText.trim()}
-              onClick={() => void runVerifyEmail({ mode: "UPLOAD", emlContent: emlText })}
+              onClick={() => {
+                setOriginalEmlText(emlText);
+                setIsTamperedUpload(false);
+                void runVerifyEmail({ mode: "UPLOAD", emlContent: emlText });
+              }}
               className="shrink-0 rounded bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {isLoading ? "Checking DNS..." : "Verify Email Signature ($0)"}
@@ -215,7 +249,10 @@ export function SelfProveTab() {
             <button
               type="button"
               disabled={isLoading}
-              onClick={() => void runVerifyEmail({ mode: "DEMO_VALID" })}
+              onClick={() => {
+                setIsTamperedUpload(false);
+                void runVerifyEmail({ mode: "DEMO_VALID" });
+              }}
               className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
             >
               Try Valid Demo Payout ($1,240.00)
@@ -223,9 +260,10 @@ export function SelfProveTab() {
             <button
               type="button"
               disabled={isLoading}
-              onClick={() =>
-                void runVerifyEmail({ mode: "DEMO_TAMPERED", fakeAmount: fakeAmountInput })
-              }
+              onClick={() => {
+                setIsTamperedUpload(false);
+                void runVerifyEmail({ mode: "DEMO_TAMPERED", fakeAmount: fakeAmountInput });
+              }}
               className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
             >
               Simulate F12 Hack ($1,240 → {fakeAmountInput})
@@ -290,14 +328,37 @@ export function SelfProveTab() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setCardOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              Proof Card (PNG)
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {originalEmlText && receipt.verificationOrigin === "LIVE_DKIM_DNS" && (
+                !isTamperedUpload ? (
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={handleTamperUploadedEmail}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
+                  >
+                    Tamper My Email ({receipt.extracted.detectedAmount ?? "Body"} → {fakeAmountInput})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={handleRestoreOriginalEmail}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    Restore Original .eml
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => setCardOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Proof Card (PNG)
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 grid gap-5 border-t border-[#242834] pt-5 lg:grid-cols-12">
@@ -388,6 +449,19 @@ export function SelfProveTab() {
                   </li>
                 ))}
               </ul>
+
+              {!receipt.checks.bodyHashMatch &&
+                receipt.hashes.claimedBodyHash &&
+                receipt.hashes.computedBodyHash && (
+                  <div className="mt-3 space-y-1 border-t border-rose-500/30 pt-2.5 font-mono text-[11px] break-all">
+                    <div className="text-emerald-300">
+                      Signed bh= (from issuer): {receipt.hashes.claimedBodyHash}
+                    </div>
+                    <div className="text-rose-300">
+                      Actual bh= (after edit): {receipt.hashes.computedBodyHash}
+                    </div>
+                  </div>
+                )}
 
               <div className="mt-3 border-t border-[#242834] pt-2.5 font-mono text-[11px] text-zinc-400 break-all">
                 Receipt Hash: {receipt.hashes.receiptHash.slice(0, 32)}...
