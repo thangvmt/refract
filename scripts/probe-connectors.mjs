@@ -21,17 +21,17 @@ function loadDotEnvLocal() {
 async function resolveLatestUpbitUrl() {
   try {
     const res = await fetch(
-      "https://api-manager.upbit.com/api/v1/notices?page=1&per_page=1&thread_name=general",
+      "https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=1&category=all",
       { signal: AbortSignal.timeout(5000) }
     );
-    if (!res.ok) return "https://upbit.com/service_center/notice?id=4712";
+    if (!res.ok) return "https://upbit.com/service_center/notice?id=6899";
     const data = await res.json();
-    const firstId = data?.data?.list?.[0]?.id;
+    const firstId = data?.data?.notices?.[0]?.id;
     return firstId
       ? `https://upbit.com/service_center/notice?id=${firstId}`
-      : "https://upbit.com/service_center/notice?id=4712";
+      : "https://upbit.com/service_center/notice?id=6899";
   } catch {
-    return "https://upbit.com/service_center/notice?id=4712";
+    return "https://upbit.com/service_center/notice?id=6899";
   }
 }
 

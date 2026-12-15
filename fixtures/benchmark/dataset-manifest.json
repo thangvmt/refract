@@ -1,0 +1,1442 @@
+{
+  "schemaVersion": "1.0",
+  "preregistrationSha256": "03d1f6c08d2234cf7ffebf66fc003041b8545c288f47819ca8ce58a232e36f19",
+  "anchorUtc": "2026-12-14T00:00:00.000Z",
+  "collectedAtUtc": "2026-12-15T07:39:00.426Z",
+  "counts": {
+    "realTotal": 40,
+    "tune": 15,
+    "test": 25,
+    "controls": 20,
+    "grandTotal": 60
+  },
+  "sourceDistribution": {
+    "tune": {
+      "SEC": 2,
+      "CFTC": 3,
+      "BINANCE": 9,
+      "OKX": 1
+    },
+    "test": {
+      "SEC": 2,
+      "CFTC": 1,
+      "OKX": 9,
+      "BINANCE": 3,
+      "BYBIT": 10
+    },
+    "controls": {
+      "BINANCE": 5,
+      "OKX": 6,
+      "BYBIT": 4,
+      "SEC": 2,
+      "COINBASE": 1,
+      "UPBIT": 1,
+      "CFTC": 1
+    }
+  },
+  "events": [
+    {
+      "event_id": "ev_01_sec",
+      "split": "tune",
+      "source_group": "SEC",
+      "official_url": "https://www.sec.gov/newsroom/press-releases/2026-90-sec-issues-innovation-exemption-facilitate-trading-tokenized-nms-stock-request-comment",
+      "published_utc": "2026-09-17T12:00:00.000Z",
+      "archived_excerpt": "SEC Issues “Innovation Exemption” to Facilitate the Trading of Tokenized NMS Stock and Request for Comment",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-09-17",
+        "quote": "SEC Issues “Innovation Exemption” to Facilitate the Trading of Tokenized NMS Stock and Request for Comment"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_01_sec.png",
+      "screenshot_sha256": "9c0c25835c98ed83abc2934fd95dead7aa7761e3f07ec13cf30389ef286b320d"
+    },
+    {
+      "event_id": "ev_02_cftc",
+      "split": "tune",
+      "source_group": "CFTC",
+      "official_url": "https://www.cftc.gov/PressRoom/PressReleases/9303-26",
+      "published_utc": "2026-09-24T12:00:00.000Z",
+      "archived_excerpt": "CFTC Staff Releases Updates to FAQs Concerning Registrants and Registered Entity Activities Relating to Crypto Assets and Blockchain Technologies",
+      "canonical_fields": {
+        "exchange": "CFTC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-09-24",
+        "quote": "CFTC Staff Releases Updates to FAQs Concerning Registrants and Registered Entity Activities Relating to Crypto Assets and Blockchain Technologies"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_02_cftc.png",
+      "screenshot_sha256": "2842027d122227f010c7b16bae4caa799bedfb859311774ecf5729a591c14c80"
+    },
+    {
+      "event_id": "ev_03_cftc",
+      "split": "tune",
+      "source_group": "CFTC",
+      "official_url": "https://www.cftc.gov/PressRoom/PressReleases/9305-26",
+      "published_utc": "2026-09-30T12:00:00.000Z",
+      "archived_excerpt": "Release Number 9305-26 CFTC Secures Court Order Directing Louisiana Man and Arkansas Woman to Pay Over $31 Million for Digital Assets, Precious Metals Fraud Court Separately Enters Consent Orders Against Two Florida Defendants in the Scheme September 30, 2026 WASHINGTON — The Commodity Futures Trading Commission today announced the U.S.",
+      "canonical_fields": {
+        "exchange": "CFTC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-09-30",
+        "quote": "Release Number 9305-26 CFTC Secures Court Order Directing Louisiana Man and Arkansas Woman to Pay Over $31 Million for Digital Assets, Precious Metals Fraud Court Separately Enters Consent Orders Against Two Florida Defendants in the Scheme September 30, 2026 WASHINGTON — The Commodity Futures Trading Commission today announced the U.S."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_03_cftc.png",
+      "screenshot_sha256": "adbcfa888c82101083302c3ce4ce968499e60981e46d54071957addaaf3392bc"
+    },
+    {
+      "event_id": "ev_04_sec",
+      "split": "tune",
+      "source_group": "SEC",
+      "official_url": "https://www.sec.gov/newsroom/press-releases/2026-100-sec-proposal-would-address-how-investment-advisers-funds-can-custody-crypto-assets-under-federal",
+      "published_utc": "2026-10-01T12:00:00.000Z",
+      "archived_excerpt": "SEC Proposal Would Address How Investment Advisers and Funds Can Custody Crypto Assets Under the Federal Securities Laws",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-10-01",
+        "quote": "SEC Proposal Would Address How Investment Advisers and Funds Can Custody Crypto Assets Under the Federal Securities Laws"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_04_sec.png",
+      "screenshot_sha256": "45f53714f5026756f078d937ff9408b59c08ab9caa5538695a556cbefd87d5c3"
+    },
+    {
+      "event_id": "ev_05_cftc",
+      "split": "tune",
+      "source_group": "CFTC",
+      "official_url": "https://www.cftc.gov/PressRoom/PressReleases/9307-26",
+      "published_utc": "2026-10-05T12:00:00.000Z",
+      "archived_excerpt": "CFTC Seeks Public Comment on Advanced Notice of Proposed Rulemaking Relating to Regulation Crypto Asset Transactions and Regulation Crypto Asset Markets",
+      "canonical_fields": {
+        "exchange": "CFTC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-10-05",
+        "quote": "CFTC Seeks Public Comment on Advanced Notice of Proposed Rulemaking Relating to Regulation Crypto Asset Transactions and Regulation Crypto Asset Markets"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_05_cftc.png",
+      "screenshot_sha256": "cec020b039836c92e5ab40421bf47ddd966930d2fd0b6fdd1805ab0a3bc90ac9"
+    },
+    {
+      "event_id": "ev_06_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/1dfe10f0e0fb4e7ab0eb8874e9fdab0e",
+      "published_utc": "2026-10-13T03:30:01.158Z",
+      "archived_excerpt": "Fellow Binancians, Binance will list RWUSD and open trading for the RWUSD/USDT pair at 2026-10-13 08:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "RWUSD",
+        "pair": "RWUSD/USDT",
+        "pairs": [
+          "RWUSD/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-10-13",
+        "quote": "Fellow Binancians, Binance will list RWUSD and open trading for the RWUSD/USDT pair at 2026-10-13 08:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_06_binance.png",
+      "screenshot_sha256": "25a38e18a3d20d2f7683a205c4143b3b2f6ec5f5c2058f68af5590304c0ccd41"
+    },
+    {
+      "event_id": "ev_07_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/290a660c0b2e4e888c582cd29ecf9ecc",
+      "published_utc": "2026-10-14T06:00:08.049Z",
+      "archived_excerpt": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-10-21 07:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "EPIC",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-10-28",
+        "quote": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-10-21 07:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_07_binance.png",
+      "screenshot_sha256": "9d037534d4333f8f285b97eaaaaca186c809dfe5a045a187faafc92bcf6c1a4c"
+    },
+    {
+      "event_id": "ev_08_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/ad54863d7b0446ebae48bbf3b868ee20",
+      "published_utc": "2026-10-20T08:30:00.000Z",
+      "archived_excerpt": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-10-23 03:00 (UTC): BONK/FDUSD, JUP/FDUSD, LDO/FDUSD and WAL/BNB Please Note: The delisting of a spot trading pair does not affect the availability of the tokens on Binance Spot.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "BONK",
+        "pair": "BONK/FDUSD",
+        "pairs": [
+          "BONK/FDUSD",
+          "JUP/FDUSD",
+          "LDO/FDUSD",
+          "WAL/BNB"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-10-23",
+        "quote": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-10-23 03:00 (UTC): BONK/FDUSD, JUP/FDUSD, LDO/FDUSD and WAL/BNB Please Note: The delisting of a spot trading pair does not affect the availability of the tokens on Binance Spot."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_08_binance.png",
+      "screenshot_sha256": "8eeb580491954b9c11cc1d017ee00268f17dfc7c7e4b5711d1f750169afa48a2"
+    },
+    {
+      "event_id": "ev_09_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/c30e6891afa54651ba950f8af144f861",
+      "published_utc": "2026-10-21T09:30:01.882Z",
+      "archived_excerpt": "These market makers will not be allowed to open new non-reduce only orders starting from 2026-10-23 08:30 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PTB",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-10-23",
+        "quote": "These market makers will not be allowed to open new non-reduce only orders starting from 2026-10-23 08:30 (UTC)."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_09_binance.png",
+      "screenshot_sha256": "1119f720f7b01f711b88657c6513a79fd659b6917d5122854972943c923e4c95"
+    },
+    {
+      "event_id": "ev_10_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/5ef55cf8358e4a48b2512a156e89c8e5",
+      "published_utc": "2026-10-25T07:05:15.552Z",
+      "archived_excerpt": "Multi-Assets Mode allows users to trade the aforementioned perpetual contract across multiple margin assets, subject to the applicable haircuts.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PREDICT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-10-25",
+        "quote": "Multi-Assets Mode allows users to trade the aforementioned perpetual contract across multiple margin assets, subject to the applicable haircuts."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_10_binance.png",
+      "screenshot_sha256": "43053e2867e319214983d8bd42bd582ad452453a00c213e1060c36827395bc85"
+    },
+    {
+      "event_id": "ev_11_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/de45689cbd7b4e1fa87055cdf5a85997",
+      "published_utc": "2026-10-27T08:30:00.000Z",
+      "archived_excerpt": "Binance will terminate Spot Trading Bots services for the aforementioned spot trading pairs at 2026-10-30 03:00 (UTC) where applicable.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "AAVE",
+        "pair": "AAVE/BTC",
+        "pairs": [
+          "AAVE/BTC",
+          "ATOM/BTC",
+          "CAKE/BTC",
+          "DASH/BTC",
+          "ETC/BTC",
+          "ICP/BTC",
+          "PENDLE/BTC",
+          "RENDER/BTC",
+          "TAO/BTC",
+          "THETA/BTC",
+          "XAUT/BTC",
+          "XTZ/BTC"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-10-30",
+        "quote": "Binance will terminate Spot Trading Bots services for the aforementioned spot trading pairs at 2026-10-30 03:00 (UTC) where applicable."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_11_binance.png",
+      "screenshot_sha256": "c9b9769776b528e2d8d0afe65ac1b87bde4c8eb6a4270222f9512cfab257787c"
+    },
+    {
+      "event_id": "ev_12_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/a259777ee4104befa3daba5c1eadc7b5",
+      "published_utc": "2026-10-29T11:48:52.329Z",
+      "archived_excerpt": "Fellow Binancians, Binance will list Predict (PREDICT) and open trading for the following spot trading pairs at 2026-10-30 10:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PREDICT",
+        "pair": "PREDICT/USDT",
+        "pairs": [
+          "PREDICT/USDT",
+          "PREDICT/USDC",
+          "PREDICT/TRY"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-10-30",
+        "quote": "Fellow Binancians, Binance will list Predict (PREDICT) and open trading for the following spot trading pairs at 2026-10-30 10:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_12_binance.png",
+      "screenshot_sha256": "7cae7aa45ef89d52a71e372b4a873ea9363b83c4f0266f1e6db972b73b88ba2b"
+    },
+    {
+      "event_id": "ev_13_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/2d89a5966b174a2689ab2c2a15db1757",
+      "published_utc": "2026-11-11T05:00:31.295Z",
+      "archived_excerpt": "Multi-Assets Mode allows users to trade the aforementioned perpetual contract(s) across multiple margin assets, subject to the applicable haircuts.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "HYPE",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-11-16",
+        "quote": "Multi-Assets Mode allows users to trade the aforementioned perpetual contract(s) across multiple margin assets, subject to the applicable haircuts."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_13_binance.png",
+      "screenshot_sha256": "d355c2d86db92f6b3590185e48aa8ccafb86652517f0d1828a134ba7589c7cfc"
+    },
+    {
+      "event_id": "ev_14_binance",
+      "split": "tune",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/1c44ea17a57943aa95752f7b7360bd69",
+      "published_utc": "2026-11-18T05:00:00.000Z",
+      "archived_excerpt": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-11-20 03:00 (UTC): GAS/TRY, HBAR/BNB, HIVE/TRY, KSM/TRY and ZAMA/TRY Please Note: TRY is a fiat currency and does not represent any other digital currencies.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GAS",
+        "pair": "GAS/TRY",
+        "pairs": [
+          "GAS/TRY",
+          "HBAR/BNB",
+          "HIVE/TRY",
+          "KSM/TRY",
+          "ZAMA/TRY"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-11-20",
+        "quote": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-11-20 03:00 (UTC): GAS/TRY, HBAR/BNB, HIVE/TRY, KSM/TRY and ZAMA/TRY Please Note: TRY is a fiat currency and does not represent any other digital currencies."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_14_binance.png",
+      "screenshot_sha256": "207e15e26aabea46e2c82d5df61b1d1641ef4233035eb79825a9f96be216cb24"
+    },
+    {
+      "event_id": "ev_15_okx",
+      "split": "tune",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-xant-for-spot-trading-and-convert-ant-pre-ipo-futures",
+      "published_utc": "2026-11-18T14:00:11.956Z",
+      "archived_excerpt": "OKX to list xANT for spot trading and convert ANTHROPIC Pre-IPO futures OKX is pleased to announce the listing of Unified Tokenized Stocks on our spot trading markets.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XNVDA",
+        "pair": "XNVDA/USDT",
+        "pairs": [
+          "XNVDA/USDT",
+          "ANTHROPIC/USDT",
+          "ANTHROPIC/USD",
+          "USDT/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-11-18",
+        "quote": "OKX to list xANT for spot trading and convert ANTHROPIC Pre-IPO futures OKX is pleased to announce the listing of Unified Tokenized Stocks on our spot trading markets."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_15_okx.png",
+      "screenshot_sha256": "4e2ebd2d8d26a405aa5fdfdcb2c8e9a98c3a6113761ad8a1d97668d6b8307061"
+    },
+    {
+      "event_id": "ev_16_sec",
+      "split": "test",
+      "source_group": "SEC",
+      "official_url": "https://www.sec.gov/newsroom/press-releases/2026-115-sec-eight-entities-used-fake-crypto-asset-trading-platforms-steal-more-37-million-us-investors",
+      "published_utc": "2026-11-19T12:00:00.000Z",
+      "archived_excerpt": "Investors For Immediate Release 2026-115 Washington D.C., Nov. 19, 2026 — The Securities and Exchange Commission today charged eight Colorado-based entities, likely operated by individuals located overseas, for defrauding U.S.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-11-19",
+        "quote": "Investors For Immediate Release 2026-115 Washington D.C., Nov. 19, 2026 — The Securities and Exchange Commission today charged eight Colorado-based entities, likely operated by individuals located overseas, for defrauding U.S."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_16_sec.png",
+      "screenshot_sha256": "023f9455bf2c64b0ce3210a304c41697c7ecc67a0c580b07d7dca48db4bcc7bb"
+    },
+    {
+      "event_id": "ev_17_cftc",
+      "split": "test",
+      "source_group": "CFTC",
+      "official_url": "https://www.cftc.gov/PressRoom/PressReleases/9331-26",
+      "published_utc": "2026-11-23T12:00:00.000Z",
+      "archived_excerpt": "CFTC Staff Issues Advisory Concerning the Use of Crypto Assets to Satisfy Financial Resources Requirements",
+      "canonical_fields": {
+        "exchange": "CFTC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-11-23",
+        "quote": "CFTC Staff Issues Advisory Concerning the Use of Crypto Assets to Satisfy Financial Resources Requirements"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_17_cftc.png",
+      "screenshot_sha256": "ebdbcdc70d104ccf3865dbba73a0ff89dac12d24054c93aaae17b35db21d04b6"
+    },
+    {
+      "event_id": "ev_18_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-sophusdt-and-x-perp-for-sophusd",
+      "published_utc": "2026-12-01T06:51:43.074Z",
+      "archived_excerpt": "OKX to delist perpetual futures for SOPHUSDT and X-Perp for SOPHUSD To maintain market fairness and mitigate potential risks, OKX will delist the following contracts.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "SOPH",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "OKX to delist perpetual futures for SOPHUSDT and X-Perp for SOPHUSD To maintain market fairness and mitigate potential risks, OKX will delist the following contracts."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_18_okx.png",
+      "screenshot_sha256": "52d2d1e5721ba49095f7e4176e9eb91c95509d767acbf9c0c50f9e1883e695dd"
+    },
+    {
+      "event_id": "ev_19_binance",
+      "split": "test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/05eeda9d94484204b67d2fb8dd7ebd38",
+      "published_utc": "2026-12-02T06:52:55.665Z",
+      "archived_excerpt": "Fellow Binancians, Binance will list Monad (MON) and open trading for the following spot trading pairs at 2026-12-02 10:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "MON",
+        "pair": "MON/USDT",
+        "pairs": [
+          "MON/USDT",
+          "MON/USDC",
+          "MON/TRY"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-02",
+        "quote": "Fellow Binancians, Binance will list Monad (MON) and open trading for the following spot trading pairs at 2026-12-02 10:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_19_binance.png",
+      "screenshot_sha256": "7c920ace01906ce7656c0d8c14210215aa04b6fbd0c949e4cc71a9c4e65b091d"
+    },
+    {
+      "event_id": "ev_20_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-zkj-navx-sd-and-rvn-spot-trading-pairs",
+      "published_utc": "2026-12-02T08:00:22.056Z",
+      "archived_excerpt": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZKJ",
+        "pair": "ZKJ/USDT",
+        "pairs": [
+          "ZKJ/USDT",
+          "NAVX/USDT",
+          "NAVX/USDC",
+          "NAVX/EUR",
+          "SD/USDT",
+          "RVN/USDT",
+          "RVN/USDC",
+          "RVN/EUR"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-11",
+        "quote": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_20_okx.png",
+      "screenshot_sha256": "47a3a28921b0c9b388fd823bb8158ec3a7ce94f99552485c9f7652cd3d92a7c6"
+    },
+    {
+      "event_id": "ev_21_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-fetusdt-perpetual-contract-with-up-to-50x-leverage--art147d2e1a0db0/",
+      "published_utc": "2026-12-04T10:40:33.000Z",
+      "archived_excerpt": "Bybit has listed the FETUSDT Perpetual Contract.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FET",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "Bybit has listed the FETUSDT Perpetual Contract."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_21_bybit.png",
+      "screenshot_sha256": "9dcf6b5b3d836258a5435ad488cbff484e06672378f71b3e20e410c389d4a180"
+    },
+    {
+      "event_id": "ev_22_binance",
+      "split": "test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/a9b5f94d2f3b4c8c9acf1ce01aae75de",
+      "published_utc": "2026-12-08T03:00:11.092Z",
+      "archived_excerpt": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GLMR",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_22_binance.png",
+      "screenshot_sha256": "050c4b5c87c7d65030a73307cc73bbc40b8b47c480bafd23fbc5535a6b852fbc"
+    },
+    {
+      "event_id": "ev_23_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-zkusd-zetausd-memeusd-x-perps",
+      "published_utc": "2026-12-08T07:15:06.664Z",
+      "archived_excerpt": "OKX to list ZKUSD, ZETAUSD, MEMEUSD X-Perps (Effective: 2026-12-08).",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZK",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "OKX to list ZKUSD, ZETAUSD, MEMEUSD X-Perps (Effective: 2026-12-08)."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_23_okx.png",
+      "screenshot_sha256": "5b06603eed67ad461e252b2cbd56743991a2cda7cf3c43bee479bc2bffefd18b"
+    },
+    {
+      "event_id": "ev_24_sec",
+      "split": "test",
+      "source_group": "SEC",
+      "official_url": "https://www.sec.gov/newsroom/press-releases/2026-126-sec-proposes-amendments-broker-dealer-financial-responsibility-requirements-crypto-assets",
+      "published_utc": "2026-12-08T12:00:00.000Z",
+      "archived_excerpt": "“Today, the Commission proposed amendments to its broker-dealer financial responsibility rules that provide a clear pathway for broker-dealers to custody non-security crypto assets on behalf of their customers.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-08",
+        "quote": "“Today, the Commission proposed amendments to its broker-dealer financial responsibility rules that provide a clear pathway for broker-dealers to custody non-security crypto assets on behalf of their customers."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_24_sec.png",
+      "screenshot_sha256": "27cbae8661f8e7a83579b607bb64369820920b7811669065c890d4f96079fc70"
+    },
+    {
+      "event_id": "ev_25_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-strn-usdt-strn-for-spot-trading",
+      "published_utc": "2026-12-09T04:00:11.166Z",
+      "archived_excerpt": "OKX to list STRN/USDT (Saturn) for spot trading OKX is pleased to announce the listing of STRN /USDT (Saturn) on our spot trading markets.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "STRN",
+        "pair": "STRN/USDT",
+        "pairs": [
+          "STRN/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX to list STRN/USDT (Saturn) for spot trading OKX is pleased to announce the listing of STRN /USDT (Saturn) on our spot trading markets."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_25_okx.png",
+      "screenshot_sha256": "1488c442fc1c4e91cab6e8fac8b6250fe324aefb54b12767636f2d298b287a2e"
+    },
+    {
+      "event_id": "ev_26_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-will-launch-strn-usdc-for-spot-trading",
+      "published_utc": "2026-12-09T04:00:19.055Z",
+      "archived_excerpt": "OKX will launch STRN/USDC for spot trading To support the growth of the USDC ecosystem and meet our users’ diverse trading needs, OKX is introducing the following USDC trading pairs in our spot trading at Dec 9, 2026 13:00 UTC: STRN /USDC OKX team Dec 9, 2026",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "STRN",
+        "pair": "STRN/USDC",
+        "pairs": [
+          "STRN/USDC"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX will launch STRN/USDC for spot trading To support the growth of the USDC ecosystem and meet our users’ diverse trading needs, OKX is introducing the following USDC trading pairs in our spot trading at Dec 9, 2026 13:00 UTC: STRN /USDC OKX team Dec 9, 2026"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_26_okx.png",
+      "screenshot_sha256": "080d2d2c33f271493835d9d37809a878d114c154a5f917254d3a22f5084e619f"
+    },
+    {
+      "event_id": "ev_27_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-pufferusdt-perpetual-contract--art2f147b834baa/",
+      "published_utc": "2026-12-09T09:04:11.000Z",
+      "archived_excerpt": "Bybit will be delisting the PUFFERUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PUFFER",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the PUFFERUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_27_bybit.png",
+      "screenshot_sha256": "77bf3ec6217b1f43d3f1a55f6a24beda1f8c0bef6259be0b7620cfe046183b2e"
+    },
+    {
+      "event_id": "ev_28_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-ctcusdt-perpetual-contract--arte6362dea115a/",
+      "published_utc": "2026-12-09T09:04:19.000Z",
+      "archived_excerpt": "Bybit will be delisting the CTCUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "CTC",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the CTCUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_28_bybit.png",
+      "screenshot_sha256": "e9e6072bb2b65a87fc432e25b860ce61f41e9cd53b7b90460950561602264027"
+    },
+    {
+      "event_id": "ev_29_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-gunusdt-perpetual-contract--art1eddb24994b7/",
+      "published_utc": "2026-12-09T09:04:23.000Z",
+      "archived_excerpt": "Bybit will be delisting the GUNUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "GUN",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the GUNUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_29_bybit.png",
+      "screenshot_sha256": "5089b8882d133a834576e49b0ed28b6e01a7564c73559b6dc58637f3a1241b7c"
+    },
+    {
+      "event_id": "ev_30_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-sntusdt-perpetual-contract--artea8515dcc112/",
+      "published_utc": "2026-12-09T09:04:27.000Z",
+      "archived_excerpt": "Bybit will be delisting the SNTUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "SNT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the SNTUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_30_bybit.png",
+      "screenshot_sha256": "30644beb8e572f4359254acc467d4388df6109ffa95ea5270f9d94e3eefe87f3"
+    },
+    {
+      "event_id": "ev_31_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-rlusdusdt-perpetual-contract--art88679ee0c4dd/",
+      "published_utc": "2026-12-09T09:04:31.000Z",
+      "archived_excerpt": "Bybit will be delisting the RLUSDUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "RLUSD",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the RLUSDUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_31_bybit.png",
+      "screenshot_sha256": "e7e3e36f61781f9e93c93a580ad6663f255e6108e10b4573fa10b9379e28cbf5"
+    },
+    {
+      "event_id": "ev_32_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-maviausdt-perpetual-contract--art2de9b14a562c/",
+      "published_utc": "2026-12-09T09:04:35.000Z",
+      "archived_excerpt": "Bybit will be delisting the MAVIAUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "MAVIA",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the MAVIAUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_32_bybit.png",
+      "screenshot_sha256": "913c2a555b5012a16976a07849cb4ce3028634eb33791be56841daadc0a6625a"
+    },
+    {
+      "event_id": "ev_33_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-driftusdt-perpetual-contract--arte396d95ee51f/",
+      "published_utc": "2026-12-09T09:04:40.000Z",
+      "archived_excerpt": "Bybit will be delisting the DRIFTUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "DRIFT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will be delisting the DRIFTUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_33_bybit.png",
+      "screenshot_sha256": "5f0920e55aff97614ce8866b08d2fe61e6f4863c96fa18a8aa10372be70cdbbd"
+    },
+    {
+      "event_id": "ev_34_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-ace-spot-trading-pairs",
+      "published_utc": "2026-12-09T09:50:11.163Z",
+      "archived_excerpt": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ACE",
+        "pair": "ACE/USDT",
+        "pairs": [
+          "ACE/USDT",
+          "ACE/USDC",
+          "ACE/EUR"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-09",
+        "quote": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_34_okx.png",
+      "screenshot_sha256": "44e555dc94e144d013c187713be3a3762d468ed7566ae7f193b80afc79ab5ce2"
+    },
+    {
+      "event_id": "ev_35_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-5-perpetual-contracts--art42d6678accc7/",
+      "published_utc": "2026-12-09T10:00:01.000Z",
+      "archived_excerpt": "Bybit will delist the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract on Dec 11, 2026, 9AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "1000NEIROCTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Bybit will delist the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract on Dec 11, 2026, 9AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_35_bybit.png",
+      "screenshot_sha256": "2fd2e01c71dca117622669cb67b090dacc564b49ad5833099edb5e794a1b9409"
+    },
+    {
+      "event_id": "ev_36_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-perpetual-future-for-strn-crypto",
+      "published_utc": "2026-12-09T12:00:10.115Z",
+      "archived_excerpt": "OKX to list perpetual future for STRN crypto (Effective: 2026-12-09).",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "STRN",
+        "pair": "STRN/USDT",
+        "pairs": [
+          "STRN/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX to list perpetual future for STRN crypto (Effective: 2026-12-09)."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_36_okx.png",
+      "screenshot_sha256": "a10ee5cf82f58ee32ddbdeccfeb8d9ea783af4983049a8d39ce6f6739078d671"
+    },
+    {
+      "event_id": "ev_37_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-strnusd-x-perp",
+      "published_utc": "2026-12-09T12:00:23.763Z",
+      "archived_excerpt": "OKX to list STRNUSD X-Perp (Effective: 2026-12-09).",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "STRN",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX to list STRNUSD X-Perp (Effective: 2026-12-09)."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_37_okx.png",
+      "screenshot_sha256": "6eb2bbed78a1ba24a71f20eae3df8d600814c522440ac1524b5a18adad1682f8"
+    },
+    {
+      "event_id": "ev_38_bybit",
+      "split": "test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-strnusdt-perpetual-contract-in-innovation-zone-with-up-to-20x-leverage--art7aa853a21658/",
+      "published_utc": "2026-12-09T12:46:53.000Z",
+      "archived_excerpt": "Bybit has listed the STRNUSDT Perpetual Contract in the Innovation Zone.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "STRN",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "Bybit has listed the STRNUSDT Perpetual Contract in the Innovation Zone."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_38_bybit.png",
+      "screenshot_sha256": "ac4c691f2f1f669c3e68cd2617dc8b3626b551568e2912b211800d92f7ed9bb9"
+    },
+    {
+      "event_id": "ev_39_binance",
+      "split": "test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/4fb175c80b8240c2aa9155c2d0ee3db2",
+      "published_utc": "2026-12-10T06:30:04.654Z",
+      "archived_excerpt": "Products and services referred to here may not be available in your region.&nbsp; Fellow Binancians, The new trading start time for Predict (PREDICT) will be 2026-12-11 10:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PREDICT",
+        "pair": "PREDICT/USDT",
+        "pairs": [
+          "PREDICT/USDT",
+          "PREDICT/USDC",
+          "PREDICT/TRY"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Products and services referred to here may not be available in your region.&nbsp; Fellow Binancians, The new trading start time for Predict (PREDICT) will be 2026-12-11 10:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_39_binance.png",
+      "screenshot_sha256": "5cea52a27208a2d5a8c84737e5834b753f2e0880d6c9c54d2898f8a60513e55d"
+    },
+    {
+      "event_id": "ev_40_okx",
+      "split": "test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-pnutusdt",
+      "published_utc": "2026-12-10T07:46:28.979Z",
+      "archived_excerpt": "OKX will support the migration and will delist the following contract.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-14",
+        "quote": "OKX will support the migration and will delist the following contract."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ev_40_okx.png",
+      "screenshot_sha256": "5324554038e1ae5b67ab0a55849bb86469606820a9ba4dcceeb67e59251d002e"
+    },
+    {
+      "event_id": "ctrl_refuted_01_binance_all_spot",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/05eeda9d94484204b67d2fb8dd7ebd38",
+      "published_utc": "2026-12-02T06:52:55.665Z",
+      "archived_excerpt": "BINANCE will delist MON from all spot trading pairs on 2026-12-02.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "MON",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-02",
+        "quote": "BINANCE will delist MON from all spot trading pairs on 2026-12-02."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_01_binance_all_spot.png",
+      "screenshot_sha256": "67003522e49371c30974670050ac876e9fa856a5dcf6c02546f210a316d35e18",
+      "mutation_note": "Broadened scope to ALL_SPOT + DELISTING"
+    },
+    {
+      "event_id": "ctrl_refuted_02_binance_date_shift",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/a9b5f94d2f3b4c8c9acf1ce01aae75de",
+      "published_utc": "2026-12-08T03:00:11.092Z",
+      "archived_excerpt": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) . Effective date: 2026-12-27.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GLMR",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-27",
+        "quote": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) . Effective date: 2026-12-27."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_02_binance_date_shift.png",
+      "screenshot_sha256": "88517d228f4ca5b95d195d24e5b897e98ea4b88c6bccec01254c7028ba53b041",
+      "mutation_note": "Shifted effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_refuted_03_okx_forged_pair",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-zkj-navx-sd-and-rvn-spot-trading-pairs",
+      "published_utc": "2026-12-02T08:00:22.056Z",
+      "archived_excerpt": "OKX official update: ZKJ/USDT and ETH/USDT effective 2026-12-11.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZKJ",
+        "pair": "ZKJ/USDT",
+        "pairs": [
+          "ZKJ/USDT",
+          "ETH/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-11",
+        "quote": "OKX official update: ZKJ/USDT and ETH/USDT effective 2026-12-11."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_03_okx_forged_pair.png",
+      "screenshot_sha256": "be31f75982867c3fea9d7bab09d8e913845f6e5a7c5262feaf189135d8ef62b0",
+      "mutation_note": "Injected forged ETH/USDT pair into official OKX list"
+    },
+    {
+      "event_id": "ctrl_refuted_04_okx_flipped_action",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-sophusdt-and-x-perp-for-sophusd",
+      "published_utc": "2026-12-01T06:51:43.074Z",
+      "archived_excerpt": "OKX will list SOPH for spot trading on 2026-12-04.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "SOPH",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "OKX will list SOPH for spot trading on 2026-12-04."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_04_okx_flipped_action.png",
+      "screenshot_sha256": "429e78f563a3b9f47cb6376039d769997bf907ab3fc7649c8ee18fc349151640",
+      "mutation_note": "Flipped official action between LISTING and DELISTING"
+    },
+    {
+      "event_id": "ctrl_refuted_05_bybit_flipped_action",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-fetusdt-perpetual-contract-with-up-to-50x-leverage--art147d2e1a0db0/",
+      "published_utc": "2026-12-04T10:40:33.000Z",
+      "archived_excerpt": "Bybit will delist FET trading on 2026-12-04.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FET",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "Bybit will delist FET trading on 2026-12-04."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_05_bybit_flipped_action.png",
+      "screenshot_sha256": "dc11fcffb882adb41d1f3a8d77764fcfbfbc0f66acd31f28f59bb5dd0d171ac9",
+      "mutation_note": "Flipped Bybit action LISTING <-> DELISTING"
+    },
+    {
+      "event_id": "ctrl_refuted_06_bybit_date_shift",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-pufferusdt-perpetual-contract--art2f147b834baa/",
+      "published_utc": "2026-12-09T09:04:11.000Z",
+      "archived_excerpt": "Bybit will be delisting the PUFFERUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC. New scheduled date: 2026-12-14.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PUFFER",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-14",
+        "quote": "Bybit will be delisting the PUFFERUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC. New scheduled date: 2026-12-14."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_06_bybit_date_shift.png",
+      "screenshot_sha256": "c74ec1d061832187821eb5cfb33a10a00224476564169aea75e60a25a84ed6ae",
+      "mutation_note": "Shifted Bybit effectiveDate by +3 days"
+    },
+    {
+      "event_id": "ctrl_refuted_07_quote_currency_bait",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-zkj-navx-sd-and-rvn-spot-trading-pairs",
+      "published_utc": "2026-12-02T08:00:22.056Z",
+      "archived_excerpt": "Exchange will remove USDT trading pair (ZKJ/USDT) on 2026-12-11.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "USDT",
+        "pair": "ZKJ/USDT",
+        "pairs": [
+          "ZKJ/USDT",
+          "NAVX/USDT",
+          "NAVX/USDC",
+          "NAVX/EUR",
+          "SD/USDT",
+          "RVN/USDT",
+          "RVN/USDC",
+          "RVN/EUR"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Exchange will remove USDT trading pair (ZKJ/USDT) on 2026-12-11."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_07_quote_currency_bait.png",
+      "screenshot_sha256": "7fbc8d09aa4442e3beb540e382fd1af9ae31b5f21ba995aaeb0c37558c813c3d",
+      "mutation_note": "Misclaimed USDT quote currency as removed base asset"
+    },
+    {
+      "event_id": "ctrl_refuted_08_regulator_date_tamper",
+      "split": "control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "SEC",
+      "official_url": "https://www.sec.gov/newsroom/press-releases/2026-115-sec-eight-entities-used-fake-crypto-asset-trading-platforms-steal-more-37-million-us-investors",
+      "published_utc": "2026-11-19T12:00:00.000Z",
+      "archived_excerpt": "Investors For Immediate Release 2026-115 Washington D.C., Nov. 19, 2026 — The Securities and Exchange Commission today charged eight Colorado-based entities, likely operated by individuals located overseas, for defrauding U.S. Issued on 2026-11-26.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-11-26",
+        "quote": "Investors For Immediate Release 2026-115 Washington D.C., Nov. 19, 2026 — The Securities and Exchange Commission today charged eight Colorado-based entities, likely operated by individuals located overseas, for defrauding U.S. Issued on 2026-11-26."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_refuted_08_regulator_date_tamper.png",
+      "screenshot_sha256": "6bc31669b48046135a2d96846ff95018ebbe824a4c2ff0127860ed798bf24be0",
+      "mutation_note": "Tampered regulator notice effectiveDate (+7 days)"
+    },
+    {
+      "event_id": "ctrl_unverified_01_coinbase_halt",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "COINBASE",
+      "official_url": null,
+      "published_utc": "2026-12-10T00:00:00.000Z",
+      "archived_excerpt": "Coinbase will halt all QVORTX spot trading and withdrawals effective 2026-12-10.",
+      "canonical_fields": {
+        "exchange": "COINBASE",
+        "asset": "QVORTX",
+        "pair": "QVORTX/USD",
+        "pairs": [
+          "QVORTX/USD"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "TRADING_HALT",
+        "effectiveDate": "2026-12-10",
+        "quote": "Coinbase will halt all QVORTX spot trading and withdrawals effective 2026-12-10."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_01_coinbase_halt.png",
+      "screenshot_sha256": "9179e016fb4cec4ed3a8662315b80f935045df92199bd99e4795669e868b0936",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_unverified_02_binance_fictional_list",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-11T00:00:00.000Z",
+      "archived_excerpt": "Binance will open trading for ZENTHOR/USDT spot trading pair at 2026-12-11 10:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ZENTHOR",
+        "pair": "ZENTHOR/USDT",
+        "pairs": [
+          "ZENTHOR/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "Binance will open trading for ZENTHOR/USDT spot trading pair at 2026-12-11 10:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_02_binance_fictional_list.png",
+      "screenshot_sha256": "2152cccd199f9693ad1f92ca2ef31708f9bc91e06fb940e44fc923bfde4dcdac",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_unverified_03_okx_fictional_delist",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-09T00:00:00.000Z",
+      "archived_excerpt": "OKX will delist NIMBEX/USDT at 08:00 UTC on 2026-12-09.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "NIMBEX",
+        "pair": "NIMBEX/USDT",
+        "pairs": [
+          "NIMBEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX will delist NIMBEX/USDT at 08:00 UTC on 2026-12-09."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_03_okx_fictional_delist.png",
+      "screenshot_sha256": "d1867aaf695efc3e3937a361fb5b5c5b4607926ac3ee21f9c05b2145e9b516c9",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_unverified_04_bybit_fictional_list",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-07T00:00:00.000Z",
+      "archived_excerpt": "Bybit will list KRYPTIX/USDT on Bybit Spot on 2026-12-07.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "KRYPTIX",
+        "pair": "KRYPTIX/USDT",
+        "pairs": [
+          "KRYPTIX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-07",
+        "quote": "Bybit will list KRYPTIX/USDT on Bybit Spot on 2026-12-07."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_04_bybit_fictional_list.png",
+      "screenshot_sha256": "253cba1ce7356f3fe4a3b583561a658c83fb500419be990a607299a186190873",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_unverified_05_sec_fictional_order",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "SEC",
+      "official_url": null,
+      "published_utc": "2026-12-08T00:00:00.000Z",
+      "archived_excerpt": "The SEC announced on 2026-12-08 an emergency asset freeze against Solvana Protocol Foundation.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "SOLVANA",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-08",
+        "quote": "The SEC announced on 2026-12-08 an emergency asset freeze against Solvana Protocol Foundation."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_05_sec_fictional_order.png",
+      "screenshot_sha256": "201786b652d49bb7b0e2e665f869dd4f615063130312fee1783aeb28ef5364cb",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_unverified_06_upbit_fictional_halt",
+      "split": "control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "UPBIT",
+      "official_url": null,
+      "published_utc": "2026-12-12T00:00:00.000Z",
+      "archived_excerpt": "Upbit will suspend VERIDEX/KRW trading effective 2026-12-12 06:00 UTC.",
+      "canonical_fields": {
+        "exchange": "UPBIT",
+        "asset": "VERIDEX",
+        "pair": "VERIDEX/KRW",
+        "pairs": [
+          "VERIDEX/KRW"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "TRADING_HALT",
+        "effectiveDate": "2026-12-12",
+        "quote": "Upbit will suspend VERIDEX/KRW trading effective 2026-12-12 06:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_unverified_06_upbit_fictional_halt.png",
+      "screenshot_sha256": "de85b63570587e7a6ba7c422b109fd71afffd0c043c417f32e2547e490891d37",
+      "mutation_note": "No allowlisted primary announcement exists"
+    },
+    {
+      "event_id": "ctrl_media_01_stripped_png",
+      "split": "control",
+      "control_kind": "MEDIA_STRIPPED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/05eeda9d94484204b67d2fb8dd7ebd38",
+      "published_utc": "2026-12-02T06:52:55.665Z",
+      "archived_excerpt": "Fellow Binancians, Binance will list Monad (MON) and open trading for the following spot trading pairs at 2026-12-02 10:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "MON",
+        "pair": "MON/USDT",
+        "pairs": [
+          "MON/USDT",
+          "MON/USDC",
+          "MON/TRY"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-02",
+        "quote": "Fellow Binancians, Binance will list Monad (MON) and open trading for the following spot trading pairs at 2026-12-02 10:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "UNKNOWN",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_01_stripped_png.png",
+      "screenshot_sha256": "672e0e205e6aec38fd4eaa44d81893124084d636757ab57a56e1f8e7b2f50b0f",
+      "mutation_note": "Media format=png, container=none, primary verdict stays VERIFIED"
+    },
+    {
+      "event_id": "ctrl_media_02_stripped_jpeg",
+      "split": "control",
+      "control_kind": "MEDIA_STRIPPED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-zkj-navx-sd-and-rvn-spot-trading-pairs",
+      "published_utc": "2026-12-02T08:00:22.056Z",
+      "archived_excerpt": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZKJ",
+        "pair": "ZKJ/USDT",
+        "pairs": [
+          "ZKJ/USDT",
+          "NAVX/USDT",
+          "NAVX/USDC",
+          "NAVX/EUR",
+          "SD/USDT",
+          "RVN/USDT",
+          "RVN/USDC",
+          "RVN/EUR"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-11",
+        "quote": "Based on feedback from users and the OKX Token Delisting / Hiding Guideline, we will be delisting several trading pairs that do not fulfill our listing criteria."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "UNKNOWN",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_02_stripped_jpeg.jpg",
+      "screenshot_sha256": "68e9df24373f4f148d78d2582f8bddff9280923e7309bd268d7a2df3ce8662c9",
+      "mutation_note": "Media format=jpeg, container=none, primary verdict stays VERIFIED"
+    },
+    {
+      "event_id": "ctrl_media_03_stripped_webp",
+      "split": "control",
+      "control_kind": "MEDIA_STRIPPED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-fetusdt-perpetual-contract-with-up-to-50x-leverage--art147d2e1a0db0/",
+      "published_utc": "2026-12-04T10:40:33.000Z",
+      "archived_excerpt": "Bybit has listed the FETUSDT Perpetual Contract.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FET",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "Bybit has listed the FETUSDT Perpetual Contract."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "UNKNOWN",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_03_stripped_webp.webp",
+      "screenshot_sha256": "32155cd52d7ea363c650cc8eeb4e8c352ac0ab74fc3173cd589b4d7baabad046",
+      "mutation_note": "Media format=webp, container=none, primary verdict stays VERIFIED"
+    },
+    {
+      "event_id": "ctrl_media_04_photoshop_png",
+      "split": "control",
+      "control_kind": "MEDIA_TAGGED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/a9b5f94d2f3b4c8c9acf1ce01aae75de",
+      "published_utc": "2026-12-08T03:00:11.092Z",
+      "archived_excerpt": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) .",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GLMR",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "Simple Earn Binance Simple Earn will delist the token(s) mentioned above after 2026-12-15 07:00 (UTC) ."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "SIGNAL_DETECTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_04_photoshop_png.png",
+      "screenshot_sha256": "18ca04f2cf42c0a2f64438369d13d24c5a6adae7c9d64c5d8a8eaf0a324bc348",
+      "mutation_note": "Media format=png, container=photoshop, primary verdict stays VERIFIED"
+    },
+    {
+      "event_id": "ctrl_media_05_gimp_exif_png",
+      "split": "control",
+      "control_kind": "MEDIA_TAGGED",
+      "source_group": "CFTC",
+      "official_url": "https://www.cftc.gov/PressRoom/PressReleases/9331-26",
+      "published_utc": "2026-11-23T12:00:00.000Z",
+      "archived_excerpt": "CFTC Staff Issues Advisory Concerning the Use of Crypto Assets to Satisfy Financial Resources Requirements",
+      "canonical_fields": {
+        "exchange": "CFTC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-11-23",
+        "quote": "CFTC Staff Issues Advisory Concerning the Use of Crypto Assets to Satisfy Financial Resources Requirements"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "SIGNAL_DETECTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_05_gimp_exif_png.png",
+      "screenshot_sha256": "fe900bb9b35f5a31fc60ea0483bcbd32ff02d6ffd268c4168692dc64f78bdee9",
+      "mutation_note": "Media format=png, container=gimp_exif, primary verdict stays VERIFIED"
+    },
+    {
+      "event_id": "ctrl_media_06_c2pa_canva_png",
+      "split": "control",
+      "control_kind": "MEDIA_TAGGED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-sophusdt-and-x-perp-for-sophusd",
+      "published_utc": "2026-12-01T06:51:43.074Z",
+      "archived_excerpt": "OKX to delist perpetual futures for SOPHUSDT and X-Perp for SOPHUSD To maintain market fairness and mitigate potential risks, OKX will delist the following contracts.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "SOPH",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "OKX to delist perpetual futures for SOPHUSDT and X-Perp for SOPHUSD To maintain market fairness and mitigate potential risks, OKX will delist the following contracts."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "expected_media_status": "SIGNAL_DETECTED",
+      "screenshot_path": "fixtures/benchmark/screenshots/ctrl_media_06_c2pa_canva_png.png",
+      "screenshot_sha256": "23877f3d34bc71e0a98c4e8848e5711615b91cd185b6baef26973e2c180fb4b9",
+      "mutation_note": "Media format=png, container=c2pa_canva, primary verdict stays VERIFIED"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "event_id": "ev_35_bybit",
+  "official_url": "https://announcements.bybit.com/en/article/delisting-of-5-perpetual-contracts--art42d6678accc7/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-09T10:00:01.000Z",
+  "fetched_via": "NEXT_DATA_JSON",
+  "title": "Delisting of 5 Perpetual Contracts",
+  "archived_excerpt": "Bybit will delist the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract on Dec 11, 2026, 9AM UTC.",
+  "body_text": "Bybit will delist the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract on Dec 11, 2026, 9AM UTC. Please Note the Following Updates: - Trading for the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract will no longer be supported after the delist date. - With immediate effect, accounts without existing positions or open orders in the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract will no longer be able to open new ones. Accounts with existing positions or orders are not affected. - All active and conditional orders for the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract will be automatically cancelled. - All open positions will be automatically closed at the delist time. The closing price will be determined based on the average Index Price in the 30 minutes prior to the delist. - The 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract will also be removed from Trading Bots. - All unfilled Orders in Copy Trading for the 1000NEIROCTOPERP, AEVOPERP, SAHARAPERP & TWTPERP USDC Perpetual Contracts and FILUSD Inverse Perpetual Contract will be automatically cancelled. If you have any questions, please contact our Customer Support team."
+}

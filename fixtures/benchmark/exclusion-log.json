@@ -1,0 +1,2918 @@
+{
+  "preregistrationAnchorUtc": "2026-12-14T00:00:00.000Z",
+  "totalExclusions": 364,
+  "exclusions": [
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add Predict (PREDICT) on Earn, Buy Crypto, Convert, VIP Loan, Margin & Futures",
+      "url": "https://www.binance.com/en/support/announcement/detail/3e410365968b47348e988ea97ccfc9f4",
+      "publishedUtc": "2026-12-11T09:45:05.299Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Adds New JPY Spot Trading Pairs and Launches Zero Maker Fee Promotion - 2026-12-14",
+      "url": "https://www.binance.com/en/support/announcement/detail/b267fc0660104973be898182153a9b5d",
+      "publishedUtc": "2026-12-10T03:00:05.482Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-09",
+      "url": "https://www.binance.com/en/support/announcement/detail/f06c83e4cb8c49b49920120335584004",
+      "publishedUtc": "2026-12-08T09:30:05.046Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New Costco, Xiaomi Corp and Zhongji Innolight Co Ltd bStocks Trading Pairs on Binance Spot/Convert - 2026-12-09",
+      "url": "https://www.binance.com/en/support/announcement/detail/153f84a0fadc4700aa48f1725ad164f9",
+      "publishedUtc": "2026-12-08T09:00:03.067Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-12-08)",
+      "url": "https://www.binance.com/en/support/announcement/detail/13229760a8d2412eb063f6005c3229f8",
+      "publishedUtc": "2026-12-07T09:45:04.317Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice on New Stocks on Binance Stock Trading and Recurring Buy - 2026-12-03",
+      "url": "https://www.binance.com/en/support/announcement/detail/986b1f7331e34da19c4e84eac2fe569f",
+      "publishedUtc": "2026-12-03T06:00:04.067Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add Monad (MON) on Earn, Buy Crypto, Convert, VIP Loan & Margin",
+      "url": "https://www.binance.com/en/support/announcement/detail/2751a27fb79f41968a3273d535b6158c",
+      "publishedUtc": "2026-12-02T09:51:19.981Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-12-03)",
+      "url": "https://www.binance.com/en/support/announcement/detail/3a0a137ca77d4871a5be98734ae76653",
+      "publishedUtc": "2026-12-02T09:30:15.455Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-01",
+      "url": "https://www.binance.com/en/support/announcement/detail/6656520f1f3444b1a29716254ea2c41d",
+      "publishedUtc": "2026-12-01T02:30:09.007Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New Tencent, Minimax, and Z.AI bStocks Trading Pairs on Binance Spot/Convert and Extends Zero Maker Fee Promotion - 2026-12-01",
+      "url": "https://www.binance.com/en/support/announcement/detail/f0af5f4dd2864cd288b8b74ce01952f5",
+      "publishedUtc": "2026-11-30T13:30:04.265Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add TTWOB bStocks Tokenized Securities as Collateral Asset - 2026-11-30",
+      "url": "https://www.binance.com/en/support/announcement/detail/af27d587264a480d85166b57f3460868",
+      "publishedUtc": "2026-11-30T03:30:18.860Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New bStocks Trading Pair on Binance Spot/Convert and Extends Zero Maker Fee Promotion - 2026-11-30",
+      "url": "https://www.binance.com/en/support/announcement/detail/515fd08935bd4b9c92096f0e1a18dc8c",
+      "publishedUtc": "2026-11-30T02:30:18.513Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple USDⓈ-Margined TradFi Perpetual Contracts (2026-11-27)",
+      "url": "https://www.binance.com/en/support/announcement/detail/81280e617df24bf7a35ac5f109b1065a",
+      "publishedUtc": "2026-11-26T06:15:09.831Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 5 bStocks Tokenized Securities as Collateral Asset - 2026-11-25",
+      "url": "https://www.binance.com/en/support/announcement/detail/bbad3eb0d13f4a90954a38797b9077de",
+      "publishedUtc": "2026-11-25T03:30:04.814Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New bStocks Trading Pairs on Binance Spot/Convert and Extends Zero Maker Fee Promotion - 2026-11-25",
+      "url": "https://www.binance.com/en/support/announcement/detail/94eb40096c2d44179a3e48fd4e5bf3d4",
+      "publishedUtc": "2026-11-25T03:00:08.231Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Launch Stock Options on Anthropic (ANT)",
+      "url": "https://www.binance.com/en/support/announcement/detail/b3eb06ad744b4398911a103d94d288c6",
+      "publishedUtc": "2026-11-23T14:17:00.744Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-11-20)",
+      "url": "https://www.binance.com/en/support/announcement/detail/5947f1c3a2904daab60fa896fe0fafea",
+      "publishedUtc": "2026-11-20T06:15:30.908Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add Anthropic (ANTB) bStocks Tokenized Securities as Collateral Asset - 2026-11-19",
+      "url": "https://www.binance.com/en/support/announcement/detail/c4a6afb79b32434a88e826b9632242c0",
+      "publishedUtc": "2026-11-19T17:10:04.122Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds Anthropic (ANTB) bStocks Trading Pairs on Binance Spot/Convert - 2026-11-19",
+      "url": "https://www.binance.com/en/support/announcement/detail/830c320848af4257812d5b6e99e031f9",
+      "publishedUtc": "2026-11-19T16:52:15.297Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-11-18)",
+      "url": "https://www.binance.com/en/support/announcement/detail/e881bca4de484755b172ec53141bd422",
+      "publishedUtc": "2026-11-18T06:15:24.513Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 7 bStocks Tokenized Securities as Collateral Asset - 2026-11-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/e559d54271c748e080ba4180d453ea1b",
+      "publishedUtc": "2026-11-18T03:45:27.288Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New bStocks Trading Pairs on Binance Spot/Convert - 2026-11-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/a3ffb6df9de942a9bb40e19f904041e6",
+      "publishedUtc": "2026-11-18T03:30:27.391Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-11-12)",
+      "url": "https://www.binance.com/en/support/announcement/detail/e7a88ff576b541608d0845f3b666ec66",
+      "publishedUtc": "2026-11-11T09:45:18.328Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-10-29)",
+      "url": "https://www.binance.com/en/support/announcement/detail/784c65be33d44de0b2099cadf8742846",
+      "publishedUtc": "2026-10-29T08:45:10.993Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 5 bStocks Tokenized Securities as Collateral Asset - 2026-10-28",
+      "url": "https://www.binance.com/en/support/announcement/detail/3f180bddad424ea5b7a00148433721dc",
+      "publishedUtc": "2026-10-28T03:30:13.531Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds Applovin Corp (APPB), Bending Spoons (BSPB), GE Vernova Inc (GEVB), GraniteShares 2x Short SK Hynix Daily ETF (SKDDB) and GraniteShares 2x Long SK Hynix Daily ETF (SKUUB) bStocks Trading Pairs on Binance Spot/Convert and Extends Zero Maker Fee Promotion - 2026-10-28",
+      "url": "https://www.binance.com/en/support/announcement/detail/5a326408b6404d69b474f3fab7acfa66",
+      "publishedUtc": "2026-10-28T03:00:17.379Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-10-26)",
+      "url": "https://www.binance.com/en/support/announcement/detail/02d204fc963f4f8687599fc22a13d538",
+      "publishedUtc": "2026-10-26T06:15:01.713Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 5 bStocks Tokenized Securities as Collateral Asset - 2026-10-21",
+      "url": "https://www.binance.com/en/support/announcement/detail/3afa938f499d403382d01d0c0644507e",
+      "publishedUtc": "2026-10-21T03:31:11.286Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds RoboStrategy Inc (BOTB), Berkshire Hathaway (BRKBB), KraneShares STAR Market 50 ETF (KSTRB), Direxion Daily 20 Year Treasury Bull 3X ETF (TMFB) and Vistra Corp (VSTB) bStocks Trading Pairs on Binance Spot/Convert - 2026-10-21",
+      "url": "https://www.binance.com/en/support/announcement/detail/b965e028041c4d0fbb4291372f55e4d4",
+      "publishedUtc": "2026-10-21T03:00:12.952Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-10-21)",
+      "url": "https://www.binance.com/en/support/announcement/detail/29e4e52d711946c88762f0ba2259de2e",
+      "publishedUtc": "2026-10-21T02:15:10.766Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 4 bStocks Tokenized Securities as Collateral Asset - 2026-10-14",
+      "url": "https://www.binance.com/en/support/announcement/detail/e52ef13311eb4e1a96f07099152e61d5",
+      "publishedUtc": "2026-10-14T03:30:08.368Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds Blackberry (BBB), Mongodb Inc (MDBB), Penguin Solutions Inc (PENGB) and ProShares Ultra VIX Short-Term Futures ETF (UVXYB) bStocks Trading Pairs on Binance Spot/Convert - 2026-10-14",
+      "url": "https://www.binance.com/en/support/announcement/detail/927d3a7b5d6c43fb888e38f110005906",
+      "publishedUtc": "2026-10-14T03:00:04.033Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-10-12)",
+      "url": "https://www.binance.com/en/support/announcement/detail/394e61b6f81e4a349272dcb9d78876d6",
+      "publishedUtc": "2026-10-12T06:15:02.026Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 4 bStocks Tokenized Securities as Collateral Asset - 2026-10-07",
+      "url": "https://www.binance.com/en/support/announcement/detail/a1a7996170f246da90ea49f199a61bcd",
+      "publishedUtc": "2026-10-07T04:00:08.051Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin and Loans Delisting of GLMR and PORTO Postponed to 2026-12-14",
+      "url": "https://www.binance.com/en/support/announcement/detail/94d1122c75c741aca623fb9aebf68c72",
+      "publishedUtc": "2026-12-08T08:00:01.997Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11",
+      "url": "https://www.binance.com/en/support/announcement/detail/4ac62a4fbc444662a667fc6912feb82d",
+      "publishedUtc": "2026-12-07T11:00:04.192Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-10-30",
+      "url": "https://www.binance.com/en/support/announcement/detail/b4015154ce33445ebf7b98d1bc12c072",
+      "publishedUtc": "2026-10-27T08:00:09.176Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Alpha Will Remove PTB, AA, OWL, DORA, ELIZAOS, MEMES, 哭哭马  (2026-10-23)",
+      "url": "https://www.binance.com/en/support/announcement/detail/ab3a0eac9e614819b7b6fa0c03504b1f",
+      "publishedUtc": "2026-10-23T09:30:08.273Z",
+      "rule": "RULE_1_NON_ENGLISH",
+      "reason": "Contains non-English CJK/Hangul characters"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin And Loans Token Delist on 2026-10-02",
+      "url": "https://www.binance.com/en/support/announcement/detail/55310e70fc4b4d7c9fc4aa133700a958",
+      "publishedUtc": "2026-09-29T08:00:01.341Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-09-25",
+      "url": "https://www.binance.com/en/support/announcement/detail/262bbb7dcdc243b09e854742e57e1e8e",
+      "publishedUtc": "2026-09-22T08:00:01.264Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-09-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/61e6132794e14f4495ba3314d2d1fc27",
+      "publishedUtc": "2026-09-15T10:00:15.716Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs and Collateral - 2026-09-11",
+      "url": "https://www.binance.com/en/support/announcement/detail/6951f54839734dfb93be3541756c6454",
+      "publishedUtc": "2026-09-08T10:30:08.750Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-09-03",
+      "url": "https://www.binance.com/en/support/announcement/detail/6f1643be398749c5b79ac876e10df3d7",
+      "publishedUtc": "2026-08-31T10:00:03.200Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-08-21",
+      "url": "https://www.binance.com/en/support/announcement/detail/0a8103c40a4c4abb9c57724ed9d0a6c1",
+      "publishedUtc": "2026-08-17T10:00:13.377Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin And Loan Will Delist BTTC & POWR on 2026-08-14",
+      "url": "https://www.binance.com/en/support/announcement/detail/948546d989254418a4646db8a6da18c5",
+      "publishedUtc": "2026-08-10T10:00:04.147Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-07-30",
+      "url": "https://www.binance.com/en/support/announcement/detail/ecbbd582470a46df92a27b51322a6301",
+      "publishedUtc": "2026-07-27T10:00:14.098Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-07-24",
+      "url": "https://www.binance.com/en/support/announcement/detail/71519fe12cd243bb96b46460e58f44f3",
+      "publishedUtc": "2026-07-20T09:00:05.340Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Margin Trading Pairs - 2026-07-17",
+      "url": "https://www.binance.com/en/support/announcement/detail/148235767ff84acfb9096d60c6eedd01",
+      "publishedUtc": "2026-07-13T10:00:10.276Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for MDB, SNPS, INTU and EQT",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-mdb-snps-intu-and-eqt",
+      "publishedUtc": "2026-12-10T07:05:09.227Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS perpetual futures for XAG, ANT, SKHY and more",
+      "url": "https://www.okx.com/help/okx-to-list-exchangeos-perpetual-futures-for-xag-ant-skhy-and-more",
+      "publishedUtc": "2026-12-09T03:30:15.192Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list CRWDUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-crwdusd-equity-x-perps",
+      "publishedUtc": "2026-12-09T03:10:13.028Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list SOXXUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-soxxusd-equity-x-perps",
+      "publishedUtc": "2026-12-08T06:40:12.284Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for IBIT and BITO",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ibit-and-bito",
+      "publishedUtc": "2026-12-04T05:00:18.991Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xKO, xPLTR and xCSCO",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xko-xpltr-and-xcsco",
+      "publishedUtc": "2026-12-04T04:05:03.894Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xTSM, xLLY and xJNJ",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xtsm-xlly-and-xjnj",
+      "publishedUtc": "2026-12-03T06:30:12.443Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xBRKB and xMSFT",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xbrkb-and-xmsft",
+      "publishedUtc": "2026-12-02T07:10:13.058Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list BRKBUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-brkbusd-equity-x-perps",
+      "publishedUtc": "2026-12-02T07:00:09.947Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for ILMN, DIS, BILI and LI",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ilmn-dis-bili-and-li",
+      "publishedUtc": "2026-11-30T07:00:13.848Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support ZETA crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-zeta-crypto-migration",
+      "publishedUtc": "2026-11-26T10:00:18.036Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for TENCENT, MEITUAN, KUAISHOU and JD",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-tencent-meituan-kuaishou-and-jd",
+      "publishedUtc": "2026-11-25T02:45:12.975Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for AGPU, DJT, KWEB and AMDL",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-agpu-djt-kweb-and-amdl",
+      "publishedUtc": "2026-11-24T05:45:23.118Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS trading pairs for ptSPY",
+      "url": "https://www.okx.com/help/okx-to-list-exchange-os-trading-pairs-for-ptspy",
+      "publishedUtc": "2026-11-23T12:00:09.934Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS perpetual futures for ptSPY",
+      "url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-ptspy",
+      "publishedUtc": "2026-11-23T12:00:09.858Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xANT",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xant",
+      "publishedUtc": "2026-11-18T14:05:11.756Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xMINIMAX, xZHONGJI and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xminimax-xzhongji-and-more-for-spot-trading",
+      "publishedUtc": "2026-11-18T09:00:09.225Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for SOXX,  XLF and SSPC ",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-soxx-xlf-and-sspc",
+      "publishedUtc": "2026-11-18T07:00:18.563Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to enable margin trading, Simple Earn and Flexible Loan for xCRCL, xMSTR, xSPCX, xMU, xQQQ, xGOOGL, xINTC, xNVDA tokenized stocks",
+      "url": "https://www.okx.com/help/okx-to-enable-margin-trading-simple-earn-and-flexible-loan-for-xcrcl-xmstr",
+      "publishedUtc": "2026-11-17T06:30:10.982Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xAVGO",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xavgo",
+      "publishedUtc": "2026-11-17T03:15:11.093Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xNVO, xPANW and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xnvo-xpanw-and-more-for-spot-trading",
+      "publishedUtc": "2026-11-16T09:00:12.761Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xTTWO",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xttwo",
+      "publishedUtc": "2026-11-16T05:00:15.637Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TTWOUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-ttwousd-equity-x-perps",
+      "publishedUtc": "2026-11-16T04:30:05.018Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xCEG, xCVNA and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xceg-xcvna-and-more-for-spot-trading",
+      "publishedUtc": "2026-11-11T09:00:09.952Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX completed VELODROME token migration",
+      "url": "https://www.okx.com/help/okx-completed-velodrome-token-migration",
+      "publishedUtc": "2026-11-10T06:00:15.827Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xORCL",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xorcl",
+      "publishedUtc": "2026-11-10T04:15:18.350Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list ONDSUSD and DDOGUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-ondsusd-and-ddogusd-equity-x-perps",
+      "publishedUtc": "2026-11-10T03:00:08.139Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xNVDL, xSKDD and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xnvdl-xskdd-and-more-for-spot-trading",
+      "publishedUtc": "2026-11-09T09:00:10.571Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xBSP",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xbsp",
+      "publishedUtc": "2026-11-09T03:00:10.653Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list LUNRUSD and MARAUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-lunrusd-and-marausd-equity-x-perps",
+      "publishedUtc": "2026-11-09T02:45:27.241Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for XLV, EIDO and EWZS  ",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-xlv-eido-and-ewzs",
+      "publishedUtc": "2026-11-06T04:15:38.508Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xIREN and xASML",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xiren-and-xasml",
+      "publishedUtc": "2026-11-04T05:00:15.663Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list GPROUSD and US500USD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-gprousd-and-us500usd-equity-x-perps",
+      "publishedUtc": "2026-11-04T03:30:19.857Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for MURATA, OXY and SMR  ",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-murata-oxy-and-smr",
+      "publishedUtc": "2026-11-04T03:00:16.742Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for ADI, FLEX, MELI, PEP and UMC ",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-adi-flex-meli-pep-and-umc",
+      "publishedUtc": "2026-11-02T09:30:09.261Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for WUXIBIO, GIGADEV, PDD, BIDU, GILD and PFE",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-wuxibio-gigadev-pdd-bidu-gild-and",
+      "publishedUtc": "2026-10-30T04:00:10.651Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for CEG, BAC, IBKR and MPWR",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ceg-bac-ibkr-and-mpwr",
+      "publishedUtc": "2026-10-27T07:45:15.426Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list ASMLUSD, ONUSD and ALABUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-asmlusd-onusd-and-alabusd-equity-x-perps",
+      "publishedUtc": "2026-10-27T03:00:12.508Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list GEVUSD and NOWUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-gevusd-and-nowusd-equity-x-perps",
+      "publishedUtc": "2026-10-26T03:20:12.864Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support VELODROME crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-velodrome-crypto-migration",
+      "publishedUtc": "2026-10-23T10:30:10.619Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xMARA, xMCD and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xmara-xmcd-and-more-for-spot-trading",
+      "publishedUtc": "2026-10-23T09:00:06.038Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list IBMUSD Equity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-ibmusd-equity-x-perps",
+      "publishedUtc": "2026-10-22T14:40:08.102Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xACN, xAXTI and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xacn-xaxti-and-more-for-spot-trading",
+      "publishedUtc": "2026-10-22T09:44:32.792Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list USDC trading pairs for Tokenized Stocks xWDC",
+      "url": "https://www.okx.com/help/okx-to-list-usdc-trading-pairs-for-tokenized-stocks-xwdc",
+      "publishedUtc": "2026-10-22T08:02:42.314Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX Announces ACE User Protection and Repurchase Plan",
+      "url": "https://www.okx.com/help/okx-announces-ace-user-protection-and-repurchase-plan",
+      "publishedUtc": "2026-12-09T10:20:11.084Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX Announcement on the Delisting of the Exchange OS ptSPYXP Perpetual Swap",
+      "url": "https://www.okx.com/help/okx-announcement-on-the-delisting-of-the-exchange-os-ptspyxp-perpetual-swap",
+      "publishedUtc": "2026-11-20T12:07:03.768Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX Announcement on the Delisting of the Exchange OS ptSPY/XP Spot Trading Pair",
+      "url": "https://www.okx.com/help/okx-announcement-on-the-delisting-of-the-exchange-os-ptspy-xp-spot-trading-pair",
+      "publishedUtc": "2026-11-20T12:00:13.944Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support AERGO crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-aergo-crypto-migration",
+      "publishedUtc": "2026-07-14T10:00:16.123Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support IP crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-ip-crypto-migration",
+      "publishedUtc": "2026-06-26T02:00:07.277Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support TON crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-ton-crypto-migration",
+      "publishedUtc": "2026-06-11T10:30:10.781Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support DAI to USDS crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-dai-to-usds-crypto-migration",
+      "publishedUtc": "2026-04-08T05:00:09.635Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20260213",
+      "publishedUtc": "2026-02-13T11:00:07.510Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support OM crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-om-crypto-migration-02132026",
+      "publishedUtc": "2026-02-13T08:00:10.539Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20260129",
+      "publishedUtc": "2026-01-29T07:00:14.814Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20251228",
+      "publishedUtc": "2025-12-28T10:20:18.239Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support FXS crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-fxs-crypto-migration",
+      "publishedUtc": "2025-12-23T04:00:09.524Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "Announcement regarding OKX's plan to support OM crypto migration",
+      "url": "https://www.okx.com/help/announcement-regarding-okxs-plan-to-support-om-crypto-migration",
+      "publishedUtc": "2025-12-21T08:05:37.361Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20251218",
+      "publishedUtc": "2025-12-18T07:00:11.204Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Bybit to convert PREDICTUSDT Pre-Market Perpetual Contract to Standard Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-convert-predictusdt-pre-market-perpetual-contract-to-standard-perpetual-contract--art95805d9d5a7b/",
+      "publishedUtc": "2026-12-11T10:17:58.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Maintenance / fee / multi-product / non-qualifying update (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "4 New Assets Available on Margin Trading, Crypto Loans, BNPL, Institutional Loan",
+      "url": "https://announcements.bybit.com/en/article/4-new-assets-available-on-margin-trading-crypto-loans-bnpl-institutional-loan--art3012665c0a3b/",
+      "publishedUtc": "2026-12-11T08:00:39.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of DAMDUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-damdusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--artccc1517e9e6a/",
+      "publishedUtc": "2026-12-08T09:39:26.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of QBTSUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-qbtsusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--art16ec64535ab8/",
+      "publishedUtc": "2026-12-08T09:39:30.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of RBLXUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-rblxusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--art4297e3c0bcba/",
+      "publishedUtc": "2026-12-08T09:39:34.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ANUUUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-anuuusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--arta38ea1741304/",
+      "publishedUtc": "2026-12-08T09:39:38.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of YINNUSDT on Bybit TradFi Perpetual on Dec 1, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-yinnusdt-on-bybit-tradfi-perpetual-on-dec-1-2026-10-00am-utc--art829df415a871/",
+      "publishedUtc": "2026-12-01T08:50:18.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of BILIUSDT on Bybit TradFi Perpetual on Dec 1, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-biliusdt-on-bybit-tradfi-perpetual-on-dec-1-2026-10-00am-utc--artdf6434284048/",
+      "publishedUtc": "2026-12-01T08:49:56.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ILMNUSDT on Bybit TradFi Perpetual on Dec 1, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ilmnusdt-on-bybit-tradfi-perpetual-on-dec-1-2026-10-00am-utc--arte42b678958a4/",
+      "publishedUtc": "2026-12-01T08:50:00.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of DISUSDT on Bybit TradFi Perpetual on Nov 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-disusdt-on-bybit-tradfi-perpetual-on-nov-27-2026-10-30am-utc--artd2c3fb643c2e/",
+      "publishedUtc": "2026-11-27T09:15:21.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of NVDUSDT on Bybit TradFi Perpetual on Nov 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-nvdusdt-on-bybit-tradfi-perpetual-on-nov-27-2026-10-30am-utc--artb024042b9310/",
+      "publishedUtc": "2026-11-27T09:15:17.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of SNDQUSDT on Bybit TradFi Perpetual on Nov 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-sndqusdt-on-bybit-tradfi-perpetual-on-nov-27-2026-10-30am-utc--art57951328b04b/",
+      "publishedUtc": "2026-11-27T09:15:13.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ANDDUSDT on Bybit TradFi Perpetual on Nov 25, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-anddusdt-on-bybit-tradfi-perpetual-on-nov-25-2026-11-30am-utc--art0b16aae37e74/",
+      "publishedUtc": "2026-11-25T10:28:24.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of TJXUSDT on Bybit TradFi Perpetual on Nov 25, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-tjxusdt-on-bybit-tradfi-perpetual-on-nov-25-2026-11-30am-utc--arte7aeb0b52b4d/",
+      "publishedUtc": "2026-11-25T10:25:08.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of TGTSTOCKUSDT on Bybit TradFi Perpetual on Nov 25, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-tgtstockusdt-on-bybit-tradfi-perpetual-on-nov-25-2026-11-30am-utc--art725708889c35/",
+      "publishedUtc": "2026-11-25T10:25:13.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of KRUSDT on Bybit TradFi Perpetual on Nov 25, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-krusdt-on-bybit-tradfi-perpetual-on-nov-25-2026-11-30am-utc--artd34867b858e9/",
+      "publishedUtc": "2026-11-25T10:25:04.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of SMTCUSDT on Bybit TradFi Perpetual on Nov 23, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-smtcusdt-on-bybit-tradfi-perpetual-on-nov-23-2026-10-30am-utc--artf029551e6575/",
+      "publishedUtc": "2026-11-23T09:33:55.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of MPWRUSDT on Bybit TradFi Perpetual on Nov 23, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-mpwrusdt-on-bybit-tradfi-perpetual-on-nov-23-2026-10-30am-utc--artabb8fa9ee221/",
+      "publishedUtc": "2026-11-23T09:33:59.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of NXPIUSDT on Bybit TradFi Perpetual on Nov 23, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-nxpiusdt-on-bybit-tradfi-perpetual-on-nov-23-2026-10-30am-utc--arteaa21aa9c37a/",
+      "publishedUtc": "2026-11-23T09:34:03.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of AMDLUSDT on Bybit TradFi Perpetual on Nov 20, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-amdlusdt-on-bybit-tradfi-perpetual-on-nov-20-2026-11-30am-utc--arte589f2b0c66c/",
+      "publishedUtc": "2026-11-20T10:16:07.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of LIUSDT on Bybit TradFi Perpetual on Nov 20, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-liusdt-on-bybit-tradfi-perpetual-on-nov-20-2026-11-30am-utc--artb3111b7c268e/",
+      "publishedUtc": "2026-11-20T10:15:53.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of NIOSTOCKUSDT on Bybit TradFi Perpetual on Nov 20, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-niostockusdt-on-bybit-tradfi-perpetual-on-nov-20-2026-11-30am-utc--art37a70be62bb3/",
+      "publishedUtc": "2026-11-20T10:15:49.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Bybit to convert ANTUSDT Pre-Market Perpetual Contract to Standard Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-convert-antusdt-pre-market-perpetual-contract-to-standard-perpetual-contract--art2b5b655d2b6d/",
+      "publishedUtc": "2026-11-19T17:29:43.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Maintenance / fee / multi-product / non-qualifying update (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ETNUSDT on Bybit TradFi Perpetual on Nov 19, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-etnusdt-on-bybit-tradfi-perpetual-on-nov-19-2026-1-00pm-utc--art8a62b1032a64/",
+      "publishedUtc": "2026-11-19T11:33:26.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of IGVUSDT on Bybit TradFi Perpetual on Nov 19, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-igvusdt-on-bybit-tradfi-perpetual-on-nov-19-2026-1-00pm-utc--art23345a1933be/",
+      "publishedUtc": "2026-11-19T11:33:21.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ARTYSTOCKUSDT on Bybit TradFi Perpetual on Nov 19, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-artystockusdt-on-bybit-tradfi-perpetual-on-nov-19-2026-1-00pm-utc--artbad0b8ae4710/",
+      "publishedUtc": "2026-11-19T11:33:17.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of TMOUSDT on Bybit TradFi Perpetual on Nov 17, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-tmousdt-on-bybit-tradfi-perpetual-on-nov-17-2026-1-00pm-utc--artada1d786a245/",
+      "publishedUtc": "2026-11-17T11:44:57.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of GLXYUSDT on Bybit TradFi Perpetual on Nov 17, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-glxyusdt-on-bybit-tradfi-perpetual-on-nov-17-2026-1-00pm-utc--art3622240c9190/",
+      "publishedUtc": "2026-11-17T11:44:49.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ANTAUSDT on Bybit TradFi Perpetual on Nov 17, 2026, 1:00PM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-antausdt-on-bybit-tradfi-perpetual-on-nov-17-2026-1-00pm-utc--art5bd266291033/",
+      "publishedUtc": "2026-11-17T11:44:45.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of DANGOTEUSDT on Bybit Pre-IPO Tradfi Perpetual on Nov 11, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-dangoteusdt-on-bybit-pre-ipo-tradfi-perpetual-on-nov-11-2026-11-00am-utc--art6ad921fb4a95/",
+      "publishedUtc": "2026-11-11T09:18:05.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of FNUSDT on Bybit TradFi Perpetual on Nov 6, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-fnusdt-on-bybit-tradfi-perpetual-on-nov-6-2026-11-00am-utc--artff454659fb47/",
+      "publishedUtc": "2026-11-06T09:31:49.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of DUOLUSDT on Bybit TradFi Perpetual on Nov 6, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-duolusdt-on-bybit-tradfi-perpetual-on-nov-6-2026-11-00am-utc--artde830783f6d5/",
+      "publishedUtc": "2026-11-06T09:31:53.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of FISVUSDT on Bybit TradFi Perpetual on Nov 6, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-fisvusdt-on-bybit-tradfi-perpetual-on-nov-6-2026-11-00am-utc--art5e5431016814/",
+      "publishedUtc": "2026-11-06T09:31:46.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "2 New Assets Available on Margin Trading, Crypto Loans, BNPL, Institutional Loan",
+      "url": "https://announcements.bybit.com/en/article/2-new-assets-available-on-margin-trading-crypto-loans-bnpl-institutional-loan--art6c9a2fbd378b/",
+      "publishedUtc": "2026-11-04T10:17:12.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: USDBRLUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      "url": "https://announcements.bybit.com/en/article/new-listing-usdbrlusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--artb0dba4bed69c/",
+      "publishedUtc": "2026-11-03T12:07:32.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of CEGUSDT on Bybit TradFi Perpetual on Nov 3, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-cegusdt-on-bybit-tradfi-perpetual-on-nov-3-2026-11-30am-utc--art935d1c07b288/",
+      "publishedUtc": "2026-11-03T10:27:02.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of PFEUSDT on Bybit TradFi Perpetual on Nov 3, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-pfeusdt-on-bybit-tradfi-perpetual-on-nov-3-2026-11-30am-utc--art261221263efd/",
+      "publishedUtc": "2026-11-03T10:26:47.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of AKAMUSDT on Bybit TradFi Perpetual on Nov 3, 2026, 11:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-akamusdt-on-bybit-tradfi-perpetual-on-nov-3-2026-11-30am-utc--artf46dac307875/",
+      "publishedUtc": "2026-11-03T10:26:40.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of BKNGUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:35AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-bkngusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-35am-utc--artbc50a3f53107/",
+      "publishedUtc": "2026-10-30T08:42:50.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of XLIUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:35AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-xliusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-35am-utc--artd65f12b92475/",
+      "publishedUtc": "2026-10-30T08:42:53.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of XPUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-xpusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-30am-utc--art2d9f4d98551b/",
+      "publishedUtc": "2026-10-30T08:35:27.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of EWZSUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ewzsusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-30am-utc--art0b14e8dbf1ce/",
+      "publishedUtc": "2026-10-30T08:35:30.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of OXYUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:35AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-oxyusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-35am-utc--artf168caffc79f/",
+      "publishedUtc": "2026-10-30T08:35:35.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of SMRUSDT on Bybit TradFi Perpetual on Oct 30, 2026, 9:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-smrusdt-on-bybit-tradfi-perpetual-on-oct-30-2026-9-30am-utc--artfcfb110da810/",
+      "publishedUtc": "2026-10-30T08:35:38.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of EIDOUSDT on Bybit TradFi Perpetual on Oct 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-eidousdt-on-bybit-tradfi-perpetual-on-oct-27-2026-10-30am-utc--artf6104f150eda/",
+      "publishedUtc": "2026-10-27T09:35:44.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of EQTUSDT on Bybit TradFi Perpetual on Oct 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-eqtusdt-on-bybit-tradfi-perpetual-on-oct-27-2026-10-30am-utc--arta5560f164247/",
+      "publishedUtc": "2026-10-27T09:35:40.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of STMUSDT on Bybit TradFi Perpetual on Oct 27, 2026, 10:30AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-stmusdt-on-bybit-tradfi-perpetual-on-oct-27-2026-10-30am-utc--artf6de65ad7c28/",
+      "publishedUtc": "2026-10-27T09:35:36.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of ABBVUSDT on Bybit TradFi Perpetual on Oct 26, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-abbvusdt-on-bybit-tradfi-perpetual-on-oct-26-2026-10-00am-utc--art9f876bb7aada/",
+      "publishedUtc": "2026-10-26T09:11:31.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of TTMIUSDT on Bybit TradFi Perpetual on Oct 26, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ttmiusdt-on-bybit-tradfi-perpetual-on-oct-26-2026-10-00am-utc--art1877c5f450b3/",
+      "publishedUtc": "2026-10-26T09:11:27.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of AGPUUSDT on Bybit TradFi Perpetual on Oct 26, 2026, 10:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-agpuusdt-on-bybit-tradfi-perpetual-on-oct-26-2026-10-00am-utc--art19ffe527cd4f/",
+      "publishedUtc": "2026-10-26T09:11:24.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of CRMLUSDT on Bybit TradFi Perpetual on Oct 23, 2026, 11:05AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-crmlusdt-on-bybit-tradfi-perpetual-on-oct-23-2026-11-05am-utc--art792d0eff0309/",
+      "publishedUtc": "2026-10-23T10:20:20.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of BAUSDT on Bybit TradFi Perpetual on Oct 23, 2026, 11:05AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-bausdt-on-bybit-tradfi-perpetual-on-oct-23-2026-11-05am-utc--artf9b44068ba13/",
+      "publishedUtc": "2026-10-23T10:20:17.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of POL  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-pol-as-collateral-and-lending-asset--art1dbdc3a555a5/",
+      "publishedUtc": "2026-11-10T07:00:09.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of ZIG, BILL, BSB, SATS, SC  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-zig-bill-bsb-sats-sc-as-collateral-and-lending-asset--art0396b63888c3/",
+      "publishedUtc": "2026-11-04T09:00:09.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of ICX  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-icx-as-collateral-and-lending-asset--artbc8af3246e7e/",
+      "publishedUtc": "2026-09-02T00:00:08.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of ZIL  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-zil-as-collateral-and-lending-asset--arteaa96168c152/",
+      "publishedUtc": "2026-08-31T04:00:08.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of HFT  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-hft-as-collateral-and-lending-asset--artc697b5c2e011/",
+      "publishedUtc": "2026-08-27T08:00:09.000Z",
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-spot-crypto / equity / collateral / migration / postponement notice excluded (Rule 2)"
+    },
+    {
+      "source": "UPBIT",
+      "title": "콘플럭스(CFX) 입출금 일시 중단 안내",
+      "url": "https://upbit.com/service_center/notice?id=6889",
+      "publishedUtc": "2026-12-12T23:06:51.000Z",
+      "rule": "RULE_1_NON_ENGLISH",
+      "reason": "Korean-only Upbit notice lacking official English primary URL (Rule 1)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Approves 2027 PCAOB Budget and Accounting Support Fee",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-132-sec-approves-2027-pcaob-budget-accounting-support-fee",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Amendments to Reduce Burdens and Streamline Reporting of Securities Loans, Short Positions",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-131-sec-proposes-amendments-reduce-burdens-streamline-reporting-securities-loans-short-positions",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Seeks Candidates for Membership on the Investor Advisory Committee",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-130-sec-seeks-candidates-membership-investor-advisory-committee",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Appoints Steven D. Laughton to Second Term on PCAOB",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-129-sec-appoints-steven-d-laughton-second-term-pcaob",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Publishes Staff Report on Capital-Raising Dynamics",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-128-sec-publishes-staff-report-capital-raising-dynamics",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Amendments to Modernize Investment Adviser Recordkeeping Rule and Address Off-Channel Communications by Investment Advisers, Broker-Dealers, and Other Registrants",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-127-sec-proposes-amendments-modernize-investment-adviser-recordkeeping-rule-address-channel",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges 26 Individuals and 8 Foreign and U.S.-based Entities in Ongoing Cross-Border Effort to Protect American Investors and Markets",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-125-sec-charges-26-individuals-8-foreign-us-based-entities-ongoing-cross-border-effort-protect-american",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Recently Extradited Russian National in $40 Million Fake CD Investment Scheme",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-124-sec-charges-recently-extradited-russian-national-40-million-fake-cd-investment-scheme",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Co-Founders, Former CFO, and Tennessee-Based Whiskey Company Uncle Nearest for Fraudulently Inflating Millions of Dollars of Revenue to Attract Private Investors",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-123-sec-charges-co-founders-former-cfo-tennessee-based-whiskey-company-uncle-nearest-fraudulently",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Nasdaq for Failure to Comply With Listing Rule in Its Review of Microcap IPO Applications",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-122-sec-charges-nasdaq-failure-comply-listing-rule-its-review-microcap-ipo-applications",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Freedom Holding Corp. and CEO Timur Turlov with Fraud",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-121-sec-charges-freedom-holding-corp-ceo-timur-turlov-fraud",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Publishes Guidance Regarding Proxy Voting Responsibilities for Investment Advisers",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-120-sec-publishes-guidance-regarding-proxy-voting-responsibilities-investment-advisers",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Morgan Stanley Entities with Security-Based Swap Reporting Violations",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-119-sec-charges-morgan-stanley-entities-security-based-swap-reporting-violations",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Investor Advisory Committee to Host Dec. 3 Virtual Meeting",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-118-sec-investor-advisory-committee-host-dec-3-virtual-meeting",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Issues Proposal to Restructure the Consolidated Audit Trail",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-117-sec-issues-proposal-restructure-consolidated-audit-trail",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Indianapolis-Based Backward Hat Capital and Its Co-Founders With $560 Million Dollar Offering Fraud and Obtains Emergency Relief",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-116-sec-charges-indianapolis-based-backward-hat-capital-its-co-founders-560-million-dollar-offering",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Executive and Director Compensation Disclosure Reforms",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-114-sec-proposes-executive-director-compensation-disclosure-reforms",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Enforcement Annual Results for Fiscal Year 2026",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-113-sec-announces-enforcement-annual-results-fiscal-year-2026",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Adopts Amendments to Update Definitions of Small Entity for Investment Companies and Investment Advisers",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-112-sec-adopts-amendments-update-definitions-small-entity-investment-companies-investment-advisers",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Issues Exemptive Relief from Treasury Clearing Requirements for Certain Inter-Affiliate and Non-U.S. Repo Transactions",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-111-sec-issues-exemptive-relief-treasury-clearing-requirements-certain-inter-affiliate-non-us-repo",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "Two Entities Charged in $130 Million Fraud Scheme That Used False SEC Filings to Boost Investor Confidence",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-110-two-entities-charged-130-million-fraud-scheme-used-false-sec-filings-boost-investor-confidence",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Fiscal Year 2027 Examination Priorities",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-109-sec-announces-fiscal-year-2027-examination-priorities",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC and AMF Announce Supervisory MOU To Enhance Cooperation for Investment Advisers and Investment Service Providers",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-108-sec-amf-announce-supervisory-mou-enhance-cooperation-investment-advisers-investment-service",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC, FSA Hold Autumn Financial Regulatory Dialogue",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-107-sec-fsa-hold-autumn-financial-regulatory-dialogue",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Roundtable on Machine-Understandable Data in the Age of Super Intelligence",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-106-sec-announces-roundtable-machine-understandable-data-age-super-intelligence",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Small Business Advisory Committee to Discuss IPO Modernization and Regulation Crowdfunding",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-105-sec-small-business-advisory-committee-discuss-ipo-modernization-regulation-crowdfunding",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Expanding Securities Eligible for Cross Trading by Registered Funds",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-104-sec-proposes-expanding-securities-eligible-cross-trading-registered-funds",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Seeks Final Judgment Against Former Western Asset Co-CIO Ken Leech in Cherry Picking Case",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-103-sec-seeks-final-judgment-against-former-western-asset-co-cio-ken-leech-cherry-picking-case",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC to Host Virtual National Compliance Outreach Seminar for Investment Companies and Investment Advisers",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-102-sec-host-virtual-national-compliance-outreach-seminar-investment-companies-investment-advisers",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Coordinates with Global Financial Regulators to Raise Fraud Awareness During World Investor Week",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-101-sec-coordinates-global-financial-regulators-raise-fraud-awareness-during-world-investor-week",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC’s Division of Examinations Announces New Exam Handbook",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-99-secs-division-examinations-announces-new-exam-handbook",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Meyer Global Management and Its CEO With Defrauding Retail Investors in Private Funds That Held Interests in SpaceX and Other Pre-IPO Securities",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-98-sec-charges-meyer-global-management-its-ceo-defrauding-retail-investors-private-funds-held-interests",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Two Individuals With Orchestrating Fraud Scheme That Targeted Veterans",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-97-sec-charges-two-individuals-orchestrating-fraud-scheme-targeted-veterans",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Amendments to Expand Responsible Retailization of Private Markets",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-96-sec-proposes-amendments-expand-responsible-retailization-private-markets",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Multiple Entities in Fraud Schemes Totaling at Least $15 Million That Used WhatsApp and Other Platforms to Lure Investors",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-95-sec-charges-multiple-entities-fraud-schemes-totaling-least-15-million-used-whatsapp-other-platforms",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Registered Investment Adviser Zoe Financial for Failure to Disclose Conflict of Interest",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-94-sec-charges-registered-investment-adviser-zoe-financial-failure-disclose-conflict-interest",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Publishes Updated Market Statistics, Highlighting Increase in IPOs and Proceeds Raised",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-93-sec-publishes-updated-market-statistics-highlighting-increase-ipos-proceeds-raised",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges South Florida Resident and His Company for Alleged Investment Scheme Defrauding Law Enforcement",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-92-sec-charges-south-florida-resident-his-company-alleged-investment-scheme-defrauding-law-enforcement",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Censures OTC Link LLC for Repeated Compliance Failures Related to Regulation SCI",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-91-sec-censures-otc-link-llc-repeated-compliance-failures-related-regulation-sci",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Rescission of Shareholder Proposal Rule and Reforms to Proxy Solicitation Process",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-89-sec-proposes-rescission-shareholder-proposal-rule-reforms-proxy-solicitation-process",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Grants Exemptive Relief from Certain Inline XBRL Filing or Submission Requirements",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-88-sec-grants-exemptive-relief-certain-inline-xbrl-filing-or-submission-requirements",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "Joint Readout of Principals’ Meeting of U.S. and UK Authorities Regarding Central Counterparty Resolution",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-87-joint-readout-principals-meeting-us-uk-authorities-regarding-central-counterparty-resolution",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Founder and His Two New Jersey-Based Companies in Alleged $16 Million Ponzi Scheme",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-86-sec-charges-founder-his-two-new-jersey-based-companies-alleged-16-million-ponzi-scheme",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Rescission of Political Contribution Rule for Investment Advisers",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-85-sec-proposes-rescission-political-contribution-rule-investment-advisers",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Investor Advisory Committee to Host Sept. 10 Meeting",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-84-sec-investor-advisory-committee-host-sept-10-meeting",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Agenda and Panelists for Roundtable on Preparations for 24-Hour Trading",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-83-sec-announces-agenda-panelists-roundtable-preparations-24-hour-trading",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges San Francisco Bay Area Private Fund Executives with Multimillion Dollar Ponzi-Like Scheme",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-82-sec-charges-san-francisco-bay-area-private-fund-executives-multimillion-dollar-ponzi-scheme",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes to Modernize Rules for Registered Transfer Agents",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-81-sec-proposes-modernize-rules-registered-transfer-agents",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC and FDA Announce MOU to Bolster Cooperation and Ensure Market Integrity",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-80-sec-fda-announce-mou-bolster-cooperation-ensure-market-integrity",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Amendments to Exchange Act Rule 3a12-8 to Add European Union Debt Obligations",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-79-sec-proposes-amendments-exchange-act-rule-3a12-8-add-european-union-debt-obligations",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC: 38 Entities Feigned Legitimacy as U.S. Advisers Through False Filings to Lure Retail Investors",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-78-sec-38-entities-feigned-legitimacy-us-advisers-through-false-filings-lure-retail-investors",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Former Executives With Fraud in Connection With $1.9 Billion Collapse of Subprime Auto Lender Tricolor",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-77-sec-charges-former-executives-fraud-connection-19-billion-collapse-subprime-auto-lender-tricolor",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Boiler Room Operator and Three Entities with Defrauding Retail Investors in $74 Million Pre-IPO Investment Scam",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-75-sec-charges-boiler-room-operator-three-entities-defrauding-retail-investors-74-million-pre-ipo",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Toms River Trio in Connection with Alleged $47 Million Fraud Targeting Orthodox Jewish Communities",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-74-sec-charges-toms-river-trio-connection-alleged-47-million-fraud-targeting-orthodox-jewish",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges Private Fund Adviser Adit Ventures Management, Its CEO and Affiliated General Partners in Alleged Fraud",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-73-sec-charges-private-fund-adviser-adit-ventures-management-its-ceo-affiliated-general-partners",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Establishes Financial Reporting and Accounting Unit in Enforcement Division",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-72-sec-establishes-financial-reporting-accounting-unit-enforcement-division",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Continuation of Small Business Advisory Committee Meeting",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-71-sec-announces-continuation-small-business-advisory-committee-meeting",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "Small Business Forum’s Report to Congress Highlights Recommendations to Improve Capital-Raising Policy",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-70-small-business-forums-report-congress-highlights-recommendations-improve-capital-raising-policy",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Roundtable on Preparations for 24-Hour Trading",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-69-sec-announces-roundtable-preparations-24-hour-trading",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Departure of Principal Deputy Director of Enforcement Sam Waldon",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-68-sec-announces-departure-principal-deputy-director-enforcement-sam-waldon",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes New E-Delivery Approach to Make Information More Readily Accessible and Useful for Investors",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-67-sec-proposes-new-e-delivery-approach-make-information-more-readily-accessible-useful-investors",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Office of Municipal Securities Updates FAQs for Registration of Municipal Advisors",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-66-sec-office-municipal-securities-updates-faqs-registration-municipal-advisors",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC to Host Virtual Roundtable on Modernizing IPOs and Expanding Access to Public Markets",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-65-sec-host-virtual-roundtable-modernizing-ipos-expanding-access-public-markets",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Small Business Advisory Committee to Explore Modernizing Market Access",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-64-sec-small-business-advisory-committee-explore-modernizing-market-access",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Forms New Retail Fraud Working Group",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-63-sec-forms-new-retail-fraud-working-group",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Names Paul Knight as Chief Operating Officer",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-62-sec-names-paul-knight-chief-operating-officer",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Publishes Updated Market Statistics, Highlighting Increase in IPOs and Proceeds Raised",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-61-sec-publishes-updated-market-statistics-highlighting-increase-ipos-proceeds-raised",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Seeks Public Comment on Novel Exchange-Traded Funds",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-60-sec-seeks-public-comment-novel-exchange-traded-funds",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC, CFTC Seek Public Comment on the Harmonization of Portfolio Margining Frameworks",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-59-sec-cftc-seek-public-comment-harmonization-portfolio-margining-frameworks",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Appoints Kathleen Hutchinson as Director of Office of International Affairs",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-58-sec-appoints-kathleen-hutchinson-director-office-international-affairs",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC, CFTC Seek Public Comment to Further Clarify and Harmonize Derivatives Product Definitions",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-57-sec-cftc-seek-public-comment-further-clarify-harmonize-derivatives-product-definitions",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC, CFTC Seek Public Input on Data Reporting Frameworks for Security-Based Swap and Swap Markets",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-56-sec-cftc-seek-public-input-data-reporting-frameworks-security-based-swap-swap-markets",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Appoints John Moses as Director of the Office of Investor Education and Assistance",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-55-sec-appoints-john-moses-director-office-investor-education-assistance",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Rescission of Regulation NMS Rules 611 and 610(e)",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-54-sec-proposes-rescission-regulation-nms-rules-611-610e",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Establishes Joint Data Standards as Required Under the Financial Data Transparency Act of 2022",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-53-sec-establishes-joint-data-standards-required-under-financial-data-transparency-act-2022",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces New Members of Small Business Capital Formation Advisory Committee",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-52-sec-announces-new-members-small-business-capital-formation-advisory-committee",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Publishes Draft Strategic Plan for Public Comment",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-51-sec-publishes-draft-strategic-plan-public-comment",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Four New Members of Investor Advisory Committee",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-50-sec-announces-four-new-members-investor-advisory-committee",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Rescission of Climate-Related Disclosure Rules",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-49-sec-proposes-rescission-climate-related-disclosure-rules",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Investor Advisory Committee to Host June 4 Meeting",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-48-sec-investor-advisory-committee-host-june-4-meeting",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC and NFA Announce Memorandum of Understanding to Further Harmonize Regulatory Coordination",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-47-sec-nfa-announce-memorandum-understanding-further-harmonize-regulatory-coordination",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Transformative Reforms to Help Public Companies Conduct Registered Offerings and Simplify Reporting Requirements",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-46-sec-proposes-transformative-reforms-help-public-companies-conduct-registered-offerings-simplify",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Rescinds Policy Regarding Denials of Settlements in Enforcement Actions",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-45-sec-rescinds-policy-regarding-denials-settlements-enforcement-actions",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Charges 21 Individuals With Alleged Wide-Reaching Insider Trading Scheme",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-44-sec-charges-21-individuals-alleged-wide-reaching-insider-trading-scheme",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Divisions of Investment Management and Corporation Finance Issue Staff Guidance Supporting Retirement Plans for Small Businesses",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-43-sec-divisions-investment-management-corporation-finance-issue-staff-guidance-supporting-retirement",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Proposes Amendments to Permit Optional Semiannual Reporting by Public Companies",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-42-sec-proposes-amendments-permit-optional-semiannual-reporting-public-companies",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "Deputy Director of Enforcement Jason Burt to Conclude His Tenure at the SEC",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-41-deputy-director-enforcement-jason-burt-conclude-his-tenure-sec",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC and CFTC Jointly Propose Amendments to Reduce Private Fund Reporting Burdens",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-40-sec-cftc-jointly-propose-amendments-reduce-private-fund-reporting-burdens",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "Chairman Atkins Launches 'Material Matters' Podcast",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-39-chairman-atkins-launches-material-matters-podcast",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Small Business Advisory Committee to Explore Ways to Encourage More IPOs",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-38-sec-small-business-advisory-committee-explore-ways-encourage-more-ipos",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Seeks Public Comment on the Consolidated Audit Trail and Other Audit Trails and Data Sources",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-37-sec-seeks-public-comment-consolidated-audit-trail-other-audit-trails-data-sources",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Approves Exemptive Order and Proposed Rule Change to Permit Customer Cross-Margining in the U.S. Treasury Market",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-36-sec-approves-exemptive-order-proposed-rule-change-permit-customer-cross-margining-us-treasury-market",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Appoints David Woodcock as Director of the Division of Enforcement",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-35-sec-appoints-david-woodcock-director-division-enforcement",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Enforcement Results for Fiscal Year 2025",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-34",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "SEC",
+      "title": "SEC Announces Agenda and Panelists for Roundtable on Options Market Structure",
+      "url": "https://www.sec.gov/newsroom/press-releases/2026-33-sec-announces-agenda-panelists-roundtable-options-market-structure",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto SEC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Announces December 16 Launch Date for Semiweekly Publication of the COT Report",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9336-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Extends Temporary No-Action Letter on Capital and Financial Reporting for Certain U.K. Nonbank Swap Dealers",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9335-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Approves Final Rule Concerning Event Contracts Involving Enumerated Activities",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9334-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Designed to Better Protect Retail Market Participants",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9333-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Announces 24/7 Trading Roundtable Participants",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9332-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Publishes Final Rule Concerning Data Reporting Requirements for Certain Event Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9330-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Grants over $11M in Whistleblower Awards",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9329-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Charges 11 Companies and Two Indiana Executives in $550 Million Fraud Scheme",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9328-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Announces Agenda for December Roundtable on 24/7 Trading",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9327-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues Louisiana After State Court Blocks CFTC-Regulated Exchanges",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9326-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Files Lawsuit Against Arkansas as the Agency Defends its Federal Jurisdiction Over Prediction Markets",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9325-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sanctions Eight Individuals for Acting as Unregistered Associated Persons of Foreign Introducing Brokers",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9324-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues Impartial Access Requirements Interpretation",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9323-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Addresses Use of Trust Companies for Daily Settlements",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9322-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC and USDA Sign MOU to Protect Integrity of American Agricultural Markets",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9321-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Secures Court Order Directing Texas Man and His Company to Pay Over $13 Million in Commodities Fraud",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9320-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Chairman Selig Releases Statement on Equity Perpetual Futures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9319-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC to Host Roundtable on 24/7 Trading",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9318-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "ICYMI: Agricultural Leaders and Market Participants Join CFTC Chairman Selig in Overland Park, Kansas for AgCon 2026",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9317-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Announces Semiweekly Publication of the COT Report",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9316-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues to Block State Enforcement in Utah Amid Ongoing Efforts to Preserve Jurisdiction",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9315-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC and National Basketball Association Sign MOU to Protect Integrity in Professional Basketball",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9314-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Secures Court Order Directing Louisiana Man and His Companies to Pay Over $9 Million in Forex Fraud",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9313-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC’s Innovation Task Force Announces Agenda &amp; Panelists for Inaugural Frontier Forum on Super Intelligence",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9312-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Secures Federal Court Orders Requiring Former Long Island Resident and His Firm to Pay Over $288 Million for Operating a Commodity Pool Ponzi Scheme",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9311-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Concerning the Inclusion of Certain Event Contracts in the Definition of Swap",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9310-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues Interim Final Rule Excluding Certain Activity from the Definition of Swap",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9309-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues No-Action Letter for DCMs Regarding Converting Existing Perpetual-Style Broad-Based Security Index Futures into True Perpetual Futures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9308-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Extends Brexit-Related No-Action Positions",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9306-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Charges Cash FX Group S.A., and CEO; Three Others With $950 Million Fraud Scheme",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9304-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Releases Staff Advisory on Mention Markets",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9302-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Innovation Task Force to Host Frontier Forum Series on Innovative Financial Technologies",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9301-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Position to Providers of Passive Software",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9300-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Secures Court Order Directing Florida Man to Pay Over $6 Million for Options Fraud and Imposing Trading Bans",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9299-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Grants Multiple Whistleblower Awards Totaling Over $150 Million",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9298-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Approves Final Rule Concerning Whistleblower Awards",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9297-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "Joint Readout of Principals’ Meeting of UK and U.S. Authorities Regarding Central Counterparty Resolution",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9296-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Chairman Selig and Kansas State University Announce Agenda for October 22-23 AgCon Conference in Overland Park",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9295-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Secures Court Orders Directing Texas and Florida Residents to Pay Over $500,000 in Disgorgement and Civil Monetary Penalties and Imposing Trading Bans for Commodity Pool Fraud",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9294-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Position on Large Trader Reporting for Direct Participants",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9293-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues Final Rule to Modify Clearing Requirement for Canadian Dollar- and Mexican Peso-Denominated Interest Rate Swaps",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9292-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Resolves Action Against Swaps Trader for Making False Statements",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9291-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Further Extends Compliance Date for Amendments to Form PF",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9290-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Orders Gabriel Perez to Pay $172,000 for Insider Trading of Mention Market Event Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9289-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "ICYMI: Members of the CFTC’s Innovation Advisory Committee Join Chairman Selig in Washington at Inaugural Meeting",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9288-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comments on Proposed Elimination of SEF Order Book Requirement for Permitted Transactions",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9287-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Requests Comment on the Listing of Compute Derivatives Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9286-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Resolves Actions Against Former Alameda CEO, and Alameda and FTX Co-Founder",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9285-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Proposed Rule Changes for Commodity Pool Operator and Commodity Trading Advisor Registration",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9284-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "Chairman Selig Announces Agenda for August 20 Innovation Advisory Committee Meeting in Washington",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9283-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Releases Advisory on Self-Certification of Incentive Programs for Prediction Markets",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9282-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Exercises Emergency Authority to Ensure Market Stability",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9281-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Charges Goliath Ventures Inc. and CEO with $400 Million Fraud Scheme",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9280-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "Chairman Selig Announces Inaugural CFTC Innovation Advisory Committee Meeting on August 20 in Washington",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9279-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Reminds Markets to Display Clear Pricing Information",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9278-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Orders UBS Financial Services Inc. to Pay $8 Million for Supervision Failures Impacting Its AML Transaction Monitoring Systems",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9277-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Orders George Santos to Pay $35,000 for Manipulative Trading of State-of-the-Union Event Contract",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9276-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "ICYMI: Members of the CFTC’s Agricultural Advisory Committee Join Chairman Selig in Washington at First Meeting of 2026",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9275-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Concerning Affiliations Among Certain CFTC-Regulated Entities",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9274-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Releases Advisory on Self-Certification of an Event Contract Series",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9273-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Position on Designated Contract Market Procedures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9272-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Extends Public Comment Period on Proposed Rule on the Extension of Standard Futures Contracts to 24/7 Trading and on Perpetual Contracts Referencing Physically Delivered or Storable Energy Commodities",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9271-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "Chairman Selig Announces Agenda for July 29 Agricultural Advisory Committee Meeting in Washington",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9270-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sunsets Routine Large Trader Reporting Requirements for Physical Commodity Swaps",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9269-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "Chairman Selig Announces CFTC Agricultural Advisory Committee to Meet July 29 in Washington",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9268-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Stays KalshiEX Rule Change and Exercises Emergency Authority to Order Fulfillment of Pending Trades",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9267-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Approves Final Rule Amending Margin Requirements for Uncleared Swaps",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9266-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC to Stay Self-Certified Contract on 24/7 Trading for Crude Oil Futures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9265-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Charges North Carolina Commodity Pool Operator and His Company with Fraud",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9264-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Orders Two Foreign Firms to Pay $2.5 Million for Illegal Off-Exchange Transactions with U.S. Customers",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9263-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC, SEC Seek Public Comment on the Harmonization of Portfolio Margining Frameworks",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9262-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Concerning Data Reporting Requirements for Certain Event Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9261-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues Kentucky to Prevent Violation of CFTC’s Exclusive Jurisdiction",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9260-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on the Extension of Standard Futures Contracts to 24/7 Trading and on Perpetual Contracts Referencing Physically Delivered or Storable Energy Commodities",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9259-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC, SEC Seek Public Comment to Further Clarify and Harmonize Derivatives Product Definitions",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9258-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC, SEC Seek Public Input on Data Reporting Frameworks for Security-Based Swap and Swap Markets",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9257-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Resolves Action Against Celsius Founder",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9256-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Letter for Swap Post-Trade Risk Reduction Services",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9255-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues a Request for Information to Facilitate Innovation and Competition for Fintech Firms",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9254-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Chairman Selig Announces Senior Staff Appointments",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9253-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues No-Action Letter for DCMs Converting Existing Perpetual-Style Digital Commodity Futures into True Digital Commodity Perpetual Futures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9252-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues New Mexico as the State Becomes the Latest Attempting to Infringe on Federal Jurisdiction",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9251-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Concerning Whistleblower Rules",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9250-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Seeks Public Comment on Notice of Proposed Rulemaking Concerning Event Contracts Involving Enumerated Activities",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9249-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Establishes Joint Data Standards as Required Under the Financial Data Transparency Act of 2022",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9248-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Rescinds Policy Regarding Denials of Settlements in Enforcement Actions",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9247-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Position Related to Designated Contract Market Procedures",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9246-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Grants Five Whistleblower Awards Totaling Over $8M",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9245-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Implements Technical Enhancements to Streamline Product Self-Certification Process",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9244-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Chairman Selig Announces Dr. Patrick J. Schorno as Chief Economist",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9243-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Approves BTCPERP Contract Submitted by KalshiEX, LLC",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9240-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues Advisory on 24/7 Trading, Clearing, and Settlement",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9239-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues to Block State Enforcement in Rhode Island Amid Ongoing Efforts to Preserve Jurisdiction",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9238-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Charges Google Employee with Insider Trading in Search Result-Related Event Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9237-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Joins Gemini Trust Company LLC in Motion for Relief from Judgment",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9236-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC and National Hockey League Sign MOU Related to Integrity in Professional Hockey",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9235-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues Advisory on Cooperation in Enforcement Matters",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9234-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Sues Minnesota to Block State Law",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9233-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Chairman Selig Announces DJ Hennes as Director of the Market Participants Division",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9232-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues No-Action Letter on Data Reporting for Event Contracts",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9131-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Reaffirms Exclusive Jurisdiction Over Prediction Markets in Sixth Circuit Amicus Brief",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9230-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Approves Capital Comparability Determination and Order for Certain Nonbank Swap Dealers Domiciled in the European Union",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9229-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Issues Proposed Rule to Modify Clearing Requirement for Canadian Dollar- and Mexican Peso-Denominated Interest Rate Swaps",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9228-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Orders New York Trader to Pay $200,000 for Spoofing",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9227-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    },
+    {
+      "source": "CFTC",
+      "title": "CFTC Staff Issues Supplemental Letter Regarding No-Action Position on Reporting, Recordkeeping Requirements",
+      "url": "https://www.cftc.gov/PressRoom/PressReleases/9226-26",
+      "publishedUtc": null,
+      "rule": "RULE_2_NON_QUALIFYING",
+      "reason": "Non-crypto CFTC press release outside Category 3 scope (Rule 2)"
+    }
+  ]
+}

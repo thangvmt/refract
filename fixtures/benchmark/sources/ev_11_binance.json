@@ -1,0 +1,10 @@
+{
+  "event_id": "ev_11_binance",
+  "official_url": "https://www.binance.com/en/support/announcement/detail/de45689cbd7b4e1fa87055cdf5a85997",
+  "domain": "www.binance.com",
+  "published_utc": "2026-10-27T08:30:00.000Z",
+  "fetched_via": "BINANCE_CMS_API",
+  "title": "Notice of Removal of Spot Trading Pairs - 2026-10-30",
+  "archived_excerpt": "Binance will terminate Spot Trading Bots services for the aforementioned spot trading pairs at 2026-10-30 03:00 (UTC) where applicable.",
+  "body_text": "This is a general Binance Exchange Notice. Products and services referred to here may not be available in your region. Fellow Binancians, To protect users and maintain a high quality trading market, Binance conducts periodic reviews of all listed spot trading pairs, and may delist selected spot trading pairs due to multiple factors, such as poor liquidity and trading volume. Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-10-30 03:00 (UTC): AAVE/BTC, ATOM/BTC, CAKE/BTC, DASH/BTC, ETC/BTC, ICP/BTC, PENDLE/BTC, RENDER/BTC, TAO/BTC, THETA/BTC, XAUT/BTC and XTZ/BTC Please Note: The delisting of a spot trading pair does not affect the availability of the tokens on Binance Spot. Users can still trade the spot trading pair's base and quote assets on other trading pair(s) that are available on Binance. Binance will terminate Spot Trading Bots services for the aforementioned spot trading pairs at 2026-10-30 03:00 (UTC) where applicable. Users are strongly advised to update and/or cancel their Spot Trading Bots prior to the cessation of Spot Trading Bots services to avoid any potential losses. There may be discrepancies between this original content in English and any translated versions. Please refer to the original English version for the most accurate information, in case any discrepancies arise. For More Information: Binance Delisting Guidelines & Frequently Asked Questions How to View Delisting Information for Tokens & Spot Trading Pairs on Binance Thank you for your support! Binance Team 2026-10-27"
+}

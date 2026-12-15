@@ -1,0 +1,10 @@
+{
+  "event_id": "ev_31_bybit",
+  "official_url": "https://announcements.bybit.com/en/article/delisting-of-rlusdusdt-perpetual-contract--art88679ee0c4dd/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-09T09:04:31.000Z",
+  "fetched_via": "NEXT_DATA_JSON",
+  "title": "Delisting of RLUSDUSDT Perpetual Contract",
+  "archived_excerpt": "Bybit will be delisting the RLUSDUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC.",
+  "body_text": "Bybit will be delisting the RLUSDUSDT Perpetual Contract at Dec 11, 2026, 9:00AM UTC. Please note the following: - The RLUSDUSDT Perpetual Contract will be delisted and trading will no longer be supported. - All active orders and conditional orders for the RLUSDUSDT Perpetual Contract will be automatically canceled. - Any open positions in the RLUSDUSDT Perpetual Contract will be automatically closed. The closing price will be based on the average index price in the 30 minutes prior to the delisting. - The RLUSDUSDT Perpetual Contract will be delisted and no longer supported on Trading Bots. - All unfilled orders for the RLUSDUSDT Perpetual Contract in Copy Trading will be automatically canceled. If you have any questions, please feel free to contact our [Customer Support](https://www.bybit.com/en/help-center/s/webform). Thank you for your continued support."
+}
