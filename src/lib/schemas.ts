@@ -56,6 +56,8 @@ export const SourceProofSchema = z.object({
   decisiveClause: z.string().min(1),
   fetchedVia: z.enum([
     "BINANCE_CMS_API",
+    "UPBIT_NOTICE_API",
+    "NEXT_DATA_JSON",
     "DIRECT_HTML",
     "SN22_EXTRACT",
     "SNAPSHOT",
@@ -112,6 +114,14 @@ export const SubnetTraceEntrySchema = z.object({
 });
 export type SubnetTraceEntry = z.infer<typeof SubnetTraceEntrySchema>;
 
+export const FinneyAnchorSchema = z.object({
+  network: z.literal("finney-mainnet"),
+  blockNumber: z.number().int().positive(),
+  blockHash: z.string().regex(/^0x[a-f0-9]{64}$/),
+  anchoredAtUtc: z.string(),
+});
+export type FinneyAnchor = z.infer<typeof FinneyAnchorSchema>;
+
 export const ProofReceiptSchema = z.object({
   receiptVersion: z.literal("1.0"),
   receiptHash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -125,6 +135,7 @@ export const ProofReceiptSchema = z.object({
   spread: SpreadContextSchema,
   mediaSignals: MediaSignalsSchema,
   subnetTrace: z.array(SubnetTraceEntrySchema),
+  finneyAnchor: FinneyAnchorSchema.nullable().optional(),
   generatedAtUtc: z.string(),
 });
 export type ProofReceipt = z.infer<typeof ProofReceiptSchema>;

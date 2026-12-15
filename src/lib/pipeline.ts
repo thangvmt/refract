@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { fetchOfficialSource, isAllowlistedUrl } from "./allowlist";
+import { fetchFinneyBlockAnchor } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
 import { computeReceiptHash, evaluateClaim, type SourceVerificationInput } from "./rule-engine";
 import {
@@ -188,7 +189,8 @@ export async function runVerificationPipeline(
     traces.push(sn64Res.trace);
   }
 
-  // Run SN13 social spread check in parallel with official source lookup (capped at 8s)
+  // Run Finney block anchor & SN13 social spread check in parallel with official source lookup
+  const finneyAnchorPromise = fetchFinneyBlockAnchor();
   const sn13Keywords = [claim.exchange, claim.asset]
     .map((k) => k.trim())
     .filter((k) => k.length >= 2 && k.toUpperCase() !== "UNKNOWN");
@@ -329,7 +331,10 @@ export async function runVerificationPipeline(
     role: "Fail-closed primary-source comparator",
   });
 
-  const spreadResult = await spreadPromise;
+  const [spreadResult, finneyAnchor] = await Promise.all([
+    spreadPromise,
+    finneyAnchorPromise,
+  ]);
   totalCostUsd += spreadResult.trace.actualCostUsd ?? 0;
   traces.push(spreadResult.trace);
 
@@ -345,6 +350,7 @@ export async function runVerificationPipeline(
     spread: spreadResult.spread,
     mediaSignals,
     subnetTrace: traces,
+    ...(finneyAnchor ? { finneyAnchor } : {}),
   };
 
   return {
