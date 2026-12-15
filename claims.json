@@ -89,6 +89,13 @@
       "file": "fixtures/benchmark/benchmark-results.json",
       "lineRange": [1, 120],
       "verifier": "scripts/benchmark-run.mjs"
+    },
+    {
+      "id": "dkim-cryptographic-email-self-proof",
+      "claim": "RFC 6376 DKIM verification authenticates X/Stripe/exchange payout emails against live DNS _domainkey TXT records, rejects l= tags, refutes 1-char body/header tampers, and redacts personal recipient PII in RAM.",
+      "file": "src/lib/dkim-verify.ts",
+      "lineRange": [432, 987],
+      "verifier": "tests/dkim-verify.test.ts"
     }
   ]
 }

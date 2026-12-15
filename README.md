@@ -60,9 +60,13 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 
 ---
 
-## Community Moderator Bots & 3-Tab Forensic Terminal
+## Community Moderator Bots, Self-Prove Payouts & 4-Tab Forensic UI
 
-- **3-Tab Forensic Terminal (`/?source=snapshot`):** **Verify Desk** (5 multi-source presets across Binance, OKX, SEC, and Missing-Source controls + 5-step pipeline stepper + async `POST /api/spread` + `<mark>` decisive clause diff + Finney block anchor), **Benchmark Lab (40+20)** (live telemetry from `benchmark-results.json`), and **Mod Bot & API** (Telegram preview + SSRF-safe `$0` Discord webhook tester + Phase 2 zkTLS roadmap).
+- **4-Tab Human-First UI (`/?source=snapshot`):**
+  1. **Check Screenshot:** Direct upload/paste input right above the fold + 5 multi-source presets across Binance, OKX, SEC, and Missing-Source controls + plain-language diff + collapsible **Bittensor Technical Inspector** (`Toggle Ablation`, `Zero-Call OCR Editor`, `SN13 Spread`).
+  2. **Prove My Payout (`POST /api/verify-email`):** Cryptographic RFC 6376 DKIM email verifier (`src/lib/dkim-verify.ts`) for **X Creator Revenue Share (`x.com`)**, **Stripe (`stripe.com`)**, and major exchanges (`binance.com`, `okx.com`, `bybit.com`, `coinbase.com`, `kraken.com`, `upbit.com`, `paypal.com`). Verifies `bh=` SHA-256 + RSA DNS `_domainkey` signature (`$0`), rejects `l=` tags, redacts personal email addresses in RAM, anchors Finney block height, includes an interactive F12 tamper demo, and exports `1200×675` PNG Proof Cards.
+  3. **Benchmark (40+20):** Live telemetry from `benchmark-results.json` vs. single-LLM+search baseline.
+  4. **Bots & API:** Telegram preview + SSRF-safe `$0` Discord webhook tester (`POST /api/webhook/discord-test`) + Phase 2 zkTLS roadmap for web dashboards.
 - **Telegram Moderator Webhook (`POST /api/telegram/webhook`):** Validates `X-Telegram-Bot-Api-Secret-Token` via SHA-256 `timingSafeEqual`; `/start` & `/help` execute at `$0`, while `/verify` routes cleanly through the isolated `PUBLIC` budget pool.
 - **Discord Alert Tester (`POST /api/webhook/discord-test`):** Strictly restricted to HTTPS `discord.com/api/webhooks/` URLs (`10/IP/day`) and dispatches deterministic Rich Embeds from recorded `$0` snapshots.
 

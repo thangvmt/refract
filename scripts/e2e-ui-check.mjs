@@ -87,6 +87,10 @@ async function main() {
     assert.ok(initialBody.includes("ALL_SPOT"), "Initial paint missing ALL_SPOT");
     assert.ok(initialBody.includes("SPECIFIC_PAIR"), "Initial paint missing SPECIFIC_PAIR");
     assert.ok(initialBody.includes("www.binance.com"), "Initial paint missing www.binance.com");
+    assert.ok(
+      initialBody.includes("Check Against Official Source"),
+      "Initial paint missing primary upload/check CTA above the fold"
+    );
 
     const desktopOverflowInitial = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -115,23 +119,55 @@ async function main() {
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
     assert.ok((await page.locator("body").innerText()).includes("www.sec.gov"), "Missing www.sec.gov proof");
 
-    // Verify Benchmark Lab & Mod Bot tabs before continuing Verify Desk ablation checks
-    await page.getByRole("button", { name: /Benchmark Lab \(40\+20\)/i }).click();
+    // Verify Prove My Payout (DKIM Self-Proof) tab end-to-end
+    await page.getByRole("button", { name: /Prove My Payout/i }).click();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify-email") && r.status() === 200),
+      page.getByRole("button", { name: /Try Valid Demo Payout/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY CRYPTOGRAPHIC DKIM").waitFor({ timeout: 5000 });
+    assert.ok((await page.locator("body").innerText()).includes("$1,240.00"), "Missing demo payout amount");
+
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify-email") && r.status() === 200),
+      page.getByRole("button", { name: /Simulate F12 Hack/i }).click(),
+    ]);
+    await page.getByText("DKIM_BODY_HASH_MISMATCH").waitFor({ timeout: 5000 });
+
+    await page.getByRole("button", { name: /Proof Card \(PNG\)/i }).click();
+    const dkimCardImg = page.locator('img[alt^="DKIM Proof Card"]');
+    await dkimCardImg.waitFor({ timeout: 5000 });
+    const dkimDims = await dkimCardImg.evaluate((el) => ({
+      complete: el.complete,
+      naturalWidth: el.naturalWidth,
+      naturalHeight: el.naturalHeight,
+    }));
+    assert.ok(
+      dkimDims.complete && dkimDims.naturalWidth === 1200 && dkimDims.naturalHeight === 675,
+      `Unexpected DKIM ProofCard dims: ${JSON.stringify(dkimDims)}`
+    );
+    await page.getByLabel("Close email proof card modal").click();
+
+    // Verify Benchmark & Bots tabs before returning to Check Screenshot + Inspector
+    await page.getByRole("button", { name: /Benchmark \(40\+20\)/i }).click();
     const benchBody = await page.locator("body").innerText();
-    assert.ok(benchBody.includes("0 / 14 (0.0%)"), "Benchmark Lab missing 0 / 14 headline");
-    assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark Lab missing KEEP_CORE_SUBNET");
+    assert.ok(benchBody.includes("0 / 14 (0.0%)"), "Benchmark tab missing 0 / 14 headline");
+    assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark tab missing KEEP_CORE_SUBNET");
 
-    await page.getByRole("button", { name: /Mod Bot & API/i }).click();
+    await page.getByRole("button", { name: /Bots & API/i }).click();
     const botBody = await page.locator("body").innerText();
-    assert.ok(botBody.includes("Discord Webhook URL"), "Mod Bot tab missing Discord Webhook URL input");
-    assert.ok(botBody.includes("ROADMAP"), "Mod Bot tab missing Phase 2 roadmap notice");
+    assert.ok(botBody.includes("Discord Webhook URL"), "Bots tab missing Discord Webhook URL input");
+    assert.ok(botBody.includes("ZKTLS ROADMAP"), "Bots tab missing zkTLS roadmap label");
 
-    await page.getByRole("button", { name: /Verify Desk/i }).click();
+    await page.getByRole("button", { name: /Check Screenshot/i }).click();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
       page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // Open collapsible Judge/Dev Technical Inspector
+    await page.getByRole("button", { name: /Open Bittensor Inspector/i }).click();
 
     // Toggle Ablation: uncheck SN64 -> UNVERIFIED
     const sn64Label = page.locator("label", { hasText: "SN64 Chutes" });
@@ -157,6 +193,7 @@ async function main() {
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
     const spreadSectionText = await page
       .locator("section", { hasText: "3. Social Spread Context" })
+      .last()
       .innerText();
     assert.ok(
       spreadSectionText.includes("UNAVAILABLE"),
@@ -175,7 +212,7 @@ async function main() {
     ]);
     await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    const ocrSection = page.locator("section", { hasText: "Zero-Call OCR Field Editor" });
+    const ocrSection = page.locator("section", { hasText: "Zero-Call OCR Field Editor" }).last();
     const selects = ocrSection.locator("select");
     await selects.nth(0).selectOption("PAIR_REMOVAL");
     await selects.nth(1).selectOption("SPECIFIC_PAIR");

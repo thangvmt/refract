@@ -233,15 +233,15 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-amber-300" />
             <h2 className="text-base font-semibold text-white">
-              Phase 2 Roadmap: Self-Proving Creator &amp; Exchange Claims (zkTLS + Bittensor Attestors)
+              Self-Prove Roadmap: Live DKIM (.eml) Active · Phase 2 zkTLS (Web Dashboards)
             </h2>
           </div>
-          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
-            ROADMAP — NOT ACTIVE IN CURRENT MVP
+          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+            DKIM LIVE IN &ldquo;PROVE MY PAYOUT&rdquo; TAB · ZKTLS ROADMAP
           </span>
         </div>
-        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-zinc-300">
-          Beyond verifying exchange and regulator screenshots after publication, Refract Phase 2 flips the trust model: creators and projects sharing X revenue payouts, wallet balances, or official notices attach a TLSNotary / Reclaim zkTLS session proof co-attested by Bittensor validators, eliminating F12 DOM forgery at the source while keeping private cookies and API keys unexposed.
+        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
+          Cryptographic RFC 6376 DKIM email verification for X Revenue Share, Stripe, and exchange payouts is live today in the Prove My Payout tab ($0, PII-redacted). Phase 2 adds TLSNotary / Reclaim zkTLS sessions for live dashboards without email receipts.
         </p>
       </section>
     </div>
