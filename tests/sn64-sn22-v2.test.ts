@@ -99,16 +99,18 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
     expect(query.toLowerCase()).not.toContain("delist");
     expect(query.toLowerCase()).not.toContain("will list");
     expect(query).toContain("BYBIT");
-    expect(query).toContain("FET/USDT");
+    expect(query).toContain("FET");
     expect(query).toContain("2026-12-15");
     expect(query).toContain("site:announcements.bybit.com");
 
     const dateFree = buildDateFreeFallbackQuery(flippedDelistClaim);
     expect(dateFree).not.toContain("2026-12-15");
-    expect(dateFree).toContain("FET/USDT");
+    expect(dateFree).not.toContain("site:");
+    expect(dateFree).toContain("FET");
+    expect(dateFree).toContain("announcement");
   });
 
-  it("executes 1 date-free SN22 fallback when primary query returns 0 hits and accumulates cost", async () => {
+  it("executes 1 broad fallback when primary query returns 0 hits or lacks target asset", async () => {
     const calledQueries: string[] = [];
 
     const mockFetch: typeof fetch = async (input) => {
@@ -118,10 +120,23 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
 
       if (calledQueries.length === 1) {
         expect(q).toContain("2026-12-20");
-        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+        // Return an unrelated allowlisted article missing target asset ABC
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                title: "OKX Token Management Rules",
+                link: "https://www.okx.com/help/token-management-rules",
+                snippet: "General rules without the requested token.",
+              },
+            ],
+          }),
+          { status: 200 }
+        );
       }
 
       expect(q).not.toContain("2026-12-20");
+      expect(q).not.toContain("site:");
       return new Response(
         JSON.stringify({
           data: [
@@ -153,9 +168,10 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
     });
 
     expect(calledQueries).toHaveLength(2);
-    expect(res.hits).toHaveLength(1);
+    expect(res.hits).toHaveLength(2);
+    expect(res.hits[0].link).toContain("okx-to-list-abc-usdt");
     expect(res.trace.status).toBe("LIVE_SUBNET");
     expect(res.trace.actualCostUsd).toBeCloseTo(0.01, 6);
-    expect(res.trace.role).toContain("date-free fallback");
+    expect(res.trace.role).toContain("broad asset fallback");
   });
 });

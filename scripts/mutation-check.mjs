@@ -52,9 +52,9 @@ const MUTANTS = [
   },
   {
     id: "M8_ALLOW_ASSET_PAIR_BASE_MISMATCH",
-    description: "Disable check that claimed asset equals base asset of claimed pair",
+    description: "Disable check that claimed asset equals base asset of claimed pairs",
     target:
-      "  const isAssetPairBaseMismatch =\n    !isQuoteCurrencyMisclaimed &&\n    claimedAsset !== \"UNKNOWN\" &&\n    primaryBase !== null &&\n    primaryBase !== claimedAsset;",
+      "  const isAssetPairBaseMismatch =\n    !isQuoteCurrencyMisclaimed &&\n    claimedAsset !== \"UNKNOWN\" &&\n    claimedPairs.length > 0 &&\n    claimedPairs.every((p) => p.split(\"/\")[0] !== claimedAsset);",
     replacement: "  const isAssetPairBaseMismatch = false;",
   },
   {

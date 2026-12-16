@@ -471,4 +471,101 @@ describe("deterministic rule engine", () => {
     expect(predictRes.officialClaim?.pairs).not.toContain("GET/FAPI");
     expect(predictRes.officialClaim?.pairs).not.toContain("AND/OR");
   });
+
+  it("handles v2.1 deposit schedule dates, multi-pair base check, slashless spot pairs, and quote-bait text", () => {
+    const bybitUsdgSource: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-list-global-dollar-usdg-on-spot--art30e6f8900672/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-14T13:00:00.000Z",
+      title: "Bybit to List Global Dollar (USDG) on Spot",
+      bodyText:
+        "USDG Deposits: Open starting Dec 13, 2026, 10AM UTC USDG Withdrawals: Open starting Dec 15, 2026, 10AM UTC New Spot Trading Pairs and Listing Times: USDG/USDT Dec 14, 2026, 1:00 PM UTC BTC/USDG Dec 14, 2026, 1:30 PM UTC ETH/USDG Dec 14, 2026, 2:00 PM UTC HYPE/USDG Dec 14, 2026, 2:30 PM UTC",
+      fetchedVia: "DIRECT_HTML",
+    };
+
+    const usdgVerified = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "USDG",
+        pair: "USDG/USDT",
+        pairs: ["USDG/USDT", "BTC/USDG", "ETH/USDG", "HYPE/USDG"],
+        scope: "FULL_ASSET",
+        action: "LISTING",
+        effectiveDate: "2026-12-14",
+        quote: "Bybit to list Global Dollar USDG on Spot starting Dec 14, 2026.",
+      },
+      bybitUsdgSource
+    );
+    expect(usdgVerified.verdict).toBe("VERIFIED");
+    expect(usdgVerified.officialClaim?.effectiveDate).toBe("2026-12-14");
+
+    const bybit4TokSource: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-delist-4-token-s-on-dec-23-2026--art4a45e4ca63db/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-16T08:00:03.000Z",
+      title: "Bybit to Delist 4 Token(s) on Dec 23, 2026",
+      bodyText:
+        "Delisted tokens: A8,ZKJ,SD,SATS Delisted trading pairs: A8USDT,ZKJUSDT,SDUSDT,SATSUSDT Spot: Trading will end after Dec 23, 2026, 8:00AM UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    const bybit4Tok = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "A8",
+        pair: "A8/USDT",
+        pairs: ["A8/USDT", "ZKJ/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-23",
+        quote: "Bybit will delist A8USDT and ZKJUSDT after Dec 23, 2026.",
+      },
+      bybit4TokSource
+    );
+    expect(bybit4Tok.verdict).toBe("VERIFIED");
+
+    const binanceCeloSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-16T05:00:18.635Z",
+      title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+      bodyText:
+        "Binance will remove and cease trading on the following spot trading pairs: At 2026-12-18 03:00 (UTC) : CELO/TRY and OPEN/BNB",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const multiBaseOk = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "OPEN",
+        pair: "CELO/TRY",
+        pairs: ["CELO/TRY", "OPEN/BNB"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2026-12-18",
+        quote: "Binance will remove CELO/TRY and OPEN/BNB at 2026-12-18 03:00 UTC.",
+      },
+      binanceCeloSource
+    );
+    expect(multiBaseOk.verdict).toBe("VERIFIED");
+
+    const quoteBaitRefuted = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "CELO",
+        pair: "CELO/TRY",
+        pairs: ["CELO/TRY"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2026-12-18",
+        quote: "Binance will delist TRY from spot pair CELO/TRY on 2026-12-18.",
+      },
+      binanceCeloSource
+    );
+    expect(quoteBaitRefuted.verdict).toBe("REFUTED");
+    expect(quoteBaitRefuted.verdictReason).toContain("TRY");
+    expect(quoteBaitRefuted.verdictReason).toContain("quote currency");
+  });
 });

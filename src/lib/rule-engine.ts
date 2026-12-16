@@ -142,7 +142,7 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   }
 
   if (
-    /will delist|will be delisting|delisting of|decide to delist|to delist perpetual|cease trading on all spot trading pairs for/i.test(
+    /will delist|will be delisting|delisting of|decide to delist|\bto delist\s+(?:perpetual|\d+\s+tokens?|[A-Z0-9]{2,12})\b|cease trading on all spot trading pairs for/i.test(
       combined
     )
   ) {
@@ -282,6 +282,10 @@ function stripNonEffectiveDatePhrases(text: string): string {
     .replace(
       /\b(?:[A-Z][A-Za-z0-9&.-]{1,24}\s+){0,2}team\s*,?\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
       " "
+    )
+    .replace(
+      /\b(?:deposits?|withdrawals?)\s*(?:and\s+withdrawals?)?\s*(?:for\s+[A-Z0-9,\s]{1,40})?\s*:?\s*(?:open\s+)?(?:starting|from|close\s+after|will\s+(?:open|close))[^.\n]{0,90}/gi,
+      " "
     );
 }
 
@@ -293,7 +297,7 @@ function extractDateFromText(title: string, bodyText: string): string | null {
 
   const actionAnchored = cleanedBody.match(
     new RegExp(
-      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|opens?\\s+trading|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
+      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|listing times?|opens?\\s+trading|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
       "i"
     )
   );
@@ -359,22 +363,27 @@ export function extractOfficialFieldsFromText(
   const scope = detectScopeFromOfficialText(source.title, source.bodyText, action, detectedPairs);
   const effectiveDate = extractDateFromText(source.title, source.bodyText);
 
-  // Extract perpetual contract pairs like PTBUSDT / HYPEUSDC when notice scope is ALL_FUTURES
-  const perpetualContractPairs: string[] = [];
-  if (scope === "ALL_FUTURES") {
-    const contractMatches = combined.match(/\b([A-Z0-9]{2,14})(USDT|USDC|USD|PERP)\b/g) ?? [];
+  // Extract slashless pairs like PTBUSDT (futures) or A8USDT,ZKJUSDT (spot trading pairs lists)
+  const slashlessPairs: string[] = [];
+  if (scope === "ALL_FUTURES" || /\btrading pairs?\b|\bpair\(s\)\b/i.test(combined)) {
+    const contractMatches =
+      combined.match(/\b([A-Z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
     for (const tok of contractMatches) {
-      const m = tok.match(/^([A-Z0-9]{2,14})(USDT|USDC|USD|PERP)$/);
-      if (m && m[1] !== "USD" && m[1] !== "USDT" && m[1] !== "USDC") {
+      const m = tok.match(/^([A-Z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)$/);
+      if (
+        m &&
+        !["USD", "USDT", "USDC", "BTC", "ETH", "BNB", "TRY", "SPOT", "COPY"].includes(m[1]) &&
+        !/PERP$/i.test(m[1])
+      ) {
         const quote = m[2] === "PERP" ? "USD" : m[2];
         const synthPair = `${m[1]}/${quote}`;
-        if (!perpetualContractPairs.includes(synthPair)) {
-          perpetualContractPairs.push(synthPair);
+        if (!slashlessPairs.includes(synthPair)) {
+          slashlessPairs.push(synthPair);
         }
       }
     }
   }
-  const effectivePairs = detectedPairs.length > 0 ? detectedPairs : perpetualContractPairs;
+  const effectivePairs = detectedPairs.length > 0 ? detectedPairs : slashlessPairs;
 
   let matchedPair: string | null = null;
   let asset = "UNKNOWN";
@@ -493,7 +502,7 @@ function scopeCompatibility(
     official.action === "LISTING" &&
     claimedScope === "FULL_ASSET" &&
     officialScope === "SPECIFIC_PAIR" &&
-    claimedPairs.length === 0
+    missingFromOfficial.length === 0
   ) {
     return {
       ok: true,
@@ -607,6 +616,23 @@ function scopeCompatibility(
     };
   }
 
+  if (
+    claimed.action === "DELISTING" &&
+    official.action === "DELISTING" &&
+    claimedScope === "SPECIFIC_PAIR" &&
+    officialScope === "FULL_ASSET" &&
+    claimedPairs.length > 0 &&
+    missingFromOfficial.length === 0
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedPairs.join(", "),
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
   if (claimedScope !== officialScope) {
     return {
       ok: false,
@@ -699,17 +725,46 @@ export function evaluateClaim(
   const primaryPair = claimedPairs[0] ?? null;
   const [primaryBase, primaryQuote] = primaryPair ? primaryPair.split("/") : [null, null];
 
+  const quoteBaitStopwords = new Set([
+    "ALL", "SPOT", "TRADING", "PAIR", "PAIRS", "THE", "TOKEN", "TOKENS",
+    "CONTRACT", "CONTRACTS", "FOLLOWING", "MARGIN", "FUTURES", "PERPETUAL",
+    "AND", "OR", "FOR", "FROM",
+  ]);
+  const allRelevantPairs = Array.from(new Set([...claimedPairs, ...detectedPairs]));
+  const quoteVerbMatches = Array.from(
+    rawClaim.quote.matchAll(/\b(?:delist|remove|delisting|removing)\s+([A-Z0-9]{2,10})(?!\s*\/)\b/gi)
+  );
+  let quoteBaitToken: string | null = null;
+  let quoteBaitPair: string | null = null;
+  for (const m of quoteVerbMatches) {
+    const tok = m[1].toUpperCase();
+    if (quoteBaitStopwords.has(tok) || officialBaseAssets.has(tok)) continue;
+    const matchedQuotePair = allRelevantPairs.find((p) => p.split("/")[1] === tok);
+    if (matchedQuotePair) {
+      quoteBaitToken = tok;
+      quoteBaitPair = matchedQuotePair;
+      break;
+    }
+  }
+
   const isQuoteCurrencyMisclaimed =
-    claimedAsset !== "UNKNOWN" &&
-    primaryQuote !== null &&
-    primaryQuote === claimedAsset &&
-    !officialBaseAssets.has(claimedAsset);
+    Boolean(quoteBaitToken) ||
+    (claimedAsset !== "UNKNOWN" &&
+      primaryQuote !== null &&
+      primaryQuote === claimedAsset &&
+      !officialBaseAssets.has(claimedAsset));
+
+  const effectiveQuoteMisclaimedToken = quoteBaitToken ?? claimedAsset;
+  const effectiveQuoteMisclaimedPair = quoteBaitPair ?? primaryPair;
+  const effectiveQuoteMisclaimedBase = effectiveQuoteMisclaimedPair
+    ? effectiveQuoteMisclaimedPair.split("/")[0]
+    : primaryBase;
 
   const isAssetPairBaseMismatch =
     !isQuoteCurrencyMisclaimed &&
     claimedAsset !== "UNKNOWN" &&
-    primaryBase !== null &&
-    primaryBase !== claimedAsset;
+    claimedPairs.length > 0 &&
+    claimedPairs.every((p) => p.split("/")[0] !== claimedAsset);
 
   const isMissingRequiredPair =
     normalizedClaim.scope === "SPECIFIC_PAIR" &&
@@ -860,7 +915,7 @@ export function evaluateClaim(
   if (isQuoteCurrencyMisclaimed) {
     return {
       verdict: "REFUTED",
-      verdictReason: `Refuted: ${claimedAsset} is only the quote currency of ${primaryPair}, not a removed base asset (official notice applies to ${primaryBase}).`,
+      verdictReason: `Refuted: ${effectiveQuoteMisclaimedToken} is only the quote currency of ${effectiveQuoteMisclaimedPair}, not a removed base asset (official notice applies to ${effectiveQuoteMisclaimedBase}).`,
       officialClaim,
       fieldDiffs,
       sourceProof,

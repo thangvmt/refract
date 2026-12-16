@@ -44,9 +44,10 @@ function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
 
 export function buildDesearchQuery(
   claim: ClaimFields,
-  options: { includeEffectiveDate?: boolean } = {}
+  options: { includeEffectiveDate?: boolean; includeSiteHint?: boolean } = {}
 ): string {
   const includeEffectiveDate = options.includeEffectiveDate ?? true;
+  const includeSiteHint = options.includeSiteHint ?? true;
   const parts: string[] = [];
   const exUpper = claim.exchange.toUpperCase();
   if (claim.exchange && exUpper !== "UNKNOWN") {
@@ -57,17 +58,18 @@ export function buildDesearchQuery(
     parts.push("press release");
     parts.push(...extractDistinctiveQuoteTerms(claim.quote, 5));
   } else {
-    // Action-neutral query so flipped-action fake screenshots still locate the authentic official notice
-    if (claim.pair) {
+    // Clean, high-signal, action-neutral query (never includes forged pairs/quote fluff)
+    const hasSpecificAsset =
+      Boolean(claim.asset) &&
+      claim.asset.toUpperCase() !== "UNKNOWN" &&
+      claim.asset.toUpperCase() !== "CRYPTO";
+    if (hasSpecificAsset) {
+      parts.push(claim.asset.toUpperCase());
+    } else if (claim.pair) {
       parts.push(claim.pair);
-    } else if (claim.asset && claim.asset !== "UNKNOWN" && claim.asset !== "CRYPTO") {
-      parts.push(claim.asset);
     }
-    const extraTerms = extractDistinctiveQuoteTerms(claim.quote, 3);
-    for (const t of extraTerms) {
-      if (!parts.some((p) => p.toLowerCase().includes(t.toLowerCase()))) {
-        parts.push(t);
-      }
+    if (!includeSiteHint) {
+      parts.push("announcement");
     }
   }
 
@@ -75,14 +77,17 @@ export function buildDesearchQuery(
     parts.push(claim.effectiveDate);
   }
   const siteHint = EXCHANGE_SITE_HINTS[exUpper];
-  if (siteHint) {
+  if (includeSiteHint && siteHint) {
     parts.push(`site:${siteHint}`);
   }
   return parts.join(" ").trim() || claim.quote;
 }
 
 export function buildDateFreeFallbackQuery(claim: ClaimFields): string {
-  return buildDesearchQuery(claim, { includeEffectiveDate: false });
+  return buildDesearchQuery(claim, {
+    includeEffectiveDate: false,
+    includeSiteHint: false,
+  });
 }
 
 function isGenericLandingUrl(rawUrl: string): boolean {
@@ -194,19 +199,43 @@ export async function searchOfficialSourcesWithSn22(params: {
     let totalCostUsd = 0.005;
     let lastRawBody = primary.rawBody;
     let lastStatus = primary.res.status;
-    let usedDateFreeFallback = false;
+    let usedFallback = false;
 
-    if (hits.length === 0 && params.claim.effectiveDate) {
+    const cleanAsset = params.claim.asset.trim().toUpperCase();
+    const hasSpecificAsset =
+      Boolean(cleanAsset) && cleanAsset !== "UNKNOWN" && cleanAsset !== "CRYPTO";
+    const assetRe = hasSpecificAsset
+      ? new RegExp(cleanAsset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
+      : null;
+    const hasAssetHit = assetRe
+      ? hits.some((h) => assetRe.test(`${h.title} ${h.snippet} ${h.link}`))
+      : hits.length > 0;
+
+    if (hits.length === 0 || (hasSpecificAsset && !hasAssetHit)) {
       const fallbackQuery = buildDateFreeFallbackQuery(params.claim);
       if (fallbackQuery && fallbackQuery !== query) {
         try {
           const fallback = await runDesearchRequest(fallbackQuery);
           if (fallback.res.ok) {
-            hits = parseDesearchResults(fallback.rawBody);
+            const extraHits = parseDesearchResults(fallback.rawBody);
+            const seenLinks = new Set(hits.map((h) => h.link));
+            for (const h of extraHits) {
+              if (!seenLinks.has(h.link)) {
+                seenLinks.add(h.link);
+                hits.push(h);
+              }
+            }
+            if (assetRe) {
+              hits.sort((a, b) => {
+                const aMatch = assetRe.test(`${a.title} ${a.snippet} ${a.link}`) ? 1 : 0;
+                const bMatch = assetRe.test(`${b.title} ${b.snippet} ${b.link}`) ? 1 : 0;
+                return bMatch - aMatch;
+              });
+            }
             totalCostUsd = Number((totalCostUsd + 0.005).toFixed(6));
             lastRawBody = fallback.rawBody;
             lastStatus = fallback.res.status;
-            usedDateFreeFallback = true;
+            usedFallback = true;
           }
         } catch {
           // Keep primary result state if fallback fails
@@ -226,8 +255,8 @@ export async function searchOfficialSourcesWithSn22(params: {
         latencyMs,
         actualCostUsd: totalCostUsd,
         payloadSha256: createHash("sha256").update(lastRawBody, "utf8").digest("hex"),
-        role: usedDateFreeFallback
-          ? `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"}, date-free fallback)`
+        role: usedFallback
+          ? `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"}, broad asset fallback)`
           : `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"})`,
       },
     };
