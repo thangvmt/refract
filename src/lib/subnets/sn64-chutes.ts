@@ -353,7 +353,7 @@ export async function summarizeWithSn64(params: {
           {
             role: "system",
             content:
-              "Write 1-2 concise plain-text sentences grounded strictly in the provided verdict, reason, and decisive clause [SRC-1]. No markdown, no bullet points, no <think> tags. Never alter the verdict. End with a period.",
+              "Write 1-2 concise plain-text sentences strictly in English grounded in the provided verdict, reason, and decisive clause [SRC-1]. No markdown, no bullet points, no <think> tags. Never alter the verdict. End with a period.",
           },
           {
             role: "user",

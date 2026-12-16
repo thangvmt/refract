@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { queryDirectOfficialFeeds } from "../src/lib/official-feeds";
+import type { ClaimFields } from "../src/lib/schemas";
+
+describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () => {
+  it("queries and ranks Binance CMS & Bybit announcements directly with allowlist enforcement", async () => {
+    const fakeFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("binance.com") && url.includes("catalogId=48")) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              catalogs: [
+                {
+                  articles: [
+                    {
+                      code: "promo1234567890abcdef1234567890ab",
+                      title: "Binance Simple Earn PNUT Promotion",
+                      releaseDate: Date.parse("2026-12-16T01:00:00Z"),
+                    },
+                  ],
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("binance.com") && url.includes("catalogId=161")) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              catalogs: [
+                {
+                  articles: [
+                    {
+                      code: "22be6a6edc4a482987fb477e2d33b6da",
+                      title: "Binance Will Delist PNUT on 2026-12-16",
+                      releaseDate: Date.parse("2026-12-15T17:13:00Z"),
+                    },
+                  ],
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("api.bybit.com") && url.includes("type=delistings")) {
+        return new Response(
+          JSON.stringify({
+            result: {
+              list: [
+                {
+                  title: "Risk Limit Adjustment for LYNUSDT",
+                  url: "https://announcements.bybit.com/en-US/article/risk-limit-lynusdt--art83f2aa1db186/",
+                  dateTimestamp: Date.parse("2026-10-14T10:00:00Z"),
+                },
+                {
+                  title: "Delisting of LYNUSDT Perpetual Contract",
+                  url: "https://announcements.bybit.com/en-US/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/",
+                  dateTimestamp: Date.parse("2026-12-16T13:29:51Z"),
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ result: { list: [] } }), { status: 200 });
+    };
+
+    const binanceClaim: ClaimFields = {
+      exchange: "BINANCE",
+      asset: "PNUT",
+      pair: null,
+      scope: "ALL_SPOT",
+      action: "DELISTING",
+      effectiveDate: "2026-12-16",
+      quote: "Binance will delist PNUT on 2026-12-16.",
+    };
+    const binanceRes = await queryDirectOfficialFeeds({
+      claim: binanceClaim,
+      fetchImpl: fakeFetch,
+    });
+    expect(binanceRes.urls[0]).toBe(
+      "https://www.binance.com/en/support/announcement/detail/22be6a6edc4a482987fb477e2d33b6da"
+    );
+    expect(binanceRes.trace.actualCostUsd).toBe(0);
+
+    const bybitClaim: ClaimFields = {
+      exchange: "BYBIT",
+      asset: "LYN",
+      pair: "LYN/USDT",
+      scope: "ALL_FUTURES",
+      action: "DELISTING",
+      effectiveDate: "2026-12-17",
+      quote: "Bybit will be delisting LYNUSDT Perpetual Contract on Dec 17, 2026.",
+    };
+    const bybitRes = await queryDirectOfficialFeeds({
+      claim: bybitClaim,
+      fetchImpl: fakeFetch,
+    });
+    expect(bybitRes.urls[0]).toBe(
+      "https://announcements.bybit.com/en/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/"
+    );
+  });
+
+  it("parses SEC RSS and degrades cleanly on network failure", async () => {
+    const secFetch: typeof fetch = async () =>
+      new Response(
+        `<rss><channel><item><title>SEC Approves Crypto Custody Rule</title><link>https://www.sec.gov/newsroom/press-releases/2026-133-sec-crypto</link><pubDate>Tue, 15 Dec 2026 13:00:00 -0500</pubDate></item></channel></rss>`,
+        { status: 200 }
+      );
+
+    const secRes = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "SEC",
+        asset: "CRYPTO",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "REGULATORY_ACTION",
+        effectiveDate: "2026-12-15",
+        quote: "SEC approves crypto custody rule.",
+      },
+      fetchImpl: secFetch,
+    });
+    expect(secRes.urls).toContain(
+      "https://www.sec.gov/newsroom/press-releases/2026-133-sec-crypto"
+    );
+
+    const failingFetch: typeof fetch = async () => {
+      throw new Error("Network unreachable");
+    };
+    const errRes = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "BINANCE",
+        asset: "BTC",
+        pair: null,
+        scope: "ALL_SPOT",
+        action: "DELISTING",
+        effectiveDate: "2026-12-16",
+        quote: "Binance will delist BTC.",
+      },
+      fetchImpl: failingFetch,
+    });
+    expect(errRes.urls).toEqual([]);
+  });
+});

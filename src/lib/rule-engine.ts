@@ -65,9 +65,12 @@ export function normalizeAsset(raw: string): string {
 
 export function normalizePair(raw: string | null): string | null {
   if (!raw) return null;
-  const cleaned = raw
-    .trim()
-    .toUpperCase()
+  const trimmed = raw.trim().toUpperCase();
+  const perpNoSlash = trimmed.match(/^([A-Z0-9]{2,12})PERP$/);
+  if (perpNoSlash && !["USD", "USDT", "USDC", "PERP"].includes(perpNoSlash[1])) {
+    return `${perpNoSlash[1]}/PERP`;
+  }
+  const cleaned = trimmed
     .replace(/[\s_-]+/g, "/")
     .replace(/\/+/g, "/");
   return /^[A-Z0-9]{2,12}\/[A-Z0-9]{2,12}$/.test(cleaned) ? cleaned : null;
@@ -132,6 +135,15 @@ function exchangeFromDomain(domain: string): string {
 function detectActionFromOfficialText(title: string, bodyText: string, domain = ""): ClaimAction {
   const combined = `${title} ${bodyText}`.toLowerCase();
   const isRegulatorDomain = domain === "www.sec.gov" || domain === "www.cftc.gov";
+
+  if (
+    /\b(?:risk limit adjustment|adjustment of risk limits?|margin parameters?|funding rate interval|tick size|collateral and lending|network upgrade|maintenance update)\b/i.test(
+      title
+    ) &&
+    !/\b(?:delist|delisting|list|listing|removal of spot)\b/i.test(title)
+  ) {
+    return "UNKNOWN";
+  }
 
   if (
     /removal of spot trading pairs|will remove and cease trading on the following spot trading pairs|cease trading on the following trading pairs/i.test(
@@ -375,7 +387,7 @@ export function extractOfficialFieldsFromText(
         !["USD", "USDT", "USDC", "BTC", "ETH", "BNB", "TRY", "SPOT", "COPY"].includes(m[1]) &&
         !/PERP$/i.test(m[1])
       ) {
-        const quote = m[2] === "PERP" ? "USD" : m[2];
+        const quote = m[2];
         const synthPair = `${m[1]}/${quote}`;
         if (!slashlessPairs.includes(synthPair)) {
           slashlessPairs.push(synthPair);
@@ -984,6 +996,19 @@ export function evaluateClaim(
     return {
       verdict: "REFUTED",
       verdictReason: `Refuted: screenshot claims action ${normalizedClaim.action}, whereas primary announcement states ${officialClaim.action}.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  if (
+    officialClaim.action === "UNKNOWN" &&
+    normalizedClaim.action !== "UNKNOWN"
+  ) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed: retrieved notice does not establish an official ${normalizedClaim.action} event matching the claim.`,
       officialClaim,
       fieldDiffs,
       sourceProof,

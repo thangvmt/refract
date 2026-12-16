@@ -1,0 +1,381 @@
+import { isAllowlistedUrl } from "./allowlist";
+import { normalizeAsset, normalizeExchange } from "./rule-engine";
+import type { ClaimFields, SubnetTraceEntry } from "./schemas";
+
+export interface DirectFeedCandidate {
+  url: string;
+  title: string;
+  publishedUtc: string | null;
+  sourceLabel: string;
+}
+
+const DEFAULT_FEED_TIMEOUT_MS = 5_000;
+const MONTH_NAMES = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+];
+
+const STOPWORDS = new Set([
+  "this",
+  "that",
+  "will",
+  "from",
+  "with",
+  "have",
+  "has",
+  "trading",
+  "spot",
+  "pairs",
+  "pair",
+  "binance",
+  "bybit",
+  "okx",
+  "upbit",
+  "sec",
+  "cftc",
+  "notice",
+  "announcement",
+  "official",
+]);
+
+function dateSynonyms(isoDate: string | null): string[] {
+  if (!isoDate) return [];
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return [isoDate.toLowerCase()];
+  const monthIdx = Number(m[2]) - 1;
+  const dayNum = Number(m[3]);
+  const mon = MONTH_NAMES[monthIdx];
+  const out = [isoDate.toLowerCase()];
+  if (mon && dayNum >= 1 && dayNum <= 31) {
+    out.push(`${mon} ${dayNum}`, `${mon} ${m[3]}`);
+  }
+  return out;
+}
+
+async function fetchJsonSafe(
+  url: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<unknown> {
+  const res = await fetchImpl(url, {
+    headers: {
+      "User-Agent": "RefractVerifier/1.0 (+https://refract-dusky.vercel.app)",
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function fetchBinanceCatalogFeed(
+  catalogId: number,
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<DirectFeedCandidate[]> {
+  try {
+    const data = (await fetchJsonSafe(
+      `https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=${catalogId}&pageNo=1&pageSize=20`,
+      fetchImpl,
+      timeoutMs
+    )) as {
+      data?: {
+        catalogs?: Array<{
+          articles?: Array<{ code?: string; title?: string; releaseDate?: number }>;
+        }>;
+      };
+    } | null;
+
+    const articles = data?.data?.catalogs?.[0]?.articles ?? [];
+    const candidates: DirectFeedCandidate[] = [];
+    for (const art of articles) {
+      if (!art?.code || !art?.title) continue;
+      const url = `https://www.binance.com/en/support/announcement/detail/${art.code.trim()}`;
+      if (!isAllowlistedUrl(url)) continue;
+      const publishedUtc =
+        typeof art.releaseDate === "number" && Number.isFinite(art.releaseDate)
+          ? new Date(art.releaseDate).toISOString()
+          : null;
+      candidates.push({
+        url,
+        title: art.title.trim(),
+        publishedUtc,
+        sourceLabel: `Binance CMS catalog ${catalogId}`,
+      });
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchBybitAnnouncementsFeed(
+  type: "new_crypto" | "delistings",
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<DirectFeedCandidate[]> {
+  try {
+    const data = (await fetchJsonSafe(
+      `https://api.bybit.com/v5/announcements/index?locale=en-US&type=${type}&limit=25`,
+      fetchImpl,
+      timeoutMs
+    )) as {
+      result?: {
+        list?: Array<{ title?: string; url?: string; dateTimestamp?: number }>;
+      };
+    } | null;
+
+    const list = data?.result?.list ?? [];
+    const candidates: DirectFeedCandidate[] = [];
+    for (const item of list) {
+      if (!item?.url || !item?.title) continue;
+      const normalizedUrl = item.url
+        .trim()
+        .replace(/^https:\/\/announcements\.bybit\.com\/en-US\/article\//i, "https://announcements.bybit.com/en/article/");
+      if (!isAllowlistedUrl(normalizedUrl)) continue;
+      const publishedUtc =
+        typeof item.dateTimestamp === "number" && Number.isFinite(item.dateTimestamp)
+          ? new Date(item.dateTimestamp).toISOString()
+          : null;
+      candidates.push({
+        url: normalizedUrl,
+        title: item.title.trim(),
+        publishedUtc,
+        sourceLabel: `Bybit API ${type}`,
+      });
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchSecPressReleasesRss(
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<DirectFeedCandidate[]> {
+  try {
+    const res = await fetchImpl("https://www.sec.gov/news/pressreleases.rss", {
+      headers: {
+        "User-Agent": "RefractVerifier/1.0 (contact@refract.verify)",
+        Accept: "application/rss+xml, application/xml, text/xml",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const candidates: DirectFeedCandidate[] = [];
+    const matches = xml.matchAll(
+      /<item>[\s\S]*?<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?(?:<pubDate>([\s\S]*?)<\/pubDate>)?[\s\S]*?<\/item>/gi
+    );
+    for (const m of matches) {
+      const title = m[1]?.trim();
+      const link = m[2]?.trim();
+      const pubRaw = m[3]?.trim();
+      if (!title || !link || !isAllowlistedUrl(link)) continue;
+      const parsedDate = pubRaw ? new Date(pubRaw) : null;
+      candidates.push({
+        url: link,
+        title,
+        publishedUtc:
+          parsedDate && !Number.isNaN(parsedDate.getTime())
+            ? parsedDate.toISOString()
+            : null,
+        sourceLabel: "SEC Press Releases RSS",
+      });
+      if (candidates.length >= 20) break;
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchUpbitTradeNotices(
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<DirectFeedCandidate[]> {
+  try {
+    const data = (await fetchJsonSafe(
+      "https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=15&category=trade",
+      fetchImpl,
+      timeoutMs
+    )) as {
+      data?: {
+        notices?: Array<{ id?: number | string; title?: string; listed_at?: string }>;
+      };
+    } | null;
+
+    const notices = data?.data?.notices ?? [];
+    const candidates: DirectFeedCandidate[] = [];
+    for (const item of notices) {
+      if (item?.id === undefined || !item?.title) continue;
+      const url = `https://upbit.com/service_center/notice?id=${String(item.id).trim()}`;
+      if (!isAllowlistedUrl(url)) continue;
+      const parsed = item.listed_at ? new Date(item.listed_at) : null;
+      candidates.push({
+        url,
+        title: item.title.trim(),
+        publishedUtc: parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null,
+        sourceLabel: "Upbit Trade Notices API",
+      });
+    }
+    return candidates;
+  } catch {
+    return [];
+  }
+}
+
+export function scoreFeedCandidate(
+  candidate: DirectFeedCandidate,
+  claim: ClaimFields
+): number {
+  const titleLower = candidate.title.toLowerCase();
+  const asset = normalizeAsset(claim.asset ?? "UNKNOWN");
+  const hasSpecificAsset =
+    asset.length >= 2 && asset !== "UNKNOWN" && asset !== "CRYPTO";
+  const quoteClaim = (claim.quote ?? "").toLowerCase();
+
+  let score = 0;
+
+  if (hasSpecificAsset && new RegExp(`\\b${asset.replace(/[^A-Z0-9]/gi, "")}`, "i").test(candidate.title)) {
+    score += 12;
+  }
+
+  const pairTokens = [
+    ...(claim.pairs ?? []),
+    ...(claim.pair ? [claim.pair] : []),
+  ]
+    .map((p) => p.replace(/[^A-Za-z0-9]/g, "").toLowerCase())
+    .filter((p) => p.length >= 4);
+  for (const sym of pairTokens) {
+    if (titleLower.includes(sym)) {
+      score += 10;
+      break;
+    }
+  }
+
+  for (const dTok of dateSynonyms(claim.effectiveDate)) {
+    if (titleLower.includes(dTok) || (candidate.publishedUtc ?? "").toLowerCase().includes(dTok)) {
+      score += 6;
+      break;
+    }
+  }
+
+  const quoteWords = (quoteClaim.match(/\b[a-z0-9-]{4,24}\b/g) ?? []).filter(
+    (w) => !STOPWORDS.has(w)
+  );
+  for (const word of quoteWords.slice(0, 8)) {
+    if (titleLower.includes(word)) score += 2;
+  }
+
+  if (
+    (claim.action === "LISTING" && /\b(?:list|listing|launch|new|adds)\b/i.test(titleLower)) ||
+    ((claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
+      /\b(?:delist|delisting|removal|remove)\b/i.test(titleLower)) ||
+    (claim.action === "REGULATORY_ACTION" &&
+      /\b(?:sec|approves|proposes|charges|hosts|publishes|seeks)\b/i.test(titleLower))
+  ) {
+    score += 6;
+  }
+
+  const claimMentionsRiskOrPromo =
+    /\b(?:risk limit|funding rate|tick size|collateral|lending|promotion|earn|margin|airdrop)\b/i.test(
+      quoteClaim
+    );
+  if (
+    !claimMentionsRiskOrPromo &&
+    /\b(?:risk limit|funding rate|tick size|collateral and lending|easy earn|simple earn|airdrop|season|share up to|copy trading|vip loan)\b/i.test(
+      titleLower
+    )
+  ) {
+    score -= 15;
+  }
+
+  return score;
+}
+
+export async function queryDirectOfficialFeeds(params: {
+  claim: ClaimFields;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}): Promise<{ urls: string[]; trace: SubnetTraceEntry }> {
+  const started = Date.now();
+  const timeoutMs = params.timeoutMs ?? DEFAULT_FEED_TIMEOUT_MS;
+  const fetchImpl = params.fetchImpl ?? fetch;
+  const exchange = normalizeExchange(params.claim.exchange ?? "UNKNOWN");
+
+  const tasks: Array<Promise<DirectFeedCandidate[]>> = [];
+  if (exchange === "BINANCE" || exchange === "UNKNOWN") {
+    tasks.push(fetchBinanceCatalogFeed(48, fetchImpl, timeoutMs));
+    tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs));
+  }
+  if (exchange === "BYBIT" || exchange === "UNKNOWN") {
+    tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs));
+    tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs));
+  }
+  if (exchange === "SEC" || exchange === "UNKNOWN") {
+    tasks.push(fetchSecPressReleasesRss(fetchImpl, timeoutMs));
+  }
+  if (exchange === "UPBIT" || exchange === "UNKNOWN") {
+    tasks.push(fetchUpbitTradeNotices(fetchImpl, timeoutMs));
+  }
+
+  if (tasks.length === 0) {
+    return {
+      urls: [],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "UNAVAILABLE",
+        httpStatus: null,
+        latencyMs: Date.now() - started,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: `No direct JSON/RSS feed adapter for ${exchange}; falling back to SN22 Desearch`,
+      },
+    };
+  }
+
+  const allGroups = await Promise.all(tasks);
+  const flat = allGroups.flat();
+  const dedup = new Map<string, DirectFeedCandidate>();
+  for (const item of flat) {
+    if (!dedup.has(item.url)) dedup.set(item.url, item);
+  }
+
+  const ranked = [...dedup.values()]
+    .map((candidate) => ({
+      candidate,
+      score: scoreFeedCandidate(candidate, params.claim),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+
+  return {
+    urls: ranked.map((r) => r.candidate.url),
+    trace: {
+      netUid: null,
+      name: "Direct Official Feed",
+      endpoint: "local://direct-official-feeds",
+      status: "LOCAL_RULE",
+      httpStatus: flat.length > 0 ? 200 : null,
+      latencyMs: Date.now() - started,
+      actualCostUsd: 0,
+      payloadSha256: null,
+      role: `Queried ${flat.length} official feed items directly (${ranked.length} allowlisted candidate URLs)`,
+    },
+  };
+}

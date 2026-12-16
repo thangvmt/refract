@@ -591,5 +591,55 @@ describe("deterministic rule engine", () => {
       pnutOcrSpacingSource
     );
     expect(spacedAsset.verdict).toBe("VERIFIED");
+
+    // Engine v3: Bybit PNUTPERP suffix matches claimed PNUT/PERP contract cleanly
+    const bybitPnutPerpSource: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-16T09:03:04.000Z",
+      title: "Delisting of PNUTUSDT, PNUTPERP USDC Perpetual Contract",
+      bodyText:
+        "Bybit will be delisting the PNUTUSDT, PNUTPERP USDC Perpetual Contract at Dec 17, 2026, 9:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const pnutPerpResult = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "PNUT",
+        pair: "PNUTPERP",
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-17",
+        quote: "Bybit will be delisting PNUTPERP Perpetual Contract at Dec 17, 2026.",
+      },
+      bybitPnutPerpSource
+    );
+    expect(pnutPerpResult.verdict).toBe("VERIFIED");
+
+    // Engine v3: Unrelated risk-limit adjustment notice must fail closed UNVERIFIED, never REFUTED
+    const unrelatedRiskLimitSource: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/risk-limit-adjustment-for-selected-perpetual-contracts-lynusdt-agiusdt-oct-15-2026--art83f2aa1db186/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-10-14T10:00:00.000Z",
+      title: "Risk Limit Adjustment for Selected Perpetual Contracts (LYNUSDT, AGIUSDT)",
+      bodyText:
+        "Bybit will adjust risk limit tiers for LYNUSDT perpetual contract effective Oct 15, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const unrelatedRiskRes = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "LYN",
+        pair: "LYN/USDT",
+        scope: "ALL_FUTURES",
+        action: "DELISTING",
+        effectiveDate: "2026-12-17",
+        quote: "Bybit will delist LYNUSDT Perpetual Contract at Dec 17, 2026.",
+      },
+      unrelatedRiskLimitSource
+    );
+    expect(unrelatedRiskRes.verdict).toBe("UNVERIFIED");
   });
 });

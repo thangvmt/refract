@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { fetchOfficialSource, isAllowlistedUrl } from "./allowlist";
 import { fetchFinneyBlockAnchor } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
+import { queryDirectOfficialFeeds } from "./official-feeds";
 import { computeReceiptHash, evaluateClaim, type SourceVerificationInput } from "./rule-engine";
 import {
   ProofReceiptSchema,
@@ -244,15 +245,32 @@ export async function runVerificationPipeline(
       role: "Disabled via Toggle Ablation (primary source discovery off)",
     });
   } else if (candidateUrls.length === 0) {
-    const sn22Res = await searchOfficialSourcesWithSn22({
-      claim,
-      apiKey: input.byok?.desearchApiKey,
-      allowServerEnvKey,
-    });
+    const [directFeedRes, sn22Res] = await Promise.all([
+      queryDirectOfficialFeeds({ claim }).catch(() => null),
+      searchOfficialSourcesWithSn22({
+        claim,
+        apiKey: input.byok?.desearchApiKey,
+        allowServerEnvKey,
+      }),
+    ]);
+    if (directFeedRes) {
+      traces.push(directFeedRes.trace);
+      for (const directUrl of directFeedRes.urls) {
+        if (!candidateUrls.includes(directUrl)) {
+          candidateUrls.push(directUrl);
+        }
+      }
+    }
     totalCostUsd += sn22Res.trace.actualCostUsd ?? 0;
     traces.push(sn22Res.trace);
     for (const hit of sn22Res.hits.slice(0, 6)) {
-      candidateUrls.push(hit.link);
+      const normalizedHitUrl = hit.link.replace(
+        /^(https:\/\/announcements\.bybit\.com)\/(?!en(?:-US)?\/)[a-z]{2}(?:-[A-Za-z]{2,4})?(\/article\/)/i,
+        "$1/en$2"
+      );
+      if (!candidateUrls.includes(normalizedHitUrl)) {
+        candidateUrls.push(normalizedHitUrl);
+      }
     }
   } else {
     traces.push({
@@ -312,7 +330,12 @@ export async function runVerificationPipeline(
       const isPromoOrMarginTitle =
         /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
           titleUrl
-        ) || (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin);
+        ) ||
+        (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin) ||
+        (/\b(?:risk limit|funding rate|tick size|collateral and lending|network upgrade|maintenance update)\b/i.test(
+          titleUrl
+        ) &&
+          !/\b(?:risk limit|funding rate|tick size|collateral|maintenance|upgrade)\b/i.test(claim.quote));
 
       let score = 0;
       if (assetMatcher && assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
