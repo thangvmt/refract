@@ -272,7 +272,8 @@ async function main() {
     await page.getByRole("button", { name: /Benchmark \(40\+20\)/i }).click();
     const benchBody = await page.locator("body").innerText();
     assert.ok(benchBody.includes("0 / 14 (0.0%"), "Benchmark tab missing v1 headline");
-    assert.ok(benchBody.includes("0 / 26 (0.0%)"), "Benchmark tab missing combined 0/26 v1+v2 headline");
+    assert.ok(benchBody.includes("0 / 38 (0.0%)"), "Benchmark tab missing combined 0/38 A+B+C headline");
+    assert.ok(benchBody.includes("Study C: Disjoint Direct-Feed Holdout v3.1"), "Benchmark tab missing Study C table");
     assert.ok(benchBody.includes("Study B: Prospective Holdout v2"), "Benchmark tab missing Prospective v2 table");
     assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark tab missing KEEP_CORE_SUBNET");
 

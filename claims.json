@@ -8,9 +8,9 @@
   "claims": [
     {
       "id": "sn64-chutes-ocr-and-summary",
-      "claim": "SN64 Chutes performs multimodal OCR/claim extraction with bounded JSON repair and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
+      "claim": "SN64 Chutes performs multimodal OCR/claim extraction with bounded JSON repair and English citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
       "file": "src/lib/subnets/sn64-chutes.ts",
-      "lineRange": [110, 322],
+      "lineRange": [110, 380],
       "verifier": "tests/sn64-sn22-v2.test.ts"
     },
     {
@@ -21,6 +21,13 @@
       "verifier": "tests/sn64-sn22-v2.test.ts"
     },
     {
+      "id": "direct-official-feeds-parallel-discovery",
+      "claim": "Direct Official Feeds queries Binance CMS, OKX Announcements, Bybit Announcements, Upbit Notices, and SEC RSS in parallel with SN22 Desearch under strict allowlist validation.",
+      "file": "src/lib/official-feeds.ts",
+      "lineRange": [310, 427],
+      "verifier": "tests/official-feeds.test.ts"
+    },
+    {
       "id": "sn13-macrocosmos-spread-context",
       "claim": "SN13 Data Universe OnDemand queries X social spread over HTTP/2 Connect in parallel and never alters the primary-source verdict.",
       "file": "src/lib/subnets/sn13-macrocosmos.ts",
@@ -29,30 +36,30 @@
     },
     {
       "id": "deterministic-fail-closed-rule-engine",
-      "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
+      "claim": "Deterministic rule engine rejects missing/non-allowlisted/UNKNOWN-action sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1068],
+      "lineRange": [350, 1114],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
       "id": "ssrf-allowlist-and-binance-cms-waf",
       "claim": "Allowlist enforces HTTPS, blocks IP literals/redirects, caps fetched bodies at 200 KB, and routes Binance URLs through the Binance CMS Detail API.",
       "file": "src/lib/allowlist.ts",
-      "lineRange": [407, 614],
+      "lineRange": [407, 613],
       "verifier": "tests/allowlist.test.ts"
     },
     {
       "id": "atomic-redis-budget-and-judge-reserve",
-      "claim": "Redis Lua reserve/settle enforces a $25 hard cap, isolates the $8 Judge Reserve Pool from public exhaustion, limits public IPs to 3/day, and honors kill-switch.",
+      "claim": "Redis Lua reserve/settle enforces a $25 hard cap, isolates the $8 Judge Reserve Pool, enforces SET NX via setJsonIfAbsent, limits public IPs to 3/day, and honors kill-switch.",
       "file": "src/lib/budget-guard.ts",
-      "lineRange": [108, 355],
+      "lineRange": [108, 360],
       "verifier": "tests/pipeline-and-budget.test.ts"
     },
     {
       "id": "snapshot-replay-and-toggle-ablation",
-      "claim": "Snapshot replay executes the real deterministic rule engine offline with deterministic SHA-256 hashes and live Toggle Ablation support across 5 multi-source presets.",
+      "claim": "Snapshot replay executes the real deterministic rule engine offline with accurate per-preset provenance and live Toggle Ablation across 5 presets.",
       "file": "src/lib/snapshots.ts",
-      "lineRange": [275, 459],
+      "lineRange": [275, 461],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
@@ -64,7 +71,7 @@
     },
     {
       "id": "finney-mainnet-block-anchor",
-      "claim": "Every live verification receipt queries Bittensor Finney Mainnet RPC (chain_getHeader) with an 1800ms timeout to stamp the verification block height and hash.",
+      "claim": "Every live verification receipt queries Bittensor Finney Mainnet RPC (chain_getHeader) with an 1800ms timeout to stamp the verification block height and hash reference.",
       "file": "src/lib/finney-anchor.ts",
       "lineRange": [34, 77],
       "verifier": "scripts/benchmark-run.mjs"
@@ -85,30 +92,37 @@
     },
     {
       "id": "preregistered-40-20-benchmark-results",
-      "claim": "Frozen engine e00fc9f scored 0/14 (0.0%) false-VERIFIED, 14/14 negative rejection, 6/6 media forensics, and 93.33% SN13 tune hit rate (KEEP_CORE_SUBNET).",
+      "claim": "Frozen engine e00fc9f scored 0/14 (0.0%) false-VERIFIED, 14/14 negative rejection, 6/6 media forensics, and 14/15 valid SN13 tune hits (KEEP_CORE_SUBNET).",
       "file": "fixtures/benchmark/benchmark-results.json",
       "lineRange": [1, 120],
       "verifier": "scripts/benchmark-run.mjs"
     },
     {
       "id": "dkim-cryptographic-email-self-proof",
-      "claim": "RFC 6376 DKIM verification authenticates X/Stripe/exchange payout emails against live DNS _domainkey TXT records, rejects l= tags, refutes 1-char body/header tampers, and redacts personal recipient PII in RAM.",
+      "claim": "RFC 6376 DKIM verification ephemerally authenticates X/Stripe/exchange payout emails on /api/verify-email against live DNS _domainkey TXT records, rejects l= tags, refutes 1-char body/header tampers, and redacts personal recipient PII.",
       "file": "src/lib/dkim-verify.ts",
       "lineRange": [432, 987],
       "verifier": "tests/dkim-verify.test.ts"
     },
     {
       "id": "prospective-v2-holdout-results",
-      "claim": "Engine v2 (cbde527) scored 0/12 (0.0%) false-VERIFIED on post-Dec-14 prospective cases vs Baseline 1/12 (8.3%), yielding 0/26 combined false-VERIFIED with 6/8 refutedRecall and 19/19 subnet HTTP 200.",
+      "claim": "Engine v2 (cbde527) scored 0/12 (0.0%) false-VERIFIED on post-Dec-14 prospective cases vs Baseline 1/12 (8.3%), with 6/8 refutedRecall and 19/19 subnet HTTP 200.",
       "file": "fixtures/benchmark/benchmark-v2-results.json",
       "lineRange": [1, 80],
       "verifier": "scripts/benchmark-v2-prospective.mjs"
     },
     {
+      "id": "study-c-disjoint-direct-feed-results",
+      "claim": "Locked Engine v3.1 (a81522b) scored 0/12 (0.0%) false-VERIFIED (0/38 cumulative), 5/8 vs 3/8 disjoint real events, and 5/8 vs 1/8 REFUTED recall against equal-input Blind PNG Baseline.",
+      "file": "fixtures/benchmark/benchmark-v3-results.json",
+      "lineRange": [1, 95],
+      "verifier": "scripts/benchmark-v3-study-c.mjs"
+    },
+    {
       "id": "public-shareable-proof-routes",
-      "claim": "Public /proof/[id] SSR receipt route and POST/GET /api/proof persist sanitized redacted proofs for 30 days, reject raw .eml/PII leaks, and resolve snap-* presets deterministically.",
+      "claim": "Public /proof/[id] SSR receipt route and POST/GET /api/proof enforce server HMAC-SHA256 proofSignature and atomic SET NX persistence, reject unsigned/forged/raw .eml/PII payloads, and resolve snap-* presets deterministically.",
       "file": "src/lib/proof-store.ts",
-      "lineRange": [1, 239],
+      "lineRange": [1, 359],
       "verifier": "tests/proof-store.test.ts"
     }
   ]

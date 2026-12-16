@@ -906,7 +906,7 @@ export function RefractApp({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 font-mono text-xs text-zinc-300">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-emerald-300 font-semibold">
-                  0% False-VERIFIED (0/14 v1 · 0/12 v2)
+                  0% False-VERIFIED (0/38 across Studies A+B+C)
                 </span>
                 <span>SN64 + SN22 + SN13 Live Subnets</span>
                 <span>Fail-Closed Primary Diff</span>
@@ -1210,42 +1210,40 @@ export function RefractApp({
                 <section
                   className={`min-w-0 rounded-xl border p-5 ${verdictStyle.border} ${verdictStyle.surface}`}
                 >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 font-mono text-sm font-bold ${verdictStyle.pill}`}
-                    >
-                      {receipt.verdict === "VERIFIED" ? (
-                        <ShieldCheck className="h-4 w-4" />
-                      ) : receipt.verdict === "REFUTED" ? (
-                        <ShieldAlert className="h-4 w-4" />
-                      ) : (
-                        <ShieldQuestion className="h-4 w-4" />
-                      )}
-                      {receipt.verdict}
-                    </span>
-                    <span className="font-mono text-xs font-medium text-zinc-300">
-                      {verdictStyle.label}
-                    </span>
-                    {receipt.finneyAnchor && (
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-                        Finney #{receipt.finneyAnchor.blockNumber}
-                      </span>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 font-mono text-sm font-bold ${verdictStyle.pill}`}
+                  >
+                    {receipt.verdict === "VERIFIED" ? (
+                      <ShieldCheck className="h-4 w-4" />
+                    ) : receipt.verdict === "REFUTED" ? (
+                      <ShieldAlert className="h-4 w-4" />
+                    ) : (
+                      <ShieldQuestion className="h-4 w-4" />
                     )}
-                  </div>
-
-                  <p className="max-w-[58ch] text-base font-semibold leading-relaxed text-white [text-wrap:pretty]">
-                    {receipt.verdictReason}
-                  </p>
-                  <p className="max-w-[58ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300 [text-wrap:pretty]">
-                    <span className="font-semibold text-zinc-400">Checked claim: </span>
-                    &ldquo;{receipt.claim.quote}&rdquo;
-                  </p>
+                    {receipt.verdict}
+                  </span>
+                  <span className="font-mono text-xs font-medium text-zinc-300">
+                    {verdictStyle.label}
+                  </span>
+                  {receipt.finneyAnchor && (
+                    <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
+                      Finney #{receipt.finneyAnchor.blockNumber}
+                    </span>
+                  )}
                 </div>
 
+                <p className="max-w-[58ch] text-base font-semibold leading-relaxed text-white [text-wrap:pretty]">
+                  {receipt.verdictReason}
+                </p>
+                <p className="max-w-[58ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300 [text-wrap:pretty]">
+                  <span className="font-semibold text-zinc-400">Checked claim: </span>
+                  &ldquo;{receipt.claim.quote}&rdquo;
+                </p>
+
                 {/* Primary Share, /proof/[id] Publish, Trace & API */}
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     disabled={isPublishingProof}
