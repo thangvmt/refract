@@ -154,7 +154,7 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   }
 
   if (
-    /will delist|will be delisting|delisting of|decide to delist|\bto delist\s+(?:perpetual|\d+\s+tokens?|[A-Z0-9]{2,12})\b|cease trading on all spot trading pairs for/i.test(
+    /will delist|will be delisting|delisting of|decide to delist|\bto delist\s+(?:perpetual|\d+\s+tokens?|several|margin|spot|[A-Z0-9]{2,12})\b|cease trading on all spot trading pairs for/i.test(
       combined
     )
   ) {
@@ -166,7 +166,7 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   }
 
   if (
-    /will list|will resume listing|will launch|new spot trading pair|opens trading for|adds support for|has listed|announces? the listing|is pleased to launch|perpetual contract.*trading is now open/i.test(
+    /will list|will resume listing|will launch|\bto list\b|will be opened for trading|will be enabled from|new spot trading pair|opens trading for|adds support for|has listed|announces? the listing|is pleased to launch|perpetual contract.*trading is now open/i.test(
       combined
     )
   ) {
@@ -199,8 +199,10 @@ function detectScopeFromOfficialText(
     return "ALL_SPOT";
   }
   if (
+    !/\bmargin\b/i.test(title) &&
     (/perpetual contract|all futures|all perpetual|x-perp/i.test(title) ||
-      (/perpetual contract|x-perp/i.test(combined) && !/\bspot trading\b/i.test(combined))) &&
+      (/perpetual contract|x-perp/i.test(combined) &&
+        !/\bspot trading\b|\bmargin\b/i.test(bodyText.slice(0, 350)))) &&
     pairs.length === 0
   ) {
     return "ALL_FUTURES";
@@ -440,6 +442,26 @@ export function extractOfficialFieldsFromText(
       new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)
     ) {
       asset = targetAsset;
+    }
+  }
+
+  if (asset === "UNKNOWN" && action !== "REGULATORY_ACTION") {
+    const nonAssetStop = new Set([
+      "SPOT", "ALL", "MULTIPLE", "THE", "NEW", "FOR", "SEVERAL", "MARGIN",
+      "PERPETUAL", "EXCHANGE", "TRADFI", "UNIFIED", "TOKENIZED", "STOCKS",
+      "FUTURES", "CONTRACTS", "UTC", "GMT", "USD", "LOANS", "AND", "ON",
+    ]);
+    const parenTitle = source.title.match(/\(([A-Z0-9]{2,10})\)/);
+    const titleVerb = source.title.match(
+      /\b(?:will\s+delist|will\s+list|to\s+delist|to\s+list|delist|list|listing\s+of|delisting\s+of)\s+([A-Z0-9]{2,10})\b/
+    );
+    const bodyParen = source.bodyText.slice(0, 600).match(/\(([A-Z0-9]{2,10})\)/);
+    const candidate =
+      (parenTitle?.[1] && !nonAssetStop.has(parenTitle[1]) ? parenTitle[1] : null) ??
+      (titleVerb?.[1] && !nonAssetStop.has(titleVerb[1]) ? titleVerb[1] : null) ??
+      (bodyParen?.[1] && !nonAssetStop.has(bodyParen[1]) ? bodyParen[1] : null);
+    if (candidate) {
+      asset = candidate;
     }
   }
 

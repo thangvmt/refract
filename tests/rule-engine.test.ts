@@ -641,5 +641,43 @@ describe("deterministic rule engine", () => {
       unrelatedRiskLimitSource
     );
     expect(unrelatedRiskRes.verdict).toBe("UNVERIFIED");
+
+    // Engine v3.1: OKX 'to list' phrasing & Binance Margin FULL_ASSET parsing without ALL_FUTURES bleed
+    const okxMetaSource: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-16T08:00:00.000Z",
+      title: "OKX to list Exchange OS perpetual futures for META, MAGS",
+      bodyText:
+        "The following contracts will be opened for trading on 07:15 UTC December 17, 2026. META/USD",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const okxMetaRes = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "META",
+        pair: "META/USD",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-17",
+        quote: "OKX will list META/USD perpetual futures on Dec 17, 2026.",
+      },
+      okxMetaSource
+    );
+    expect(okxMetaRes.verdict).toBe("VERIFIED");
+
+    const binanceMarginSource: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/2f39c62edfab485c8b9127b7ea4d14a9",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-15T11:45:14.987Z",
+      title: "Binance Margin Will Delist PNUT on 2026-12-16",
+      bodyText:
+        "Binance Margin will delist Peanut the Squirrel (PNUT) from Cross, Isolated, and Portfolio Margin at 2026-12-16 10:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const marginParsed = extractOfficialFieldsFromText(binanceMarginSource);
+    expect(marginParsed.officialClaim.action).toBe("DELISTING");
+    expect(marginParsed.officialClaim.scope).toBe("FULL_ASSET");
+    expect(marginParsed.officialClaim.asset).toBe("PNUT");
   });
 });

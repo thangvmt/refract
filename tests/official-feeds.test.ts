@@ -104,6 +104,44 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
     expect(bybitRes.urls[0]).toBe(
       "https://announcements.bybit.com/en/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/"
     );
+
+    const okxFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("okx.com") && url.includes("announcements-new-listings")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                details: [
+                  {
+                    title: "OKX to list Exchange OS perpetual futures for META, MAGS",
+                    url: "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+                    pTime: String(Date.parse("2026-12-16T08:00:00Z")),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    };
+    const okxRes = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "META",
+        pair: "META/USD",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-17",
+        quote: "OKX to list META perpetual futures on Dec 17, 2026.",
+      },
+      fetchImpl: okxFetch,
+    });
+    expect(okxRes.urls).toContain(
+      "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags"
+    );
   });
 
   it("parses SEC RSS and degrades cleanly on network failure", async () => {

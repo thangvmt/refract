@@ -124,40 +124,82 @@ async function fetchBybitAnnouncementsFeed(
   fetchImpl: typeof fetch,
   timeoutMs: number
 ): Promise<DirectFeedCandidate[]> {
-  try {
-    const data = (await fetchJsonSafe(
-      `https://api.bybit.com/v5/announcements/index?locale=en-US&type=${type}&limit=25`,
-      fetchImpl,
-      timeoutMs
-    )) as {
-      result?: {
-        list?: Array<{ title?: string; url?: string; dateTimestamp?: number }>;
-      };
-    } | null;
+  const candidates: DirectFeedCandidate[] = [];
+  for (const page of [1, 2]) {
+    try {
+      const data = (await fetchJsonSafe(
+        `https://api.bybit.com/v5/announcements/index?locale=en-US&type=${type}&limit=20&page=${page}`,
+        fetchImpl,
+        timeoutMs
+      )) as {
+        result?: {
+          list?: Array<{ title?: string; url?: string; dateTimestamp?: number }>;
+        };
+      } | null;
 
-    const list = data?.result?.list ?? [];
-    const candidates: DirectFeedCandidate[] = [];
-    for (const item of list) {
-      if (!item?.url || !item?.title) continue;
-      const normalizedUrl = item.url
-        .trim()
-        .replace(/^https:\/\/announcements\.bybit\.com\/en-US\/article\//i, "https://announcements.bybit.com/en/article/");
-      if (!isAllowlistedUrl(normalizedUrl)) continue;
-      const publishedUtc =
-        typeof item.dateTimestamp === "number" && Number.isFinite(item.dateTimestamp)
-          ? new Date(item.dateTimestamp).toISOString()
-          : null;
-      candidates.push({
-        url: normalizedUrl,
-        title: item.title.trim(),
-        publishedUtc,
-        sourceLabel: `Bybit API ${type}`,
-      });
+      const list = data?.result?.list ?? [];
+      for (const item of list) {
+        if (!item?.url || !item?.title) continue;
+        const normalizedUrl = item.url
+          .trim()
+          .replace(/^https:\/\/announcements\.bybit\.com\/en-US\/article\//i, "https://announcements.bybit.com/en/article/");
+        if (!isAllowlistedUrl(normalizedUrl)) continue;
+        const publishedUtc =
+          typeof item.dateTimestamp === "number" && Number.isFinite(item.dateTimestamp)
+            ? new Date(item.dateTimestamp).toISOString()
+            : null;
+        candidates.push({
+          url: normalizedUrl,
+          title: item.title.trim(),
+          publishedUtc,
+          sourceLabel: `Bybit API ${type}`,
+        });
+      }
+    } catch {
+      // Ignore transient page failure cleanly
     }
-    return candidates;
-  } catch {
-    return [];
   }
+  return candidates;
+}
+
+async function fetchOkxAnnouncementsFeed(
+  annType: "announcements-new-listings" | "announcements-delistings",
+  fetchImpl: typeof fetch,
+  timeoutMs: number
+): Promise<DirectFeedCandidate[]> {
+  const candidates: DirectFeedCandidate[] = [];
+  for (const page of [1, 2]) {
+    try {
+      const data = (await fetchJsonSafe(
+        `https://www.okx.com/api/v5/support/announcements?annType=${annType}&page=${page}`,
+        fetchImpl,
+        timeoutMs
+      )) as {
+        data?: Array<{
+          details?: Array<{ title?: string; url?: string; pTime?: string | number }>;
+        }>;
+      } | null;
+
+      const details = data?.data?.[0]?.details ?? [];
+      for (const item of details) {
+        if (!item?.url || !item?.title) continue;
+        const cleanUrl = item.url.trim();
+        if (!isAllowlistedUrl(cleanUrl)) continue;
+        const ts = Number(item.pTime);
+        const publishedUtc =
+          Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString() : null;
+        candidates.push({
+          url: cleanUrl,
+          title: item.title.trim(),
+          publishedUtc,
+          sourceLabel: `OKX API ${annType}`,
+        });
+      }
+    } catch {
+      // Ignore transient page failure cleanly
+    }
+  }
+  return candidates;
 }
 
 async function fetchSecPressReleasesRss(
@@ -323,6 +365,10 @@ export async function queryDirectOfficialFeeds(params: {
   if (exchange === "BYBIT" || exchange === "UNKNOWN") {
     tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs));
     tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs));
+  }
+  if (exchange === "OKX" || exchange === "UNKNOWN") {
+    tasks.push(fetchOkxAnnouncementsFeed("announcements-new-listings", fetchImpl, timeoutMs));
+    tasks.push(fetchOkxAnnouncementsFeed("announcements-delistings", fetchImpl, timeoutMs));
   }
   if (exchange === "SEC" || exchange === "UNKNOWN") {
     tasks.push(fetchSecPressReleasesRss(fetchImpl, timeoutMs));
