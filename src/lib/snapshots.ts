@@ -322,13 +322,14 @@ export function runSnapshotReplay(params: {
 
   const sn64Disabled = disabled.has(64);
   const sn22Disabled = disabled.has(22);
+  const hasSn64Recording = scenario.recordedRawSha256.sn64 !== null;
 
   const effectiveSource = sn64Disabled || sn22Disabled ? null : scenario.source;
   const evaluation = evaluateClaim(mergedClaim, effectiveSource);
 
   const sn64Status = sn64Disabled
     ? ("UNAVAILABLE" as const)
-    : hasOverride || scenario.provenance === "LOCAL_RULE"
+    : hasOverride || scenario.provenance === "LOCAL_RULE" || !hasSn64Recording
       ? ("LOCAL_RULE" as const)
       : ("SNAPSHOT_REPLAY" as const);
 
@@ -353,8 +354,8 @@ export function runSnapshotReplay(params: {
         ? "Disabled via Toggle Ablation (cannot extract screenshot claim)"
         : hasOverride
           ? "Manual OCR field override applied locally (0 subnet calls)"
-          : scenario.provenance === "LOCAL_RULE"
-            ? "Illustrative local test fixture (0 subnet calls)"
+          : scenario.provenance === "LOCAL_RULE" || !hasSn64Recording
+            ? "Structured preset claim fixture (0 live subnet calls; no recorded SN64 trace bound)"
             : "Recorded SN64 claim fixture in fixtures/snapshots/sn64-binance-chr-btc.json (0 live calls)",
     },
     {
@@ -370,7 +371,9 @@ export function runSnapshotReplay(params: {
         ? "Disabled via Toggle Ablation (primary source lookup suppressed)"
         : scenario.source === null
           ? "Illustrative missing-source test fixture (0 subnet calls)"
-          : "Offline snapshot skips live Desearch search and binds directly to the recorded Binance CMS fixture",
+          : `Offline snapshot skips live Desearch search and binds directly to ${
+              scenario.sourceFixturePath ?? "fixtures/snapshots/binance-4c79639f-cms.json"
+            }`,
     },
     ...(scenario.source !== null && !sn22Disabled
       ? [

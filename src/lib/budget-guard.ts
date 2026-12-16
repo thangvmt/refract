@@ -39,6 +39,7 @@ export interface BudgetStore {
   ): Promise<void>;
   getJson<T>(key: string): Promise<T | null>;
   setJson<T>(key: string, value: T, ttlSeconds: number): Promise<void>;
+  setJsonIfAbsent<T>(key: string, value: T, ttlSeconds: number): Promise<boolean>;
 }
 
 export function getBudgetConfigFromEnv(): BudgetConfig {
@@ -319,6 +320,11 @@ export function createRedisBudgetStore(
     async setJson<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
       await redis.set(key, value, { ex: ttlSeconds });
     },
+
+    async setJsonIfAbsent<T>(key: string, value: T, ttlSeconds: number): Promise<boolean> {
+      const res = await redis.set(key, value, { ex: ttlSeconds, nx: true });
+      return res === "OK" || res === true;
+    },
   };
 }
 
@@ -530,6 +536,15 @@ export function createMemoryBudgetStore(): BudgetStore & {
 
     async setJson<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
       kv.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+    },
+
+    async setJsonIfAbsent<T>(key: string, value: T, ttlSeconds: number): Promise<boolean> {
+      const entry = kv.get(key);
+      if (entry && Date.now() <= entry.expiresAt) {
+        return false;
+      }
+      kv.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+      return true;
     },
 
     inspect() {

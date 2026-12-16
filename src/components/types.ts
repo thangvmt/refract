@@ -11,6 +11,7 @@ export type VerifyPool = "SNAPSHOT" | "PUBLIC" | "JUDGE" | "BYOK";
 
 export interface VerifyApiResponse {
   receipt: ProofReceipt;
+  proofSignature?: string;
   cacheHit: boolean;
   pool: VerifyPool;
   actualCostUsd: number;

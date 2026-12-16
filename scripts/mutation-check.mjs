@@ -2,36 +2,46 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const targetPath = path.resolve(process.cwd(), "src/lib/rule-engine.ts");
-const originalSource = fs.readFileSync(targetPath, "utf8");
+const ruleEnginePath = path.resolve(process.cwd(), "src/lib/rule-engine.ts");
+const proofStorePath = path.resolve(process.cwd(), "src/lib/proof-store.ts");
 
 const MUTANTS = [
   {
     id: "M1_BYPASS_ALLOWLIST",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Bypass allowlist URL validation on non-null sources",
     target: "if (!source || !isAllowlistedUrl(source.officialUrl)) {",
     replacement: "if (!source) {",
   },
   {
     id: "M2_SKIP_SCOPE_CONTRADICTION",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Disable ALL_SPOT vs SPECIFIC_PAIR contradiction refutation",
     target: "if (scopeCheck.contradictory) {",
     replacement: "if (false && scopeCheck.contradictory) {",
   },
   {
     id: "M3_SKIP_ACTION_CONTRADICTION",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Disable action mismatch refutation",
     target: "if (actionCheck.contradictory) {",
     replacement: "if (false && actionCheck.contradictory) {",
   },
   {
     id: "M4_SKIP_DATE_CONTRADICTION",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Disable effective date mismatch refutation",
     target: "if (dateContradiction) {",
     replacement: "if (false && dateContradiction) {",
   },
   {
     id: "M5_NULL_SOURCE_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Return VERIFIED instead of UNVERIFIED when source is null",
     target:
       "function buildMissingSourceOutcome(): EvaluationOutcome {\n  return {\n    verdict: \"UNVERIFIED\",",
@@ -40,18 +50,24 @@ const MUTANTS = [
   },
   {
     id: "M6_ALLOW_MISSING_PAIR_ON_SPECIFIC_PAIR",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Allow SPECIFIC_PAIR claims when pair is null/empty",
     target: "  if (isMissingRequiredPair) {",
     replacement: "  if (false && isMissingRequiredPair) {",
   },
   {
     id: "M7_ALLOW_PARTIAL_MULTI_PAIR_MATCH",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Skip checking that every claimed pair exists in official pairs",
     target: "    if (missingFromOfficial.length > 0) {",
     replacement: "    if (false && missingFromOfficial.length > 0) {",
   },
   {
     id: "M8_ALLOW_ASSET_PAIR_BASE_MISMATCH",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Disable check that claimed asset equals base asset of claimed pairs",
     target:
       "  const isAssetPairBaseMismatch =\n    !isQuoteCurrencyMisclaimed &&\n    claimedAsset !== \"UNKNOWN\" &&\n    claimedPairs.length > 0 &&\n    claimedPairs.every((p) => p.split(\"/\")[0] !== claimedAsset);",
@@ -59,6 +75,8 @@ const MUTANTS = [
   },
   {
     id: "M9_FALLBACK_PUBLISHED_UTC_AS_EFFECTIVE_DATE",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Fall back to publishedUtc when source lacks effectiveDate",
     target: "  const effectiveDate = extractDateFromText(source.title, source.bodyText);",
     replacement:
@@ -66,51 +84,71 @@ const MUTANTS = [
   },
   {
     id: "M10_SKIP_STRIP_PUBLISH_SIGNATURE_DATES",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Skip stripping inline publish/signature dates before extracting effectiveDate",
     target: "  const cleanedBody = stripNonEffectiveDatePhrases(bodyText);",
     replacement: "  const cleanedBody = bodyText;",
   },
   {
     id: "M11_ALLOW_UNKNOWN_SCOPE_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
     description: "Allow UNKNOWN claimed scope to pass when pair matches",
     target: '  if (claimedScope === "UNKNOWN" || officialScope === "UNKNOWN") {',
     replacement: '  if (false && (claimedScope === "UNKNOWN" || officialScope === "UNKNOWN")) {',
   },
+  {
+    id: "M12_ACCEPT_UNSIGNED_PROOF",
+    file: proofStorePath,
+    testFile: "tests/proof-store.test.ts",
+    description: "Accept unsigned or forged proofs in /api/proof store",
+    target: "  if (!verifyProofSignature(payload, proofSignature)) {",
+    replacement: "  if (false && !verifyProofSignature(payload, proofSignature)) {",
+  },
 ];
 
-// Normalize CRLF vs LF before matching targets
-const normalizedOriginal = originalSource.replace(/\r\n/g, "\n");
-let killed = 0;
+const originals = new Map();
+for (const filePath of new Set(MUTANTS.map((m) => m.file))) {
+  originals.set(filePath, fs.readFileSync(filePath, "utf8"));
+}
 
+let killed = 0;
 try {
   for (const mutant of MUTANTS) {
+    const orig = originals.get(mutant.file);
+    const normalizedOriginal = orig.replace(/\r\n/g, "\n");
     if (!normalizedOriginal.includes(mutant.target)) {
-      throw new Error(`Mutant target not found in rule-engine.ts: ${mutant.id}`);
+      throw new Error(`Mutant target not found in ${path.basename(mutant.file)}: ${mutant.id}`);
     }
     const mutated = normalizedOriginal.replace(mutant.target, mutant.replacement);
-    fs.writeFileSync(targetPath, mutated, "utf8");
+    fs.writeFileSync(mutant.file, mutated, "utf8");
 
     let failedAsExpected = false;
     const vitestBin = path.resolve(process.cwd(), "node_modules/vitest/vitest.mjs");
     try {
       execFileSync(
         process.execPath,
-        [vitestBin, "run", "tests/rule-engine.test.ts"],
+        [vitestBin, "run", mutant.testFile],
         { stdio: "pipe", cwd: process.cwd() }
       );
     } catch {
       failedAsExpected = true;
     }
 
+    fs.writeFileSync(mutant.file, orig, "utf8");
+
     if (failedAsExpected) {
       killed += 1;
-      console.log(`[KILLED] ${mutant.id} — ${mutant.description}`);
+      console.log(`[KILLED] ${mutant.id} - ${mutant.description}`);
     } else {
-      console.error(`[SURVIVED] ${mutant.id} — ${mutant.description}`);
+      console.error(`[SURVIVED] ${mutant.id} - ${mutant.description}`);
     }
   }
 } finally {
-  fs.writeFileSync(targetPath, originalSource, "utf8");
+  for (const [filePath, orig] of originals.entries()) {
+    fs.writeFileSync(filePath, orig, "utf8");
+  }
 }
 
 console.log(`Mutation summary: ${killed}/${MUTANTS.length} killed.`);

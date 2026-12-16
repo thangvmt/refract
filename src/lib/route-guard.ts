@@ -13,14 +13,17 @@ import {
 
 export const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
-let fallbackStore: BudgetStore | null = null;
+const globalStoreHolder = globalThis as typeof globalThis & {
+  __refractFallbackStore?: BudgetStore;
+};
+
 export function resolveBudgetStore(): BudgetStore {
   const redisStore = createRedisBudgetStore();
   if (redisStore) return redisStore;
-  if (!fallbackStore) {
-    fallbackStore = createMemoryBudgetStore();
+  if (!globalStoreHolder.__refractFallbackStore) {
+    globalStoreHolder.__refractFallbackStore = createMemoryBudgetStore();
   }
-  return fallbackStore;
+  return globalStoreHolder.__refractFallbackStore;
 }
 
 export interface LiveGateContext {

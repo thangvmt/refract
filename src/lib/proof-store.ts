@@ -1,3 +1,4 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
 import { resolveBudgetStore } from "./route-guard";
@@ -92,10 +93,38 @@ export const StoredProofPayloadSchema = z.discriminatedUnion("kind", [
 
 export type StoredProofPayload = z.infer<typeof StoredProofPayloadSchema>;
 
+export const SignedProofSubmitSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("CLAIM"),
+      receipt: ProofReceiptSchema,
+      proofSignature: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("EMAIL"),
+      receipt: EmailProofReceiptSchema,
+      proofSignature: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    })
+    .strict(),
+]);
+
+export class ProofStoreError extends Error {
+  readonly statusCode: 400 | 403 | 409;
+
+  constructor(message: string, statusCode: 400 | 403 | 409) {
+    super(message);
+    this.name = "ProofStoreError";
+    this.statusCode = statusCode;
+  }
+}
+
 export interface StoredProofRecord {
   id: string;
   kind: "CLAIM" | "EMAIL";
   receiptHash: string;
+  serverCanonicalSha256?: string;
   createdAtUtc: string;
   expiresAtUtc: string | null;
   isBuiltinSnapshot: boolean;
@@ -143,12 +172,62 @@ function scanForbiddenContent(value: unknown, pathLabel: string): string | null 
   return null;
 }
 
-export function validateAndSanitizeProofInput(rawInput: unknown): StoredProofPayload {
-  const violation = scanForbiddenContent(rawInput, "payload");
-  if (violation) {
-    throw new Error(violation);
+function canonicalizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => canonicalizeValue(item));
   }
-  return StoredProofPayloadSchema.parse(rawInput);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const val = (value as Record<string, unknown>)[key];
+      if (val !== undefined) {
+        out[key] = canonicalizeValue(val);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+export function canonicalizeJson(value: unknown): string {
+  return JSON.stringify(canonicalizeValue(value));
+}
+
+const globalSecretHolder = globalThis as typeof globalThis & {
+  __refractProofSecret?: string;
+};
+
+function getProofSigningSecret(): string {
+  const configured =
+    process.env.PROOF_SIGNING_SECRET?.trim() ||
+    process.env.JUDGE_ACCESS_TOKEN?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (!globalSecretHolder.__refractProofSecret) {
+    globalSecretHolder.__refractProofSecret = randomBytes(32).toString("hex");
+  }
+  return globalSecretHolder.__refractProofSecret;
+}
+
+export function signProofPayload(payload: StoredProofPayload): string {
+  return createHmac("sha256", getProofSigningSecret())
+    .update(canonicalizeJson(payload), "utf8")
+    .digest("hex");
+}
+
+export function verifyProofSignature(
+  payload: StoredProofPayload,
+  signature: string | undefined
+): boolean {
+  if (!signature || !/^[a-f0-9]{64}$/i.test(signature.trim())) {
+    return false;
+  }
+  const expected = signProofPayload(payload);
+  const a = Buffer.from(signature.trim().toLowerCase(), "utf8");
+  const b = Buffer.from(expected.toLowerCase(), "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
 export function extractReceiptHash(payload: StoredProofPayload): string {
@@ -157,22 +236,54 @@ export function extractReceiptHash(payload: StoredProofPayload): string {
     : payload.receipt.hashes.receiptHash;
 }
 
-export function deriveProofId(payload: StoredProofPayload): string {
-  const hash = extractReceiptHash(payload);
-  return hash.slice(0, 12).toLowerCase();
+export function deriveServerProofId(payload: StoredProofPayload): {
+  id: string;
+  canonicalSha256: string;
+} {
+  const canonicalSha256 = createHash("sha256")
+    .update(canonicalizeJson(payload), "utf8")
+    .digest("hex");
+  return {
+    id: canonicalSha256.slice(0, 12).toLowerCase(),
+    canonicalSha256,
+  };
 }
 
 function proofRedisKey(id: string): string {
-  return `refract:proof:v1:${id.toLowerCase()}`;
+  return `refract:proof:v2:${id.toLowerCase()}`;
 }
 
 export async function saveStoredProof(
   rawInput: unknown,
   store: BudgetStore = resolveBudgetStore()
 ): Promise<StoredProofRecord> {
-  const payload = validateAndSanitizeProofInput(rawInput);
+  const violation = scanForbiddenContent(rawInput, "payload");
+  if (violation) {
+    throw new ProofStoreError(violation, 400);
+  }
+
+  let parsedEnvelope: z.infer<typeof SignedProofSubmitSchema>;
+  try {
+    parsedEnvelope = SignedProofSubmitSchema.parse(rawInput);
+  } catch (err) {
+    throw new ProofStoreError(
+      err instanceof Error ? err.message : "Invalid proof payload",
+      400
+    );
+  }
+
+  const payload: StoredProofPayload =
+    parsedEnvelope.kind === "CLAIM"
+      ? { kind: "CLAIM", receipt: parsedEnvelope.receipt }
+      : { kind: "EMAIL", receipt: parsedEnvelope.receipt };
+  const proofSignature = parsedEnvelope.proofSignature;
+
+  if (!verifyProofSignature(payload, proofSignature)) {
+    throw new ProofStoreError("UNSIGNED_OR_INVALID_PROOF_SIGNATURE", 403);
+  }
+
   const receiptHash = extractReceiptHash(payload);
-  const id = deriveProofId(payload);
+  const { id, canonicalSha256 } = deriveServerProofId(payload);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + PROOF_TTL_SECONDS * 1000);
 
@@ -180,13 +291,23 @@ export async function saveStoredProof(
     id,
     kind: payload.kind,
     receiptHash,
+    serverCanonicalSha256: canonicalSha256,
     createdAtUtc: now.toISOString(),
     expiresAtUtc: expiresAt.toISOString(),
     isBuiltinSnapshot: false,
     receipt: payload.receipt,
   };
 
-  await store.setJson(proofRedisKey(id), record, PROOF_TTL_SECONDS);
+  const key = proofRedisKey(id);
+  const created = await store.setJsonIfAbsent(key, record, PROOF_TTL_SECONDS);
+  if (!created) {
+    const existing = await store.getJson<StoredProofRecord>(key);
+    if (existing && existing.serverCanonicalSha256 === canonicalSha256) {
+      return existing;
+    }
+    throw new ProofStoreError("PROOF_ID_ALREADY_EXISTS", 409);
+  }
+
   return record;
 }
 

@@ -4,6 +4,7 @@ import {
   checkProofPublishRateLimit,
   getStoredProof,
   PROOF_TTL_SECONDS,
+  ProofStoreError,
   saveStoredProof,
 } from "@/lib/proof-store";
 import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
@@ -46,10 +47,11 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: NO_STORE_HEADERS }
     );
   } catch (err) {
+    const status = err instanceof ProofStoreError ? err.statusCode : 400;
     const message = err instanceof Error ? err.message : "Invalid proof payload";
     return NextResponse.json(
       { error: message },
-      { status: 400, headers: NO_STORE_HEADERS }
+      { status, headers: NO_STORE_HEADERS }
     );
   }
 }

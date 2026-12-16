@@ -43,6 +43,7 @@ export function SelfProveTab() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<EmailProofReceipt | null>(null);
+  const [proofSignature, setProofSignature] = useState<string | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [fakeAmountInput, setFakeAmountInput] = useState("$12,400.00");
   const [publishedProofUrl, setPublishedProofUrl] = useState<string | null>(null);
@@ -65,12 +66,17 @@ export function SelfProveTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { receipt?: EmailProofReceipt; error?: string };
+      const data = (await res.json()) as {
+        receipt?: EmailProofReceipt;
+        proofSignature?: string;
+        error?: string;
+      };
       if (!res.ok || !data.receipt) {
         setErrorMsg(data.error ?? "Email verification failed.");
         return;
       }
       setReceipt(data.receipt);
+      setProofSignature(data.proofSignature ?? null);
     } catch {
       setErrorMsg("Network error calling /api/verify-email.");
     } finally {
@@ -139,13 +145,13 @@ export function SelfProveTab() {
   }
 
   async function handlePublishProofLink() {
-    if (!receipt) return;
+    if (!receipt || !proofSignature) return;
     setIsPublishingProof(true);
     try {
       const res = await fetch("/api/proof", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "EMAIL", receipt }),
+        body: JSON.stringify({ kind: "EMAIL", receipt, proofSignature }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
@@ -196,19 +202,20 @@ export function SelfProveTab() {
       <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-1.5 rounded border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
-            RFC 6376 CRYPTOGRAPHIC SELF-PROOF · ZERO-SERVER-PII
+            RFC 6376 CRYPTOGRAPHIC SELF-PROOF · EPHEMERAL VERIFY
           </div>
           <h1 className="mt-2.5 text-xl font-bold tracking-tight text-white [text-wrap:balance] sm:text-2xl">
             Prove your X Revenue Share, Stripe payout, or exchange email isn&apos;t F12
           </h1>
-          <p className="mt-1.5 max-w-[70ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
-            Upload your raw .eml message and Refract checks the issuer&apos;s RSA signature directly
-            against live DNS records while stripping your personal email address in RAM.
+          <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
+            Upload your .eml file and /api/verify-email verifies the RSA DKIM signature in ephemeral
+            server memory against live DNS records, then immediately discards the raw email. DKIM
+            proves authentic email content (not F12 edits), not bank settlement.
           </p>
         </div>
 
         <div className="mt-5 grid gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-3">
-          <div>
+          <div className="min-w-0">
             <div className="font-mono text-xs font-semibold text-emerald-300">
               STEP 1 · DOWNLOAD
             </div>
@@ -216,20 +223,20 @@ export function SelfProveTab() {
               In Gmail, open your payout email and click <span className="font-mono text-zinc-100">More -&gt; Download message (.eml)</span>.
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="font-mono text-xs font-semibold text-emerald-300">
-              STEP 2 · VERIFY RSA
+              STEP 2 · EPHEMERAL RSA CHECK
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              Refract checks DKIM <span className="font-mono text-zinc-100">bh=</span> and <span className="font-mono text-zinc-100">_domainkey</span> DNS ($0).
+              Server verifies DKIM <span className="font-mono text-zinc-100">bh=</span> and <span className="font-mono text-zinc-100">_domainkey</span> DNS ($0), strips recipient PII, and drops the .eml.
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="font-mono text-xs font-semibold text-emerald-300">
-              STEP 3 · PUBLISH PROOF
+              STEP 3 · PUBLISH SIGNED PROOF
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              Publish a redacted <span className="font-mono text-zinc-100">/proof/&lt;id&gt;</span> link or export a 1200x675 PNG card.
+              Publish a server-signed <span className="font-mono text-zinc-100">/proof/&lt;id&gt;</span> link (Finney block timestamped) or export a 1200x675 PNG.
             </p>
           </div>
         </div>
@@ -258,7 +265,7 @@ export function SelfProveTab() {
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`flex flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3.5 transition-colors ${
+              className={`flex w-full max-w-full min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-lg border border-dashed px-4 py-3.5 transition-colors ${
                 isDragging
                   ? "border-emerald-400 bg-emerald-500/10"
                   : "border-white/[0.14] bg-[#07090d] hover:border-emerald-500/50 hover:bg-[#0a0e16]"
@@ -268,14 +275,14 @@ export function SelfProveTab() {
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
                   <UploadCloud className="h-4 w-4" />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-zinc-100">
                     {fileName ? fileName : "Drop .eml payout email here or click to browse"}
                   </div>
-                  <div className="font-mono text-xs text-zinc-400">
+                  <div className="truncate font-mono text-xs text-zinc-400">
                     {fileName
-                      ? "Processed in RAM only, recipient PII redacted automatically"
-                      : "Verified against live _domainkey DNS · Zero database storage by default"}
+                      ? "Ephemeral server verify · recipient PII redacted · raw .eml discarded"
+                      : "Checks live _domainkey DNS · raw .eml is never stored"}
                   </div>
                 </div>
               </div>

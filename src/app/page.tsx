@@ -1,11 +1,18 @@
 import { Suspense } from "react";
 import { RefractApp } from "@/components/RefractApp";
+import { signProofPayload } from "@/lib/proof-store";
 import { runSnapshotReplay } from "@/lib/snapshots";
+
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const initialScenarioId = "binance_chr_all_spot_refuted" as const;
   const initialReceipt = runSnapshotReplay({
     snapshotId: initialScenarioId,
+  });
+  const initialProofSignature = signProofPayload({
+    kind: "CLAIM",
+    receipt: initialReceipt,
   });
 
   return (
@@ -19,6 +26,7 @@ export default function HomePage() {
       <RefractApp
         initialReceipt={initialReceipt}
         initialScenarioId={initialScenarioId}
+        initialProofSignature={initialProofSignature}
       />
     </Suspense>
   );

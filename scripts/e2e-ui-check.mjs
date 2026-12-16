@@ -107,6 +107,64 @@ async function main() {
     );
     assert.ok(desktopOverflowInitial, "Desktop horizontal overflow detected");
 
+    // Above-the-fold check (1440x900): Decision-Flip CTA must sit cleanly inside first fold (<= 880px)
+    const flipButton = page.getByRole("button", { name: /Restore Authentic CHR\/BTC/i });
+    await flipButton.waitFor({ timeout: 5000 });
+    const flipBox = await flipButton.boundingBox();
+    assert.ok(flipBox, "Decision-Flip button boundingBox missing");
+    assert.ok(
+      flipBox.y + flipBox.height <= 880,
+      `Decision-Flip CTA below initial 1440x900 fold: bottom=${Math.round(flipBox.y + flipBox.height)}px`
+    );
+
+    // P0-1 Security assertion: forged unsigned /api/proof MUST fail with 403
+    const forgeRes = await fetch(`${baseUrl}/api/proof`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "EMAIL",
+        receipt: {
+          verdict: "VERIFIED",
+          reasonCode: "DKIM_VERIFIED_TRUSTED_ISSUER",
+          humanHeadline: "Forged Payout",
+          humanExplanation: "Attacker crafted receipt without server signature.",
+          verificationOrigin: "LIVE_DKIM_DNS",
+          issuerDomain: "x.com",
+          issuerLabel: "X",
+          selector: "dkim-202308",
+          algorithm: "rsa-sha256",
+          checks: {
+            bodyHashMatch: true,
+            signatureValid: true,
+            fromAligned: true,
+            requiredHeadersSigned: true,
+            noBodyLengthTag: true,
+            trustedIssuer: true,
+          },
+          hashes: {
+            claimedBodyHash: "abc",
+            computedBodyHash: "abc",
+            keyFingerprintSha256: "deadbeef",
+            receiptHash: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+          },
+          extracted: {
+            subject: "You got paid!",
+            sentDateUtc: "2026-12-16T00:00:00.000Z",
+            detectedAmount: "$48,250.00",
+            redactedExcerpt: "Payout $48,250.00",
+            fromDomain: "x.com",
+          },
+          privacy: { recipientRedacted: true, storedOnServer: false },
+          finneyAnchor: null,
+        },
+      }),
+    });
+    assert.equal(
+      forgeRes.status,
+      403,
+      `Expected HTTP 403 rejecting unsigned /api/proof forge, got ${forgeRes.status}`
+    );
+
     // Screenshot 1: Initial Commercial V3 Verify Screen
     await page.screenshot({ path: path.join(shotsDir, "desktop-verify.png"), fullPage: false });
 
@@ -313,16 +371,40 @@ async function main() {
       const minFontPx = Math.min(
         ...inputs.map((el) => parseFloat(getComputedStyle(el).fontSize || "0"))
       );
+      const clippedRight = [];
+      for (const el of document.querySelectorAll("button, input, textarea, label, a, section")) {
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden" || el.classList.contains("sr-only")) {
+          continue;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.right > window.innerWidth + 1 || rect.left < -1) {
+          clippedRight.push({
+            tag: el.tagName.toLowerCase(),
+            text: (el.textContent || "").trim().slice(0, 40),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+          });
+        }
+      }
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
         inputCount: inputs.length,
         minFontPx,
+        clippedCount: clippedRight.length,
+        clippedSample: clippedRight.slice(0, 3),
       };
     });
     assert.ok(
       mobileStats.scrollWidth <= mobileStats.innerWidth,
       `Mobile horizontal overflow: ${mobileStats.scrollWidth} > ${mobileStats.innerWidth}`
+    );
+    assert.equal(
+      mobileStats.clippedCount,
+      0,
+      `Mobile elements clipped horizontally outside 390px: ${JSON.stringify(mobileStats.clippedSample)}`
     );
     assert.ok(
       mobileStats.minFontPx >= 16,
@@ -351,6 +433,8 @@ async function main() {
           browser: executablePath || "playwright-bundled",
           desktop: {
             viewport: "1440x900",
+            decisionFlipBottomPx: Math.round(flipBox.y + flipBox.height),
+            forgedProofStatus: forgeRes.status,
             consoleErrors: 0,
             pageErrors: 0,
             proofCardDims: imgDims,

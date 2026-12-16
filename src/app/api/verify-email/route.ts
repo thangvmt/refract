@@ -7,6 +7,7 @@ import {
   verifyDkimEmail,
 } from "@/lib/dkim-verify";
 import { fetchFinneyBlockAnchor } from "@/lib/finney-anchor";
+import { signProofPayload } from "@/lib/proof-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,7 +81,10 @@ export async function POST(request: NextRequest) {
       demoPublicKeyBase64: publicKeyBase64,
       demoDomain: DEMO_ISSUER_DOMAIN,
     });
-    return NextResponse.json({ receipt });
+    return NextResponse.json({
+      receipt,
+      proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+    });
   }
 
   if (mode === "DEMO_TAMPERED") {
@@ -91,7 +95,10 @@ export async function POST(request: NextRequest) {
       demoPublicKeyBase64: publicKeyBase64,
       demoDomain: DEMO_ISSUER_DOMAIN,
     });
-    return NextResponse.json({ receipt });
+    return NextResponse.json({
+      receipt,
+      proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+    });
   }
 
   // UPLOAD mode: real RFC 6376 verification + live DNS + Finney block anchor ($0).
@@ -109,5 +116,8 @@ export async function POST(request: NextRequest) {
   void preliminary;
 
   const receipt = await verifyDkimEmail(emlContent, { finneyAnchor });
-  return NextResponse.json({ receipt });
+  return NextResponse.json({
+    receipt,
+    proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+  });
 }

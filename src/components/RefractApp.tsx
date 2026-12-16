@@ -64,6 +64,7 @@ import {
 interface RefractAppProps {
   initialReceipt: ProofReceipt;
   initialScenarioId: SnapshotScenarioId;
+  initialProofSignature?: string;
 }
 
 type WorkspaceTab = "VERIFY" | "SELF_PROVE" | "BENCHMARK" | "BOTS";
@@ -219,6 +220,7 @@ async function downscaleImageToBase64(file: File): Promise<{
 export function RefractApp({
   initialReceipt,
   initialScenarioId,
+  initialProofSignature,
 }: RefractAppProps) {
   const searchParams = useSearchParams();
   const judgeTokenParam = searchParams.get("judge")?.trim() ?? "";
@@ -231,6 +233,9 @@ export function RefractApp({
   const [activeScenarioId, setActiveScenarioId] =
     useState<SnapshotScenarioId>(initialScenarioId);
   const [receipt, setReceipt] = useState<ProofReceipt>(initialReceipt);
+  const [proofSignature, setProofSignature] = useState<string | null>(
+    initialProofSignature ?? null
+  );
   const [activePool, setActivePool] = useState<VerifyPool>("SNAPSHOT");
   const [cacheHit, setCacheHit] = useState(false);
   const [actualCostUsd, setActualCostUsd] = useState(0);
@@ -375,6 +380,7 @@ export function RefractApp({
         );
       }
       setReceipt(data.receipt);
+      setProofSignature(data.proofSignature ?? null);
       setActivePool(data.pool);
       setCacheHit(data.cacheHit);
       setActualCostUsd(data.actualCostUsd);
@@ -424,6 +430,7 @@ export function RefractApp({
         setIsClaimEdited(false);
         setDisabledSubnets([]);
         setReceipt(data.receipt);
+        setProofSignature(data.proofSignature ?? null);
         setActivePool(data.pool);
         setCacheHit(data.cacheHit);
         setActualCostUsd(data.actualCostUsd);
@@ -722,7 +729,11 @@ export function RefractApp({
       const res = await fetch("/api/proof", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "CLAIM", receipt }),
+        body: JSON.stringify({
+          kind: "CLAIM",
+          receipt,
+          ...(proofSignature ? { proofSignature } : {}),
+        }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
@@ -901,301 +912,304 @@ export function RefractApp({
                 <span>Fail-Closed Primary Diff</span>
                 <span>RFC 6376 DKIM Payout Proof</span>
               </div>
-              <span className="text-zinc-400">Finney Mainnet Anchored</span>
+              <span className="text-zinc-400">Finney Block Timestamped</span>
             </div>
 
-            {/* 1. Unified Command Box */}
-            <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance] sm:text-2xl">
-                    Verify any crypto screenshot or claim against primary sources
-                  </h1>
-                  <p className="mt-1 max-w-[70ch] text-sm text-zinc-300 [text-wrap:pretty]">
-                    Drop or paste a screenshot below. Refract compares claimed pairs, dates, and
-                    scope deterministically against Binance, OKX, Bybit, Upbit, SEC, and CFTC notices.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleSelectTab("SELF_PROVE")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-                >
-                  <MailCheck className="h-3.5 w-3.5" />
-                  Prove X / Stripe Payout Email
-                </button>
-              </div>
-
-              <form onSubmit={handleRunLiveVerify} className="mt-5 space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                        <ImagePlus className="h-4 w-4 text-emerald-400" />
-                        1. Drop, Browse, or Ctrl+V Screenshot
-                      </span>
-                      <span className="font-mono text-xs text-zinc-400">
-                        PNG / JPG / WebP &le; 2 MB
-                      </span>
+            {/* 2-Column Commercial Workspace: Left Rail (Input + Presets) | Right Panel (Above-the-Fold Verdict + Decision-Flip) */}
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+              <div className="min-w-0 space-y-4 lg:col-span-5">
+                {/* 1. Unified Command Box */}
+                <section className="min-w-0 rounded-xl border border-white/[0.08] bg-[#0d1118] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h1 className="text-lg font-bold tracking-tight text-white [text-wrap:balance] sm:text-xl">
+                        Verify any crypto screenshot or claim against primary sources
+                      </h1>
+                      <p className="mt-1 max-w-[54ch] text-xs leading-relaxed text-zinc-300 [text-wrap:pretty]">
+                        Drop a screenshot or paste text. Refract compares claimed pairs, dates, and
+                        scope against official exchange and regulator notices.
+                      </p>
                     </div>
-                    <label
-                      htmlFor="screenshot-upload-input"
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDraggingImage(true);
-                      }}
-                      onDragLeave={() => setIsDraggingImage(false)}
-                      onDrop={handleImageDrop}
-                      className={`flex min-h-[96px] cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3 transition-colors ${
-                        isDraggingImage
-                          ? "border-emerald-400 bg-emerald-500/10"
-                          : "border-white/[0.14] bg-[#07090d] hover:border-emerald-500/50 hover:bg-[#0a0e16]"
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
-                          <UploadCloud className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-medium text-zinc-100">
-                            {uploadedImageMeta
-                              ? uploadedImageMeta
-                              : "Drop screenshot here or click to select"}
-                          </div>
-                          <div className="font-mono text-xs text-zinc-400">
-                            Client-side resize &le; 1280px · EXIF/C2PA inspected
-                          </div>
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded border border-white/[0.12] bg-[#131823] px-2.5 py-1 font-mono text-xs font-semibold text-zinc-200">
-                        Browse
-                      </span>
-                      <input
-                        id="screenshot-upload-input"
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleImageUpload}
-                        className="sr-only text-base"
-                      />
-                    </label>
-
-                    {uploadedImageDataUrl && (
-                      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-2.5">
-                        {!uploadPreviewError && (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={uploadedImageDataUrl}
-                            alt="Uploaded verification screenshot preview"
-                            onError={() => setUploadPreviewError(true)}
-                            className="max-h-24 w-auto rounded border border-white/[0.1] object-contain"
-                          />
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleClearImage}
-                          className="inline-flex shrink-0 items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Clear
-                        </button>
-                      </div>
-                    )}
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="claim-text-input"
-                      className="mb-1.5 block text-xs font-semibold text-zinc-200"
-                    >
-                      2. Or Paste Announcement Claim Text
-                    </label>
-                    <textarea
-                      id="claim-text-input"
-                      rows={3}
-                      value={claimTextInput}
-                      onChange={(e) => setClaimTextInput(e.target.value)}
-                      placeholder="e.g. Binance will remove and cease trading on spot pairs at 2025-12-12 03:00 (UTC): CHR/BTC."
-                      className="min-h-[96px] w-full rounded-lg border border-white/[0.12] bg-[#07090d] px-3 py-2.5 text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setAdvancedInputOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white"
-                  >
-                    <KeyRound className="h-3.5 w-3.5 text-zinc-400" />
-                    {advancedInputOpen
-                      ? "Hide advanced options"
-                      : "Advanced options (Official URL hint · Judge token · BYOK)"}
-                    {advancedInputOpen ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-
-                  {advancedInputOpen && (
-                    <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
-                      <div className="sm:col-span-2">
-                        <label
-                          htmlFor="official-url-hint"
-                          className="mb-1 block text-xs text-zinc-300"
-                        >
-                          Optional Allowlisted Official URL Hint
-                        </label>
-                        <input
-                          id="official-url-hint"
-                          type="url"
-                          value={officialUrlHint}
-                          onChange={(e) => setOfficialUrlHint(e.target.value)}
-                          placeholder="https://www.binance.com/en/support/announcement/detail/..."
-                          className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                        />
+                  <form onSubmit={handleRunLiveVerify} className="mt-4 space-y-3.5">
+                    <div className="min-w-0">
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                          <ImagePlus className="h-4 w-4 shrink-0 text-emerald-400" />
+                          1. Drop, Browse, or Ctrl+V Screenshot
+                        </span>
+                        <span className="font-mono text-xs text-zinc-400">
+                          PNG/JPG/WebP &le; 2MB
+                        </span>
                       </div>
-                      <div className="sm:col-span-2">
-                        <label
-                          htmlFor="judge-token-input"
-                          className="mb-1 block text-xs text-zinc-300"
-                        >
-                          Optional Judge Access Token (bypasses Turnstile, activates $8 Judge Pool)
-                        </label>
-                        <input
-                          id="judge-token-input"
-                          type="password"
-                          value={judgeTokenInput}
-                          onChange={(e) => setJudgeTokenInput(e.target.value)}
-                          placeholder="Paste JUDGE_ACCESS_TOKEN (RAM only)"
-                          className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                        />
-                      </div>
-                      <input
-                        type="password"
-                        value={byokChutes}
-                        onChange={(e) => setByokChutes(e.target.value)}
-                        placeholder="BYOK CHUTES_API_KEY (SN64)"
-                        className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                      />
-                      <input
-                        type="password"
-                        value={byokDesearch}
-                        onChange={(e) => setByokDesearch(e.target.value)}
-                        placeholder="BYOK DESEARCH_API_KEY (SN22)"
-                        className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                      />
-                      <input
-                        type="password"
-                        value={byokMacrocosmos}
-                        onChange={(e) => setByokMacrocosmos(e.target.value)}
-                        placeholder="BYOK MACROCOSMOS_API_KEY (SN13)"
-                        className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:col-span-2 sm:text-sm"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <TurnstileWidget
-                  visible={showTurnstile}
-                  onToken={setTurnstileToken}
-                  onExpire={() => setTurnstileToken(null)}
-                />
-                {showTurnstile && (
-                  <p className="max-w-[70ch] text-xs text-zinc-400 [text-wrap:pretty]">
-                    Production Public Live verification is gated by Cloudflare Turnstile. For localhost
-                    live tests, pass <code className="font-mono text-zinc-200">JUDGE_ACCESS_TOKEN</code> in
-                    Advanced options (or <code className="font-mono text-zinc-200">?judge=...</code>).
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="rounded-lg bg-emerald-800 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {isLoading ? "Checking Bittensor Subnets..." : "Check Against Official Source"}
-                  </button>
-
-                  {isLoading && isLiveMode && (
-                    <span className="font-mono text-xs text-emerald-300">
-                      Running SN64 OCR + SN22 Search + Official CMS/HTML Fetch...
-                    </span>
-                  )}
-                </div>
-              </form>
-
-              {/* 5 Crisp Non-Truncated Offline Presets */}
-              <div className="mt-5 border-t border-white/[0.08] pt-4">
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-300">
-                  <span>Zero-key deterministic replay scenarios ($0 offline · reloads keep selection):</span>
-                  <span className="font-mono text-xs text-zinc-400">
-                    Click any preset or flip its verdict below
-                  </span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                  {SNAPSHOT_SCENARIO_META.map((item) => {
-                    const selected = !isLiveMode && activeScenarioId === item.id;
-                    const pillColor =
-                      item.expectedVerdict === "VERIFIED"
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                        : item.expectedVerdict === "REFUTED"
-                          ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-                          : "border-slate-500/40 bg-slate-500/10 text-slate-200";
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => void handleSelectScenario(item.id)}
-                        className={`flex min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-colors ${
-                          selected
-                            ? "border-emerald-500/60 bg-[#151c27]"
-                            : "border-white/[0.08] bg-[#07090d] hover:border-white/25"
+                      <label
+                        htmlFor="screenshot-upload-input"
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDraggingImage(true);
+                        }}
+                        onDragLeave={() => setIsDraggingImage(false)}
+                        onDrop={handleImageDrop}
+                        className={`flex min-h-[78px] w-full max-w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-lg border border-dashed px-3.5 py-2.5 transition-colors ${
+                          isDraggingImage
+                            ? "border-emerald-400 bg-emerald-500/10"
+                            : "border-white/[0.14] bg-[#07090d] hover:border-emerald-500/50 hover:bg-[#0a0e16]"
                         }`}
                       >
-                        <div className="flex w-full items-start justify-between gap-1.5">
-                          <span className="text-xs font-semibold leading-snug text-zinc-100">
-                            {item.shortTitle}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${pillColor}`}
-                          >
-                            {item.expectedVerdict}
-                          </span>
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
+                            <UploadCloud className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-medium text-zinc-100">
+                              {uploadedImageMeta
+                                ? uploadedImageMeta
+                                : "Drop screenshot or click to select"}
+                            </div>
+                            <div className="truncate font-mono text-xs text-zinc-400">
+                              Resize &le; 1280px · EXIF/C2PA checked
+                            </div>
+                          </div>
                         </div>
-                        <p className="mt-1.5 text-xs leading-snug text-zinc-400">{item.summary}</p>
+                        <span className="shrink-0 rounded border border-white/[0.12] bg-[#131823] px-2.5 py-1 font-mono text-xs font-semibold text-zinc-200">
+                          Browse
+                        </span>
+                        <input
+                          id="screenshot-upload-input"
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleImageUpload}
+                          className="sr-only text-base"
+                        />
+                      </label>
+
+                      {uploadedImageDataUrl && (
+                        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-2.5">
+                          {!uploadPreviewError && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={uploadedImageDataUrl}
+                              alt="Uploaded verification screenshot preview"
+                              onError={() => setUploadPreviewError(true)}
+                              className="max-h-20 w-auto rounded border border-white/[0.1] object-contain"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleClearImage}
+                            className="inline-flex shrink-0 items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Clear
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <label
+                        htmlFor="claim-text-input"
+                        className="mb-1.5 block text-xs font-semibold text-zinc-200"
+                      >
+                        2. Or Paste Announcement Claim Text
+                      </label>
+                      <textarea
+                        id="claim-text-input"
+                        rows={2}
+                        value={claimTextInput}
+                        onChange={(e) => setClaimTextInput(e.target.value)}
+                        placeholder="e.g. Binance will remove and cease trading on spot pairs at 2025-12-12 03:00 (UTC): CHR/BTC."
+                        className="box-border min-h-[72px] w-full max-w-full min-w-0 rounded-lg border border-white/[0.12] bg-[#07090d] px-3 py-2 text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setAdvancedInputOpen((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 text-zinc-400" />
+                        {advancedInputOpen
+                          ? "Hide advanced options"
+                          : "Advanced options (URL hint · Judge token · BYOK)"}
+                        {advancedInputOpen ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
 
-            {errorBanner && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
-                  <span className="break-words">{errorBanner}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleSelectScenario(activeScenarioId)}
-                  className="rounded-md border border-rose-400/40 bg-[#07090d] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-zinc-900"
+                      {advancedInputOpen && (
+                        <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
+                          <div className="min-w-0 sm:col-span-2">
+                            <label
+                              htmlFor="official-url-hint"
+                              className="mb-1 block text-xs text-zinc-300"
+                            >
+                              Optional Allowlisted Official URL Hint
+                            </label>
+                            <input
+                              id="official-url-hint"
+                              type="url"
+                              value={officialUrlHint}
+                              onChange={(e) => setOfficialUrlHint(e.target.value)}
+                              placeholder="https://www.binance.com/en/support/announcement/detail/..."
+                              className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                            />
+                          </div>
+                          <div className="min-w-0 sm:col-span-2">
+                            <label
+                              htmlFor="judge-token-input"
+                              className="mb-1 block text-xs text-zinc-300"
+                            >
+                              Optional Judge Access Token (activates $8 Judge Pool)
+                            </label>
+                            <input
+                              id="judge-token-input"
+                              type="password"
+                              value={judgeTokenInput}
+                              onChange={(e) => setJudgeTokenInput(e.target.value)}
+                              placeholder="Paste JUDGE_ACCESS_TOKEN (RAM only)"
+                              className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                            />
+                          </div>
+                          <input
+                            type="password"
+                            value={byokChutes}
+                            onChange={(e) => setByokChutes(e.target.value)}
+                            placeholder="BYOK CHUTES_API_KEY (SN64)"
+                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                          />
+                          <input
+                            type="password"
+                            value={byokDesearch}
+                            onChange={(e) => setByokDesearch(e.target.value)}
+                            placeholder="BYOK DESEARCH_API_KEY (SN22)"
+                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                          />
+                          <input
+                            type="password"
+                            value={byokMacrocosmos}
+                            onChange={(e) => setByokMacrocosmos(e.target.value)}
+                            placeholder="BYOK MACROCOSMOS_API_KEY (SN13)"
+                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:col-span-2 sm:text-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <TurnstileWidget
+                      visible={showTurnstile}
+                      onToken={setTurnstileToken}
+                      onExpire={() => setTurnstileToken(null)}
+                    />
+                    {showTurnstile && (
+                      <p className="max-w-[54ch] text-xs text-zinc-400 [text-wrap:pretty]">
+                        Production Public Live verification is gated by Cloudflare Turnstile. For
+                        localhost live tests, pass{" "}
+                        <code className="font-mono text-zinc-200">JUDGE_ACCESS_TOKEN</code> in
+                        Advanced options (or <code className="font-mono text-zinc-200">?judge=...</code>).
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        {isLoading ? "Checking Subnets..." : "Check Against Official Source"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectTab("SELF_PROVE")}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                      >
+                        <MailCheck className="h-3.5 w-3.5" />
+                        Prove X / Stripe Payout
+                      </button>
+                    </div>
+
+                    {isLoading && isLiveMode && (
+                      <div className="font-mono text-xs text-emerald-300">
+                        Running SN64 OCR + Direct Feeds + SN22 Search...
+                      </div>
+                    )}
+                  </form>
+                </section>
+
+                {/* 5 Crisp Non-Truncated Offline Presets */}
+                <section className="min-w-0 rounded-xl border border-white/[0.08] bg-[#0d1118] p-4">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs font-medium text-zinc-300">
+                    <span>Zero-key replay presets ($0 offline):</span>
+                    <span className="font-mono text-xs text-zinc-400">Reloads preserve choice</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                    {SNAPSHOT_SCENARIO_META.map((item) => {
+                      const selected = !isLiveMode && activeScenarioId === item.id;
+                      const pillColor =
+                        item.expectedVerdict === "VERIFIED"
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                          : item.expectedVerdict === "REFUTED"
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                            : "border-slate-500/40 bg-slate-500/10 text-slate-200";
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => void handleSelectScenario(item.id)}
+                          className={`flex min-w-0 w-full flex-col items-start rounded-lg border p-2.5 text-left transition-colors ${
+                            selected
+                              ? "border-emerald-500/60 bg-[#151c27]"
+                              : "border-white/[0.08] bg-[#07090d] hover:border-white/25"
+                          }`}
+                        >
+                          <div className="flex w-full min-w-0 items-start justify-between gap-1.5">
+                            <span className="min-w-0 truncate text-xs font-semibold leading-snug text-zinc-100">
+                              {item.shortTitle}
+                            </span>
+                            <span
+                              className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${pillColor}`}
+                            >
+                              {item.expectedVerdict}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs leading-snug text-zinc-400">{item.summary}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+
+              <div className="min-w-0 space-y-4 lg:col-span-7">
+                {errorBanner && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                      <span className="break-words">{errorBanner}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleSelectScenario(activeScenarioId)}
+                      className="rounded-md border border-rose-400/40 bg-[#07090d] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-zinc-900"
+                    >
+                      Reset to Example ($0)
+                    </button>
+                  </div>
+                )}
+
+                {/* 2. Verdict & Exposed Above-the-Fold Inline Decision-Flip Panel */}
+                <section
+                  className={`min-w-0 rounded-xl border p-5 ${verdictStyle.border} ${verdictStyle.surface}`}
                 >
-                  Reset to Example ($0)
-                </button>
-              </div>
-            )}
-
-            {/* 2. Verdict & Exposed Inline Decision-Flip Panel */}
-            <section
-              className={`rounded-xl border p-5 sm:p-6 ${verdictStyle.border} ${verdictStyle.surface}`}
-            >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -1788,6 +1802,8 @@ export function RefractApp({
                 </div>
               )}
             </section>
+              </div>
+            </div>
           </>
         )}
       </main>
