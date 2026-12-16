@@ -60,7 +60,7 @@ export function normalizeExchange(raw: string): string {
 }
 
 export function normalizeAsset(raw: string): string {
-  return raw.trim().toUpperCase().replace(/^\$/, "");
+  return raw.trim().toUpperCase().replace(/^\$/, "").replace(/\s+/g, "");
 }
 
 export function normalizePair(raw: string | null): string | null {

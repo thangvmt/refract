@@ -302,8 +302,18 @@ export async function runVerificationPipeline(
       )
       .slice(0, 6);
 
-    const scoreCandidate = (rec: SourceVerificationInput): number => {
+    const scoreCandidate = (rec: SourceVerificationInput): { score: number; penalized: boolean } => {
+      const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
       const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
+      const claimMentionsPromoOrMargin =
+        /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan|margin)\b/i.test(
+          claim.quote
+        );
+      const isPromoOrMarginTitle =
+        /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
+          titleUrl
+        ) || (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin);
+
       let score = 0;
       if (assetMatcher && assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
         score += 10;
@@ -316,6 +326,13 @@ export async function runVerificationPipeline(
       }
       if (claim.effectiveDate && hay.includes(claim.effectiveDate)) {
         score += 7;
+      }
+      if (
+        /\b(?:list|listing|delist|delisting|removal of spot|remove and cease|halt|suspend|press release)\b/i.test(
+          rec.title
+        )
+      ) {
+        score += 6;
       }
       if (
         (claim.scope === "ALL_FUTURES" || /perpetual|futures|x-perp/i.test(claim.quote)) &&
@@ -332,13 +349,16 @@ export async function runVerificationPipeline(
       for (const term of quoteTerms) {
         if (hay.includes(term)) score += 2;
       }
+      if (isPromoOrMarginTitle) {
+        score -= 15;
+      }
       if (rec.title.length > 15 && !rec.title.toLowerCase().includes("home")) {
         score += 1;
       }
-      return score;
+      return { score, penalized: isPromoOrMarginTitle };
     };
 
-    let bestScore = -1;
+    let bestScore = -999;
     for (const url of candidateUrls) {
       try {
         const fetched = await fetchOfficialSource(url);
@@ -350,13 +370,13 @@ export async function runVerificationPipeline(
           bodyText: fetched.bodyText,
           fetchedVia: fetched.fetchedVia,
         };
-        const sc = scoreCandidate(rec);
+        const { score: sc, penalized } = scoreCandidate(rec);
         if (!sourceRecord || sc > bestScore) {
           sourceRecord = rec;
           bestScore = sc;
         }
-        // Early stop only on strong multi-signal alignment (asset + date/pair + action context)
-        if (sc >= 18) {
+        // Early stop only on strong non-promo multi-signal alignment
+        if (!penalized && sc >= 26) {
           break;
         }
       } catch {

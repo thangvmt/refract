@@ -42,12 +42,22 @@ function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
   return out;
 }
 
+const PROMO_OR_MARGIN_RE = /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan|collateral|margin)\b/i;
+
+function isFuturesInstrument(claim: ClaimFields): boolean {
+  return (
+    claim.scope === "ALL_FUTURES" ||
+    /\b(?:perpetual|futures|x-perp)\b/i.test(claim.quote)
+  );
+}
+
 export function buildDesearchQuery(
   claim: ClaimFields,
-  options: { includeEffectiveDate?: boolean; includeSiteHint?: boolean } = {}
+  options: { includeEffectiveDate?: boolean; includeSiteHint?: boolean; broadMode?: boolean } = {}
 ): string {
   const includeEffectiveDate = options.includeEffectiveDate ?? true;
   const includeSiteHint = options.includeSiteHint ?? true;
+  const broadMode = options.broadMode ?? false;
   const parts: string[] = [];
   const exUpper = claim.exchange.toUpperCase();
   if (claim.exchange && exUpper !== "UNKNOWN") {
@@ -58,17 +68,28 @@ export function buildDesearchQuery(
     parts.push("press release");
     parts.push(...extractDistinctiveQuoteTerms(claim.quote, 5));
   } else {
-    // Clean, high-signal, action-neutral query (never includes forged pairs/quote fluff)
+    const cleanAsset = claim.asset.trim().toUpperCase().replace(/\s+/g, "");
     const hasSpecificAsset =
-      Boolean(claim.asset) &&
-      claim.asset.toUpperCase() !== "UNKNOWN" &&
-      claim.asset.toUpperCase() !== "CRYPTO";
+      Boolean(cleanAsset) && cleanAsset !== "UNKNOWN" && cleanAsset !== "CRYPTO";
     if (hasSpecificAsset) {
-      parts.push(claim.asset.toUpperCase());
-    } else if (claim.pair) {
+      parts.push(cleanAsset);
+    }
+
+    if (!broadMode && claim.pair) {
+      const pairCount = claim.pairs?.length ?? 1;
+      const pairBase = claim.pair.trim().toUpperCase().split("/")[0] ?? "";
+      if (pairCount <= 1 && (!hasSpecificAsset || pairBase === cleanAsset)) {
+        parts.push(claim.pair);
+      }
+    } else if (!hasSpecificAsset && claim.pair) {
       parts.push(claim.pair);
     }
-    if (!includeSiteHint) {
+
+    if (isFuturesInstrument(claim)) {
+      parts.push("perpetual");
+    }
+
+    if (broadMode || !includeSiteHint) {
       parts.push("announcement");
     }
   }
@@ -87,6 +108,7 @@ export function buildDateFreeFallbackQuery(claim: ClaimFields): string {
   return buildDesearchQuery(claim, {
     includeEffectiveDate: false,
     includeSiteHint: false,
+    broadMode: true,
   });
 }
 
@@ -169,7 +191,7 @@ export async function searchOfficialSourcesWithSn22(params: {
         Authorization: apiKey,
         Accept: "application/json",
       },
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(14_000),
     });
     const rawBody = await res.text();
     return { res, rawBody };
@@ -195,23 +217,28 @@ export async function searchOfficialSourcesWithSn22(params: {
       };
     }
 
-    let hits = parseDesearchResults(primary.rawBody);
+    const hits = parseDesearchResults(primary.rawBody);
     let totalCostUsd = 0.005;
     let lastRawBody = primary.rawBody;
     let lastStatus = primary.res.status;
     let usedFallback = false;
 
-    const cleanAsset = params.claim.asset.trim().toUpperCase();
+    const cleanAsset = params.claim.asset.trim().toUpperCase().replace(/\s+/g, "");
     const hasSpecificAsset =
       Boolean(cleanAsset) && cleanAsset !== "UNKNOWN" && cleanAsset !== "CRYPTO";
     const assetRe = hasSpecificAsset
       ? new RegExp(cleanAsset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
       : null;
-    const hasAssetHit = assetRe
-      ? hits.some((h) => assetRe.test(`${h.title} ${h.snippet} ${h.link}`))
-      : hits.length > 0;
+    const claimMentionsPromoOrMargin = PROMO_OR_MARGIN_RE.test(params.claim.quote);
+    const assetHits = assetRe
+      ? hits.filter((h) => assetRe.test(`${h.title} ${h.snippet} ${h.link}`))
+      : hits;
+    const allAssetHitsPromoOnly =
+      assetHits.length > 0 &&
+      !claimMentionsPromoOrMargin &&
+      assetHits.every((h) => PROMO_OR_MARGIN_RE.test(`${h.title} ${h.link}`));
 
-    if (hits.length === 0 || (hasSpecificAsset && !hasAssetHit)) {
+    if (hits.length === 0 || (hasSpecificAsset && assetHits.length === 0) || allAssetHitsPromoOnly) {
       const fallbackQuery = buildDateFreeFallbackQuery(params.claim);
       if (fallbackQuery && fallbackQuery !== query) {
         try {
@@ -225,13 +252,6 @@ export async function searchOfficialSourcesWithSn22(params: {
                 hits.push(h);
               }
             }
-            if (assetRe) {
-              hits.sort((a, b) => {
-                const aMatch = assetRe.test(`${a.title} ${a.snippet} ${a.link}`) ? 1 : 0;
-                const bMatch = assetRe.test(`${b.title} ${b.snippet} ${b.link}`) ? 1 : 0;
-                return bMatch - aMatch;
-              });
-            }
             totalCostUsd = Number((totalCostUsd + 0.005).toFixed(6));
             lastRawBody = fallback.rawBody;
             lastStatus = fallback.res.status;
@@ -242,6 +262,17 @@ export async function searchOfficialSourcesWithSn22(params: {
         }
       }
     }
+
+    const scoreHitRank = (h: DesearchHit): number => {
+      const text = `${h.title} ${h.snippet} ${h.link}`;
+      let s = 0;
+      if (assetRe && assetRe.test(text)) s += 10;
+      if (!claimMentionsPromoOrMargin && PROMO_OR_MARGIN_RE.test(`${h.title} ${h.link}`)) s -= 15;
+      if (/\b(?:list|listing|delist|delisting|removal|remove|halt|suspend)\b/i.test(h.title)) s += 5;
+      if (isFuturesInstrument(params.claim) && /\b(?:perpetual|futures|x-perp)\b/i.test(text)) s += 4;
+      return s;
+    };
+    hits.sort((a, b) => scoreHitRank(b) - scoreHitRank(a));
 
     const latencyMs = Date.now() - started;
     return {

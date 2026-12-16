@@ -567,5 +567,29 @@ describe("deterministic rule engine", () => {
     expect(quoteBaitRefuted.verdict).toBe("REFUTED");
     expect(quoteBaitRefuted.verdictReason).toContain("TRY");
     expect(quoteBaitRefuted.verdictReason).toContain("quote currency");
+
+    const pnutOcrSpacingSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/22be6a6edc4a482987fb477e2d33b6da",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-15T17:13:02.561Z",
+      title: "Binance Will Delist PNUT on 2026-12-16",
+      bodyText:
+        "Binance has decided to delist and cease trading on all spot trading pairs for Peanut the Squirrel (PNUT) at 2026-12-16 12:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const spacedAsset = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "PNU T",
+        pair: null,
+        scope: "ALL_SPOT",
+        action: "DELISTING",
+        effectiveDate: "2026-12-16",
+        quote: "Binance will delist PNUT on 2026-12-16.",
+      },
+      pnutOcrSpacingSource
+    );
+    expect(spacedAsset.verdict).toBe("VERIFIED");
   });
 });

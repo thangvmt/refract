@@ -247,7 +247,7 @@ export async function extractClaimWithSn64(params: {
       },
     ],
     maxTokens: 1800,
-    useJsonObject: true,
+    useJsonObject: false,
     timeoutMs: 28_000,
     fetchImpl: fetchFn,
   });
@@ -268,7 +268,7 @@ export async function extractClaimWithSn64(params: {
         {
           role: "system",
           content:
-            "Convert the provided claim extraction text into ONE valid compact JSON object matching these exact keys: exchange, asset, pair, pairs, scope, action, effectiveDate, quote. Do NOT invent missing facts; use null or UNKNOWN when absent. Output ONLY raw JSON with no markdown or <think> tags. /no_think",
+            "Convert the provided claim extraction text into ONE valid compact JSON object starting with { and ending with }. Keys: exchange, asset, pair, pairs, scope, action, effectiveDate, quote. Do NOT invent missing facts; use null or UNKNOWN when absent. Output ONLY valid JSON starting with { and ending with }, zero prose, no <think> tags. /no_think",
         },
         {
           role: "user",
@@ -276,7 +276,7 @@ export async function extractClaimWithSn64(params: {
         },
       ],
       maxTokens: 600,
-      useJsonObject: true,
+      useJsonObject: false,
       timeoutMs: 12_000,
       fetchImpl: fetchFn,
     });
@@ -284,7 +284,20 @@ export async function extractClaimWithSn64(params: {
     lastRawBody = repair.rawBody;
     lastHttpStatus = repair.httpStatus;
     repaired = true;
-    claim = parseChutesClaimJson(repair.content, fallbackQuote);
+    try {
+      claim = parseChutesClaimJson(repair.content, fallbackQuote);
+    } catch {
+      claim = ClaimFieldsSchema.parse({
+        exchange: "UNKNOWN",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: null,
+        quote: fallbackQuote,
+      });
+    }
   }
 
   const latencyMs = Date.now() - started;

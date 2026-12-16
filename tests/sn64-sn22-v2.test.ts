@@ -8,7 +8,7 @@ import {
 import { extractClaimWithSn64 } from "../src/lib/subnets/sn64-chutes";
 
 describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
-  it("falls back when response_format is rejected (HTTP 400) and repairs prose into strict JSON with summed cost", async () => {
+  it("runs fast primary OCR without response_format and repairs prose into strict JSON with summed cost", async () => {
     const requests: Array<Record<string, unknown>> = [];
 
     const mockFetch: typeof fetch = async (_url, init) => {
@@ -16,13 +16,6 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
       requests.push(body);
 
       if (requests.length === 1) {
-        expect(body.response_format).toEqual({ type: "json_object" });
-        return new Response("response_format json_object unsupported for multimodal model", {
-          status: 400,
-        });
-      }
-
-      if (requests.length === 2) {
         expect(body.response_format).toBeUndefined();
         return new Response(
           JSON.stringify({
@@ -41,7 +34,7 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
         );
       }
 
-      expect(body.response_format).toEqual({ type: "json_object" });
+      expect(body.response_format).toBeUndefined();
       return new Response(
         JSON.stringify({
           choices: [
@@ -73,44 +66,44 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
       fetchImpl: mockFetch,
     });
 
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(2);
     expect(res.claim.exchange).toBe("BINANCE");
     expect(res.claim.asset).toBe("OKZ");
     expect(res.claim.effectiveDate).toBe("2026-12-15");
     expect(res.trace.role).toContain("json-repaired");
     expect(res.trace.status).toBe("LIVE_SUBNET");
-    expect(res.trace.actualCostUsd).toBeGreaterThan(0);
-    // Sum of both 200 completions: (1000+500)*0.029/1e6 + (100+100)*0.175/1e6 = 0.000044 + 0.000032 -> ~0.000079
     expect(res.trace.actualCostUsd).toBeCloseTo(0.000079, 5);
   });
 
-  it("builds action-neutral SN22 queries without injecting delist or listing verbs", () => {
-    const flippedDelistClaim = ClaimFieldsSchema.parse({
+  it("builds action-neutral SN22 queries with perpetual instrument disambiguation", () => {
+    const flippedPerpClaim = ClaimFieldsSchema.parse({
       exchange: "BYBIT",
       asset: "FET",
-      pair: "FET/USDT",
-      scope: "SPECIFIC_PAIR",
+      pair: null,
+      scope: "ALL_FUTURES",
       action: "DELISTING",
       effectiveDate: "2026-12-15",
-      quote: "Bybit will delist FET/USDT spot trading pair on 2026-12-15.",
+      quote: "Bybit will delist FETUSDT Perpetual Contract on 2026-12-15.",
     });
 
-    const query = buildDesearchQuery(flippedDelistClaim);
+    const query = buildDesearchQuery(flippedPerpClaim);
     expect(query.toLowerCase()).not.toContain("delist");
     expect(query.toLowerCase()).not.toContain("will list");
     expect(query).toContain("BYBIT");
     expect(query).toContain("FET");
+    expect(query).toContain("perpetual");
     expect(query).toContain("2026-12-15");
     expect(query).toContain("site:announcements.bybit.com");
 
-    const dateFree = buildDateFreeFallbackQuery(flippedDelistClaim);
+    const dateFree = buildDateFreeFallbackQuery(flippedPerpClaim);
     expect(dateFree).not.toContain("2026-12-15");
     expect(dateFree).not.toContain("site:");
     expect(dateFree).toContain("FET");
+    expect(dateFree).toContain("perpetual");
     expect(dateFree).toContain("announcement");
   });
 
-  it("executes 1 broad fallback when primary query returns 0 hits or lacks target asset", async () => {
+  it("triggers broad fallback when Tier 1 returns only promo/staking hits and ranks genuine listing first", async () => {
     const calledQueries: string[] = [];
 
     const mockFetch: typeof fetch = async (input) => {
@@ -119,15 +112,13 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
       calledQueries.push(q);
 
       if (calledQueries.length === 1) {
-        expect(q).toContain("2026-12-20");
-        // Return an unrelated allowlisted article missing target asset ABC
         return new Response(
           JSON.stringify({
             data: [
               {
-                title: "OKX Token Management Rules",
-                link: "https://www.okx.com/help/token-management-rules",
-                snippet: "General rules without the requested token.",
+                title: "Zero-Fee Spot Trading Promotion on ABC/USDT",
+                link: "https://www.okx.com/help/zero-fees-promotion-abc-usdt",
+                snippet: "Enjoy zero fees on ABC/USDT for 30 days.",
               },
             ],
           }),
@@ -135,13 +126,11 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
         );
       }
 
-      expect(q).not.toContain("2026-12-20");
-      expect(q).not.toContain("site:");
       return new Response(
         JSON.stringify({
           data: [
             {
-              title: "OKX to list ABC/USDT",
+              title: "OKX to list ABC/USDT for spot trading",
               link: "https://www.okx.com/help/okx-to-list-abc-usdt",
               snippet: "Spot trading starts 2026-12-15",
             },
@@ -157,8 +146,8 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
       pair: "ABC/USDT",
       scope: "SPECIFIC_PAIR",
       action: "LISTING",
-      effectiveDate: "2026-12-20",
-      quote: "OKX to list ABC/USDT spot trading on 2026-12-20.",
+      effectiveDate: "2026-12-15",
+      quote: "OKX to list ABC/USDT spot trading on 2026-12-15.",
     });
 
     const res = await searchOfficialSourcesWithSn22({
