@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { isAllowlistedUrl } from "../allowlist";
+import { isAllowlistedUrl, isPrimaryAnnouncementPath } from "../allowlist";
+import { parseClaimAssets } from "../rule-engine";
 import type { ClaimFields, SubnetTraceEntry } from "../schemas";
 
 export const DESEARCH_WEB_ENDPOINT = "https://api.desearch.ai/web";
@@ -68,7 +69,8 @@ export function buildDesearchQuery(
     parts.push("press release");
     parts.push(...extractDistinctiveQuoteTerms(claim.quote, 5));
   } else {
-    const cleanAsset = claim.asset.trim().toUpperCase().replace(/\s+/g, "");
+    const parsedAssets = parseClaimAssets(claim.asset);
+    const cleanAsset = (parsedAssets[0] ?? claim.asset).trim().toUpperCase().replace(/\s+/g, "");
     const hasSpecificAsset =
       Boolean(cleanAsset) && cleanAsset !== "UNKNOWN" && cleanAsset !== "CRYPTO";
     if (hasSpecificAsset) {
@@ -139,6 +141,7 @@ export function parseDesearchResults(rawBody: string): DesearchHit[] {
   for (const item of items) {
     if (typeof item?.link !== "string") continue;
     if (!isAllowlistedUrl(item.link)) continue;
+    if (!isPrimaryAnnouncementPath(item.link)) continue;
     if (isGenericLandingUrl(item.link)) continue;
     hits.push({
       title: typeof item.title === "string" ? item.title : "Official Notice",
@@ -223,7 +226,11 @@ export async function searchOfficialSourcesWithSn22(params: {
     let lastStatus = primary.res.status;
     let usedFallback = false;
 
-    const cleanAsset = params.claim.asset.trim().toUpperCase().replace(/\s+/g, "");
+    const parsedFallbackAssets = parseClaimAssets(params.claim.asset);
+    const cleanAsset = (parsedFallbackAssets[0] ?? params.claim.asset)
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "");
     const hasSpecificAsset =
       Boolean(cleanAsset) && cleanAsset !== "UNKNOWN" && cleanAsset !== "CRYPTO";
     const assetRe = hasSpecificAsset

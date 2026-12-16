@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { buildPipelineCacheKey, runVerificationPipeline } from "@/lib/pipeline";
-import { signProofPayload } from "@/lib/proof-store";
+import { trySignProofPayload } from "@/lib/proof-store";
 import { authorizeLivePoolRequest, NO_STORE_HEADERS } from "@/lib/route-guard";
 import { ClaimFieldsSchema, type ProofReceipt } from "@/lib/schemas";
 
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         receipt,
-        proofSignature: signProofPayload({ kind: "CLAIM", receipt }),
+        proofSignature: trySignProofPayload({ kind: "CLAIM", receipt }),
         cacheHit: false,
         pool: "SNAPSHOT",
         actualCostUsd: 0,
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             receipt: cached,
-            proofSignature: signProofPayload({ kind: "CLAIM", receipt: cached }),
+            proofSignature: trySignProofPayload({ kind: "CLAIM", receipt: cached }),
             cacheHit: true,
             pool,
             actualCostUsd: 0,
@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           receipt: result.receipt,
-          proofSignature: signProofPayload({ kind: "CLAIM", receipt: result.receipt }),
+          proofSignature: trySignProofPayload({ kind: "CLAIM", receipt: result.receipt }),
           cacheHit: false,
           pool,
           actualCostUsd,

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { RefractApp } from "@/components/RefractApp";
-import { signProofPayload } from "@/lib/proof-store";
+import { trySignProofPayload } from "@/lib/proof-store";
 import { runSnapshotReplay } from "@/lib/snapshots";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export default function HomePage() {
   const initialReceipt = runSnapshotReplay({
     snapshotId: initialScenarioId,
   });
-  const initialProofSignature = signProofPayload({
+  const initialProofSignature = trySignProofPayload({
     kind: "CLAIM",
     receipt: initialReceipt,
   });

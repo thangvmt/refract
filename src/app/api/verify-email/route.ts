@@ -7,7 +7,7 @@ import {
   verifyDkimEmail,
 } from "@/lib/dkim-verify";
 import { fetchFinneyBlockAnchor } from "@/lib/finney-anchor";
-import { signProofPayload } from "@/lib/proof-store";
+import { trySignProofPayload } from "@/lib/proof-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({
       receipt,
-      proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+      proofSignature: trySignProofPayload({ kind: "EMAIL", receipt }),
     });
   }
 
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({
       receipt,
-      proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+      proofSignature: trySignProofPayload({ kind: "EMAIL", receipt }),
     });
   }
 
@@ -118,6 +118,6 @@ export async function POST(request: NextRequest) {
   const receipt = await verifyDkimEmail(emlContent, { finneyAnchor });
   return NextResponse.json({
     receipt,
-    proofSignature: signProofPayload({ kind: "EMAIL", receipt }),
+    proofSignature: trySignProofPayload({ kind: "EMAIL", receipt }),
   });
 }

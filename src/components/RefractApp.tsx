@@ -64,7 +64,7 @@ import {
 interface RefractAppProps {
   initialReceipt: ProofReceipt;
   initialScenarioId: SnapshotScenarioId;
-  initialProofSignature?: string;
+  initialProofSignature?: string | null;
 }
 
 type WorkspaceTab = "VERIFY" | "SELF_PROVE" | "BENCHMARK" | "BOTS";
@@ -233,6 +233,7 @@ export function RefractApp({
   const [activeScenarioId, setActiveScenarioId] =
     useState<SnapshotScenarioId>(initialScenarioId);
   const [receipt, setReceipt] = useState<ProofReceipt>(initialReceipt);
+  const activeReceiptHashRef = useRef<string>(initialReceipt.receiptHash);
   const [proofSignature, setProofSignature] = useState<string | null>(
     initialProofSignature ?? null
   );
@@ -299,6 +300,7 @@ export function RefractApp({
 
   const triggerAsyncSpread = async (
     verifiedReceipt: ProofReceipt,
+    verifiedProofSignature: string | null | undefined,
     blockedSubnets: number[]
   ) => {
     if (blockedSubnets.includes(13)) return;
@@ -315,6 +317,8 @@ export function RefractApp({
           exchange: verifiedReceipt.claim.exchange,
           asset: verifiedReceipt.claim.asset,
           pair: verifiedReceipt.claim.pair,
+          receipt: verifiedReceipt,
+          ...(verifiedProofSignature ? { proofSignature: verifiedProofSignature } : {}),
           ...(hasJudgeToken ? { judgeToken: effectiveJudgeToken } : {}),
           ...(byokMacrocosmos.trim() || hasByokKey
             ? {
@@ -332,20 +336,31 @@ export function RefractApp({
       const spreadData = (await res.json()) as {
         spread?: SpreadContext;
         trace?: SubnetTraceEntry;
+        hydratedReceipt?: ProofReceipt;
+        proofSignature?: string | null;
         actualCostUsd?: number;
       };
       if (!spreadData.spread || !spreadData.trace) return;
+      if (activeReceiptHashRef.current !== verifiedReceipt.receiptHash) return;
 
-      setReceipt((prev) => {
-        if (prev.receiptHash !== verifiedReceipt.receiptHash) return prev;
-        return {
-          ...prev,
-          spread: spreadData.spread!,
-          subnetTrace: prev.subnetTrace.map((t) =>
-            t.netUid === 13 ? spreadData.trace! : t
-          ),
-        };
-      });
+      if (spreadData.hydratedReceipt) {
+        activeReceiptHashRef.current = spreadData.hydratedReceipt.receiptHash;
+        setReceipt(spreadData.hydratedReceipt);
+        if (spreadData.proofSignature) {
+          setProofSignature(spreadData.proofSignature);
+        }
+      } else {
+        setReceipt((prev) => {
+          if (prev.receiptHash !== verifiedReceipt.receiptHash) return prev;
+          return {
+            ...prev,
+            spread: spreadData.spread!,
+            subnetTrace: prev.subnetTrace.map((t) =>
+              t.netUid === 13 ? spreadData.trace! : t
+            ),
+          };
+        });
+      }
       if (typeof spreadData.actualCostUsd === "number" && spreadData.actualCostUsd > 0) {
         setActualCostUsd((prev) => Number((prev + spreadData.actualCostUsd!).toFixed(6)));
       }
@@ -379,6 +394,7 @@ export function RefractApp({
             `Verification request failed (${res.status})`
         );
       }
+      activeReceiptHashRef.current = data.receipt.receiptHash;
       setReceipt(data.receipt);
       setProofSignature(data.proofSignature ?? null);
       setActivePool(data.pool);
@@ -395,6 +411,7 @@ export function RefractApp({
       if (options?.hydrateSpreadAsync) {
         void triggerAsyncSpread(
           data.receipt,
+          data.proofSignature ?? null,
           options.blockedSubnets ?? disabledSubnets
         );
       }
@@ -429,6 +446,7 @@ export function RefractApp({
         setActiveScenarioId(matched.id);
         setIsClaimEdited(false);
         setDisabledSubnets([]);
+        activeReceiptHashRef.current = data.receipt.receiptHash;
         setReceipt(data.receipt);
         setProofSignature(data.proofSignature ?? null);
         setActivePool(data.pool);
@@ -849,7 +867,7 @@ export function RefractApp({
               [
                 { id: "VERIFY", label: "Check Screenshot", Icon: ShieldCheck },
                 { id: "SELF_PROVE", label: "Prove My Payout", Icon: MailCheck },
-                { id: "BENCHMARK", label: "Benchmark (40+20)", Icon: BarChart3 },
+                { id: "BENCHMARK", label: "Benchmarks", Icon: BarChart3 },
                 { id: "BOTS", label: "Bots & API", Icon: Bot },
               ] as const
             ).map(({ id, label, Icon }) => {
@@ -912,7 +930,7 @@ export function RefractApp({
                 <span>Fail-Closed Primary Diff</span>
                 <span>RFC 6376 DKIM Payout Proof</span>
               </div>
-              <span className="text-zinc-400">Finney Block Timestamped</span>
+              <span className="text-zinc-400">Finney block reference</span>
             </div>
 
             {/* 2-Column Commercial Workspace: Left Rail (Input + Presets) | Right Panel (Above-the-Fold Verdict + Decision-Flip) */}

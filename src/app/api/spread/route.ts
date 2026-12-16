@@ -1,8 +1,18 @@
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import {
+  hydrateClaimReceiptWithSpread,
+  ProofStoreError,
+  verifyProofSignature,
+} from "@/lib/proof-store";
 import { authorizeLivePoolRequest, NO_STORE_HEADERS } from "@/lib/route-guard";
-import type { SpreadContext, SubnetTraceEntry } from "@/lib/schemas";
+import {
+  ProofReceiptSchema,
+  type ProofReceipt,
+  type SpreadContext,
+  type SubnetTraceEntry,
+} from "@/lib/schemas";
 import { buildSn13Keywords, fetchSpreadWithSn13 } from "@/lib/subnets/sn13-macrocosmos";
 
 export const runtime = "nodejs";
@@ -12,6 +22,8 @@ const SpreadRequestSchema = z.object({
   exchange: z.string().max(64).default("UNKNOWN"),
   asset: z.string().min(1).max(32),
   pair: z.string().max(48).nullable().optional(),
+  receipt: ProofReceiptSchema.optional(),
+  proofSignature: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   turnstileToken: z.string().max(2048).optional(),
   judgeToken: z.string().max(256).optional(),
   byok: z
@@ -51,6 +63,25 @@ export async function POST(request: NextRequest) {
   }
 
   const reqData = parsed.data;
+  if (reqData.receipt) {
+    try {
+      if (!verifyProofSignature({ kind: "CLAIM", receipt: reqData.receipt }, reqData.proofSignature)) {
+        return NextResponse.json(
+          { error: "UNSIGNED_OR_INVALID_PROOF_SIGNATURE" },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+    } catch (err) {
+      if (err instanceof ProofStoreError) {
+        return NextResponse.json(
+          { error: err.message },
+          { status: err.statusCode, headers: NO_STORE_HEADERS }
+        );
+      }
+      throw err;
+    }
+  }
+
   const gate = await authorizeLivePoolRequest({
     request,
     byok: reqData.byok,
@@ -70,10 +101,24 @@ export async function POST(request: NextRequest) {
     if (pool !== "BYOK") {
       const cached = await store.getJson<CachedSpreadResult>(cacheKey);
       if (cached) {
+        let hydratedReceipt: ProofReceipt | undefined;
+        let hydratedSignature: string | null | undefined;
+        if (reqData.receipt) {
+          const hydrated = hydrateClaimReceiptWithSpread({
+            receipt: reqData.receipt,
+            proofSignature: reqData.proofSignature,
+            spread: cached.spread,
+            trace: cached.trace,
+          });
+          hydratedReceipt = hydrated.receipt;
+          hydratedSignature = hydrated.proofSignature;
+        }
         return NextResponse.json(
           {
             spread: cached.spread,
             trace: cached.trace,
+            ...(hydratedReceipt ? { hydratedReceipt } : {}),
+            ...(hydratedSignature ? { proofSignature: hydratedSignature } : {}),
             cacheHit: true,
             pool,
             actualCostUsd: 0,
@@ -114,10 +159,25 @@ export async function POST(request: NextRequest) {
         await store.setJson(cacheKey, result, 86_400);
       }
 
+      let hydratedReceipt: ProofReceipt | undefined;
+      let hydratedSignature: string | null | undefined;
+      if (reqData.receipt) {
+        const hydrated = hydrateClaimReceiptWithSpread({
+          receipt: reqData.receipt,
+          proofSignature: reqData.proofSignature,
+          spread: result.spread,
+          trace: result.trace,
+        });
+        hydratedReceipt = hydrated.receipt;
+        hydratedSignature = hydrated.proofSignature;
+      }
+
       return NextResponse.json(
         {
           spread: result.spread,
           trace: result.trace,
+          ...(hydratedReceipt ? { hydratedReceipt } : {}),
+          ...(hydratedSignature ? { proofSignature: hydratedSignature } : {}),
           cacheHit: false,
           pool,
           actualCostUsd,

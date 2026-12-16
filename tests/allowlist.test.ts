@@ -8,6 +8,7 @@ import {
   fetchOfficialSource,
   flattenBinanceCmsBody,
   isAllowlistedUrl,
+  isPrimaryAnnouncementPath,
 } from "../src/lib/allowlist";
 
 describe("SSRF allowlist and Binance CMS helpers", () => {
@@ -21,6 +22,22 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
       true
     );
     expect(isAllowlistedUrl("https://blog.coinbase.com/some-notice")).toBe(true);
+    expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/help/okx-to-delist-abc-usdt")
+    ).toBe(true);
+    expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/markets/index/meta-usd")
+    ).toBe(false);
+    expect(
+      isPrimaryAnnouncementPath(
+        "https://www.sec.gov/newsroom/press-releases/2026-100-sec-proposal-custody-crypto-assets"
+      )
+    ).toBe(true);
+    expect(
+      isPrimaryAnnouncementPath(
+        "https://www.sec.gov/featured-topics/crypto-task-force/cryptosec"
+      )
+    ).toBe(false);
   });
 
   it("blocks HTTP, private IPs, credentials, and lookalike domains", () => {

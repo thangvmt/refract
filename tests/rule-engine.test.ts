@@ -680,4 +680,103 @@ describe("deterministic rule engine", () => {
     expect(marginParsed.officialClaim.scope).toBe("FULL_ASSET");
     expect(marginParsed.officialClaim.asset).toBe("PNUT");
   });
+
+  it("handles v3.2 multi-asset claims, case-sensitive ticker checks, SEC domain priority, and non-announcement market/topic guards", () => {
+    const okxMultiAsset: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-16T08:00:00.000Z",
+      title: "OKX to list Exchange OS perpetual futures for META, MAGS",
+      bodyText:
+        "The following contracts will be opened for trading on December 17, 2026 at 07:15 UTC: META/USD, MAGS/USD.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const multiAssetOutcome = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "META, MAGS",
+        pair: "META/USD",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-17",
+        quote: "OKX will list META/USD perpetual futures on Dec 17, 2026.",
+      },
+      okxMultiAsset
+    );
+    expect(multiAssetOutcome.verdict).toBe("VERIFIED");
+
+    // Lowercase English word "core" in unrelated notice must NOT match uppercase asset CORE -> UNVERIFIED, never REFUTED
+    const unrelatedPnutNotice: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-pnutusdt",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-10T08:00:00.000Z",
+      title: "OKX to delist perpetual futures for PNUTUSDT",
+      bodyText:
+        "At the core of our risk management policy, OKX will delist PNUT/USDT perpetual futures on Dec 10, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const coreMarginMiss = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "CORE",
+        pair: "CORE/USDT",
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-18",
+        quote: "OKX will delist CORE/USDT margin trading pair on Dec 18, 2026.",
+      },
+      unrelatedPnutNotice
+    );
+    expect(coreMarginMiss.verdict).toBe("UNVERIFIED");
+
+    // Non-announcement OKX /markets/index/* and SEC /featured-topics/* must fail closed UNVERIFIED
+    const marketIndexRes = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "META",
+        pair: "META/USD",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-22",
+        quote: "OKX will list META/USD on Dec 22, 2026.",
+      },
+      {
+        ...okxMultiAsset,
+        officialUrl: "https://www.okx.com/markets/index/meta-usd",
+      }
+    );
+    expect(marketIndexRes.verdict).toBe("UNVERIFIED");
+
+    const secTopicRes = evaluateClaim(
+      {
+        exchange: "SEC",
+        asset: "CRYPTO",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "REGULATORY_ACTION",
+        effectiveDate: "2026-12-16",
+        quote: "SEC issues new digital asset enforcement release.",
+      },
+      {
+        officialUrl: "https://www.sec.gov/featured-topics/crypto-task-force/cryptosec",
+        domain: "www.sec.gov",
+        publishedUtc: null,
+        title: "Crypto Task Force Overview",
+        bodyText: "Exchange listing and trading framework discussions.",
+        fetchedVia: "DIRECT_HTML",
+      }
+    );
+    expect(secTopicRes.verdict).toBe("UNVERIFIED");
+
+    // Official SEC press release mentioning "listing" must stay REGULATORY_ACTION
+    const secPressWithListingWord = extractOfficialFieldsFromText({
+      officialUrl: "https://www.sec.gov/newsroom/press-releases/2026-140-sec-crypto-rule",
+      domain: "www.sec.gov",
+      publishedUtc: null,
+      title: "SEC Issues Statement on Digital Asset Disclosure",
+      bodyText: "WASHINGTON - Dec. 15, 2026 - The SEC staff issued guidance mentioning token listing criteria.",
+      fetchedVia: "DIRECT_HTML",
+    });
+    expect(secPressWithListingWord.officialClaim.action).toBe("REGULATORY_ACTION");
+  });
 });

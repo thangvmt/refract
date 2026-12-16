@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { isAllowlistedUrl } from "./allowlist";
+import {
+  isAllowlistedUrl,
+  isPrimaryAnnouncementPathOnAllowlistedHost,
+} from "./allowlist";
 import type {
   ClaimAction,
   ClaimFields,
@@ -61,6 +64,26 @@ export function normalizeExchange(raw: string): string {
 
 export function normalizeAsset(raw: string): string {
   return raw.trim().toUpperCase().replace(/^\$/, "").replace(/\s+/g, "");
+}
+
+export function parseClaimAssets(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[,;/]+|\s+\band\b\s+|\s*&\s*/i)) {
+    const clean = normalizeAsset(part);
+    if (!clean || clean === "UNKNOWN" || clean === "CRYPTO" || clean === "AND" || clean === "OR") {
+      continue;
+    }
+    if (!seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export function normalizePair(raw: string | null): string | null {
@@ -137,6 +160,15 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   const isRegulatorDomain = domain === "www.sec.gov" || domain === "www.cftc.gov";
 
   if (
+    isRegulatorDomain &&
+    /\b(?:sec|cftc|commission|enforcement|litigation|charges|approves|proposes|seeks|issues|publishes|statement|settlement|crypto|digital asset)\b/i.test(
+      combined
+    )
+  ) {
+    return "REGULATORY_ACTION";
+  }
+
+  if (
     /\b(?:risk limit adjustment|adjustment of risk limits?|margin parameters?|funding rate interval|tick size|collateral and lending|network upgrade|maintenance update)\b/i.test(
       title
     ) &&
@@ -154,7 +186,7 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   }
 
   if (
-    /will delist|will be delisting|delisting of|decide to delist|\bto delist\s+(?:perpetual|\d+\s+tokens?|several|margin|spot|[A-Z0-9]{2,12})\b|cease trading on all spot trading pairs for/i.test(
+    /will delist|will be delisting|delisting of|decide to delist|\bto delist\s+(?:perpetual|\d+\s+tokens?|several|margin|spot|[a-z0-9]{2,12})\b|cease trading on all spot trading pairs for/i.test(
       combined
     )
   ) {
@@ -417,7 +449,7 @@ export function extractOfficialFieldsFromText(
     } else if (
       targetAsset &&
       targetAsset !== "UNKNOWN" &&
-      new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)
+      new RegExp(`\\b${escapeRegex(targetAsset)}\\b`).test(combined)
     ) {
       asset = targetAsset;
       matchedPair = effectivePairs[0];
@@ -439,7 +471,7 @@ export function extractOfficialFieldsFromText(
     const targetAsset = normalizeAsset(hintedAsset);
     if (
       targetAsset !== "UNKNOWN" &&
-      new RegExp(`\\b${targetAsset}\\b`, "i").test(combined)
+      new RegExp(`\\b${escapeRegex(targetAsset)}\\b`).test(combined)
     ) {
       asset = targetAsset;
     }
@@ -453,7 +485,7 @@ export function extractOfficialFieldsFromText(
     ]);
     const parenTitle = source.title.match(/\(([A-Z0-9]{2,10})\)/);
     const titleVerb = source.title.match(
-      /\b(?:will\s+delist|will\s+list|to\s+delist|to\s+list|delist|list|listing\s+of|delisting\s+of)\s+([A-Z0-9]{2,10})\b/
+      /\b(?:[Ww]ill\s+[Dd]elist|[Ww]ill\s+[Ll]ist|[Tt]o\s+[Dd]elist|[Tt]o\s+[Ll]ist|[Dd]elist|[Ll]ist|[Ll]isting\s+of|[Dd]elisting\s+of)\s+([A-Z0-9]{2,10})\b/
     );
     const bodyParen = source.bodyText.slice(0, 600).match(/\(([A-Z0-9]{2,10})\)/);
     const candidate =
@@ -717,13 +749,37 @@ export function evaluateClaim(
   if (!source || !isAllowlistedUrl(source.officialUrl)) {
     return buildMissingSourceOutcome();
   }
+  if (!isPrimaryAnnouncementPathOnAllowlistedHost(source.officialUrl)) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        "Fail-closed: retrieved allowlisted URL is a market/topic index page rather than an official announcement or press release.",
+      officialClaim: null,
+      fieldDiffs: [
+        {
+          field: "exchange",
+          claimedValue: normalizeExchange(rawClaim.exchange),
+          officialValue: null,
+          status: "MISSING",
+        },
+      ],
+      sourceProof: null,
+    };
+  }
 
   const claimedExchange = normalizeExchange(rawClaim.exchange);
-  const claimedAsset = normalizeAsset(rawClaim.asset);
   const { validPairs: claimedPairs, invalidTokens: invalidPairTokens } = parseClaimPairs(
     rawClaim.pair,
     rawClaim.pairs
   );
+  const claimedAssets = parseClaimAssets(rawClaim.asset);
+  const primaryPairBase = claimedPairs[0]?.split("/")[0] ?? null;
+  const claimedAsset =
+    claimedAssets.length > 1
+      ? (primaryPairBase && claimedAssets.includes(primaryPairBase)
+          ? primaryPairBase
+          : claimedAssets[0])
+      : normalizeAsset(rawClaim.asset);
   const claimedPair = claimedPairs[0] ?? null;
   const claimedDate = normalizeDate(rawClaim.effectiveDate);
 

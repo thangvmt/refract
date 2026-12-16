@@ -130,17 +130,55 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
     const okxRes = await queryDirectOfficialFeeds({
       claim: {
         exchange: "OKX",
-        asset: "META",
+        asset: "META, MAGS",
         pair: "META/USD",
         scope: "SPECIFIC_PAIR",
         action: "LISTING",
         effectiveDate: "2026-12-17",
-        quote: "OKX to list META perpetual futures on Dec 17, 2026.",
+        quote: "OKX to list META, MAGS perpetual futures on Dec 17, 2026.",
       },
       fetchImpl: okxFetch,
     });
     expect(okxRes.urls).toContain(
       "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags"
+    );
+
+    const genericOkxFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("okx.com") && url.includes("announcements-delistings")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                details: [
+                  {
+                    title: "OKX to delist several margin trading pairs",
+                    url: "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20261216",
+                    pTime: String(Date.parse("2026-12-16T08:00:00Z")),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    };
+    const genericOkxRes = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "CORE",
+        pair: "CORE/USDT",
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-18",
+        quote: "OKX to delist several margin trading pairs including CORE/USDT.",
+      },
+      fetchImpl: genericOkxFetch,
+    });
+    expect(genericOkxRes.urls).toContain(
+      "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20261216"
     );
   });
 

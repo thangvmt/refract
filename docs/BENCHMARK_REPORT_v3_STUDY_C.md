@@ -1,5 +1,7 @@
 # Refract Engine v3 - Study C Benchmark Report (Disjoint Direct-Feed Holdout)
 
+> **Pre-registered Success Bars Status: `NOT MET` (Exploratory Amended Holdout):** Preregistration targeted `>= 6/8` real-event accuracy (actual: `5/8`) and `0/8` real-event false-`REFUTED` (actual: `1/8` on `ev_v3_02_okx`), while meeting `0/12` (`0.0%`) negative `false-VERIFIED`. See Section 4 for the full preregistration deviation log and the Blind PNG Baseline `11/20` empty-query caveat.
+
 > **Disjoint Separation:** Frozen Study A (`docs/BENCHMARK_REPORT_v1.md`) and Study B (`docs/BENCHMARK_REPORT_v2_PROSPECTIVE.md`) remain untouched. Study C tests locked **Engine v3.1** (parallel Direct Official Feeds + SN22 Desearch + OKX/PERP/risk-limit hardening) on **20 strictly disjoint post-2026-12-08 cases** against an **apples-to-apples Blind PNG Baseline** (both systems receive only the same PNG bytes).
 
 ## 1. Headline Results (Refract v3 vs. Equal-Input Blind PNG Baseline)
@@ -32,4 +34,13 @@
 - **Non-announcement OKX `/markets/` pages (`ctrl_v3_refuted_02_date_plus_5`, `ctrl_v3_refuted_03_action_flip_a`):** SN22 returned `www.okx.com/markets/index/meta-usd` rather than `/help/` announcements, causing Refract to fail closed `UNVERIFIED` instead of `REFUTED`.
 - **SEC topic-page ordering (`ctrl_v3_unverified_04_sec_fake`):** `detectActionFromOfficialText` matched exchange listing substrings on `www.sec.gov/featured-topics/crypto-task-force/cryptosec` before checking `isRegulatorDomain`, turning an uncorroborated fake `REGULATORY_ACTION` into `REFUTED` instead of `UNVERIFIED`.
 - **Methodology Lock:** Engine v3.1 (commit `a81522b`) was intentionally kept frozen after Study C execution with zero post-hoc tuning on benchmark data (`CODE = STUDY_C_BENCHMARK = UI = README`).
+
+## 4. Deviations from Preregistration & Blind PNG Baseline Empty-Query Caveat
+
+- **Pre-registered Success Bars Grade (`NOT MET`):**
+  - Negative `false-VERIFIED` (`n = 12`): **MET (`0 / 12`)** vs. target `0 / 12`.
+  - Real-Event Accuracy (`n = 8`): **NOT MET (`5 / 8`, `62.5%`)** vs. target `>= 6 / 8` (`75.0%`).
+  - Real-Event False-`REFUTED` (`n = 8`): **NOT MET (`1 / 8`, `ev_v3_02_okx`)** vs. target `0 / 8`.
+- **Deviations from Preregistration (`1bf57c2` -> `28341f9`):** `docs/PREREGISTRATION_BENCHMARK_v3_STUDY_C.md` was initially committed at `23:06` (`1bf57c2`) and amended 5 minutes later at `23:11` (`28341f9`) after inspecting candidate feed coverage (widening the collection cutoff from `2026-12-14` to `2026-12-08`, adjusting disjoint source exclusions to `dataset-manifest.json`, and adding OKX direct feed configuration alongside Engine v3.1 commit `a81522b`). Study C is therefore classified honestly as an **exploratory amended holdout**, while **Study D (`docs/PREREGISTRATION_BENCHMARK_v4_STUDY_D.md`)** enforces a strict zero-amendment preregistration lock before any live run.
+- **Blind PNG Baseline `11 / 20` Empty-Query Caveat:** In `scripts/benchmark-v3-study-c.mjs`, the baseline query extractor capped SN64 vision responses at `max_tokens: 180`. Because `Qwen/Qwen4-35B-A3B-TEE` emits `<think>` tokens before JSON, **`11 / 20` baseline rows produced an empty `derived_search_query`** and skipped SN22 search completely. Stratified on rows where the baseline actually emitted a query: on real events (`n = 3`), both Blind PNG Baseline and Refract scored **`3 / 3` (`100.0%`)**; on subtle-edit `REFUTED` controls with a non-empty baseline query (`n = 3`), Refract scored **`3 / 3` (`100.0%`)** vs. Blind PNG Baseline **`1 / 3` (`33.3%`)**. Study D increases `max_tokens` to `900` with plain-text fallback to target `0 / 20` empty baseline queries.
 

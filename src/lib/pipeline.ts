@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { fetchOfficialSource, isAllowlistedUrl } from "./allowlist";
+import { fetchOfficialSource, isAllowlistedUrl, isPrimaryAnnouncementPath } from "./allowlist";
 import { fetchFinneyBlockAnchor } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
 import { queryDirectOfficialFeeds } from "./official-feeds";
-import { computeReceiptHash, evaluateClaim, type SourceVerificationInput } from "./rule-engine";
+import { computeReceiptHash, evaluateClaim, parseClaimAssets, type SourceVerificationInput } from "./rule-engine";
 import {
   ProofReceiptSchema,
   type ClaimFields,
@@ -195,7 +195,9 @@ export async function runVerificationPipeline(
 
   // Run Finney block anchor & SN13 social spread check in parallel with official source lookup
   const finneyAnchorPromise = (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
-  const sn13Keywords = buildSn13Keywords(claim.exchange, claim.asset, claim.pair);
+  const parsedAssets = parseClaimAssets(claim.asset);
+  const primaryAssetForSn13 = parsedAssets[0] ?? claim.asset;
+  const sn13Keywords = buildSn13Keywords(claim.exchange, primaryAssetForSn13, claim.pair);
 
   const spreadPromise =
     disabled.has(13) || input.deferSpread
@@ -268,7 +270,7 @@ export async function runVerificationPipeline(
         /^(https:\/\/announcements\.bybit\.com)\/(?!en(?:-US)?\/)[a-z]{2}(?:-[A-Za-z]{2,4})?(\/article\/)/i,
         "$1/en$2"
       );
-      if (!candidateUrls.includes(normalizedHitUrl)) {
+      if (isPrimaryAnnouncementPath(normalizedHitUrl) && !candidateUrls.includes(normalizedHitUrl)) {
         candidateUrls.push(normalizedHitUrl);
       }
     }
@@ -288,12 +290,21 @@ export async function runVerificationPipeline(
 
   let sourceRecord: SourceVerificationInput | null = null;
   if (candidateUrls.length > 0) {
-    const assetToken = claim.asset.trim().replace(/[^A-Za-z0-9]/g, "");
+    const assetTokens = parseClaimAssets(claim.asset)
+      .map((a) => a.replace(/[^A-Za-z0-9]/g, ""))
+      .filter((a) => a.length >= 2);
+    const fallbackAssetToken = claim.asset.trim().replace(/[^A-Za-z0-9]/g, "");
+    const effectiveAssetTokens =
+      assetTokens.length > 0
+        ? assetTokens
+        : fallbackAssetToken &&
+            fallbackAssetToken.toUpperCase() !== "UNKNOWN" &&
+            fallbackAssetToken.toUpperCase() !== "CRYPTO"
+          ? [fallbackAssetToken]
+          : [];
     const assetMatcher =
-      assetToken &&
-      assetToken.toUpperCase() !== "UNKNOWN" &&
-      assetToken.toUpperCase() !== "CRYPTO"
-        ? new RegExp(`\\b${assetToken}`, "i")
+      effectiveAssetTokens.length > 0
+        ? new RegExp(`\\b(?:${effectiveAssetTokens.join("|")})\\b`)
         : null;
     const pairSymbol = claim.pair ? claim.pair.replace("/", "") : null;
     const quoteTerms = (claim.quote.match(/\b[A-Za-z0-9-]{4,20}\b/g) ?? [])

@@ -1,5 +1,5 @@
-import { isAllowlistedUrl } from "./allowlist";
-import { normalizeAsset, normalizeExchange } from "./rule-engine";
+import { isAllowlistedUrl, isPrimaryAnnouncementPath } from "./allowlist";
+import { normalizeAsset, normalizeExchange, parseClaimAssets } from "./rule-engine";
 import type { ClaimFields, SubnetTraceEntry } from "./schemas";
 
 export interface DirectFeedCandidate {
@@ -283,16 +283,26 @@ export function scoreFeedCandidate(
   claim: ClaimFields
 ): number {
   const titleLower = candidate.title.toLowerCase();
-  const asset = normalizeAsset(claim.asset ?? "UNKNOWN");
-  const hasSpecificAsset =
-    asset.length >= 2 && asset !== "UNKNOWN" && asset !== "CRYPTO";
+  const parsedAssets = parseClaimAssets(claim.asset);
+  const singleAsset = normalizeAsset(claim.asset ?? "UNKNOWN");
+  const candidateAssets =
+    parsedAssets.length > 0
+      ? parsedAssets
+      : singleAsset.length >= 2 && singleAsset !== "UNKNOWN" && singleAsset !== "CRYPTO"
+        ? [singleAsset]
+        : [];
   const quoteClaim = (claim.quote ?? "").toLowerCase();
 
   let score = 0;
 
-  if (hasSpecificAsset && new RegExp(`\\b${asset.replace(/[^A-Z0-9]/gi, "")}`, "i").test(candidate.title)) {
-    score += 12;
+  let assetScore = 0;
+  for (const sym of candidateAssets) {
+    const cleanSym = sym.replace(/[^A-Z0-9]/gi, "");
+    if (cleanSym.length >= 2 && new RegExp(`\\b${cleanSym}\\b`, "i").test(candidate.title)) {
+      assetScore = Math.min(16, assetScore === 0 ? 12 : assetScore + 4);
+    }
   }
+  score += assetScore;
 
   const pairTokens = [
     ...(claim.pairs ?? []),
@@ -329,6 +339,26 @@ export function scoreFeedCandidate(
       /\b(?:sec|approves|proposes|charges|hosts|publishes|seeks)\b/i.test(titleLower))
   ) {
     score += 6;
+  }
+
+  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs")
+  if (
+    assetScore === 0 &&
+    (claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
+    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs)\b/i.test(titleLower)
+  ) {
+    const sameExchange =
+      normalizeExchange(claim.exchange ?? "UNKNOWN") === "UNKNOWN" ||
+      candidate.sourceLabel.toUpperCase().includes(normalizeExchange(claim.exchange ?? ""));
+    const claimTs = claim.effectiveDate ? Date.parse(claim.effectiveDate) : Number.NaN;
+    const pubTs = candidate.publishedUtc ? Date.parse(candidate.publishedUtc) : Number.NaN;
+    const nearWindow =
+      Number.isFinite(claimTs) && Number.isFinite(pubTs)
+        ? Math.abs(claimTs - pubTs) <= 6 * 86_400_000
+        : false;
+    if (sameExchange && (nearWindow || /\b(?:margin|spot)\b/i.test(quoteClaim))) {
+      score += 4;
+    }
   }
 
   const claimMentionsRiskOrPromo =
@@ -402,13 +432,14 @@ export async function queryDirectOfficialFeeds(params: {
   }
 
   const ranked = [...dedup.values()]
+    .filter((candidate) => isPrimaryAnnouncementPath(candidate.url))
     .map((candidate) => ({
       candidate,
       score: scoreFeedCandidate(candidate, params.claim),
     }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
+    .slice(0, 6);
 
   return {
     urls: ranked.map((r) => r.candidate.url),

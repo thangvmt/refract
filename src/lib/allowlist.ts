@@ -87,6 +87,53 @@ export function isAllowlistedUrl(rawUrl: string): boolean {
   }
 }
 
+export function isPrimaryAnnouncementPathOnAllowlistedHost(rawUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!OFFICIAL_PRIMARY_ALLOWLIST.has(host)) {
+    return true;
+  }
+  const pathname = parsed.pathname;
+  switch (host) {
+    case "www.binance.com":
+      return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?support\/announcement\/.+/i.test(pathname);
+    case "www.okx.com":
+      return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?help\/.+/i.test(pathname);
+    case "announcements.bybit.com":
+      return /\/article\/.+/i.test(pathname);
+    case "upbit.com":
+      return (
+        /^\/service_center\/notice\/.+/i.test(pathname) ||
+        (/^\/service_center\/notice\/?$/i.test(pathname) && parsed.searchParams.has("id"))
+      );
+    case "www.sec.gov":
+      return /^\/(?:newsroom\/press-releases|news\/press-release|litigation|enforcement-litigation)\/.+/i.test(
+        pathname
+      );
+    case "www.cftc.gov":
+      return /^\/PressRoom\/PressReleases\/.+/i.test(pathname);
+    case "blog.coinbase.com":
+      return pathname.replace(/\/+$/, "").length > 0;
+    case "www.coinbase.com":
+      return /^\/blog\/.+/i.test(pathname);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Restricts verification and search hits to official announcement / press-release paths,
+ * blocking generic market ticker index pages (/markets/index/*) or topic hubs (/featured-topics/*).
+ */
+export function isPrimaryAnnouncementPath(rawUrl: string): boolean {
+  return isAllowlistedUrl(rawUrl) && isPrimaryAnnouncementPathOnAllowlistedHost(rawUrl);
+}
+
 /**
  * Extracts the Binance announcement articleCode from URLs such as
  * https://www.binance.com/en/support/announcement/detail/<32-hex-code>

@@ -2,7 +2,14 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { z } from "zod";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
 import { resolveBudgetStore } from "./route-guard";
-import { FinneyAnchorSchema, ProofReceiptSchema, type ProofReceipt } from "./schemas";
+import {
+  FinneyAnchorSchema,
+  ProofReceiptSchema,
+  type ProofReceipt,
+  type SpreadContext,
+  type SubnetTraceEntry,
+} from "./schemas";
+import { computeReceiptHash } from "./rule-engine";
 import { runSnapshotReplay, type SnapshotScenario } from "./snapshots";
 
 export type SnapshotScenarioId = SnapshotScenario["id"];
@@ -111,9 +118,9 @@ export const SignedProofSubmitSchema = z.discriminatedUnion("kind", [
 ]);
 
 export class ProofStoreError extends Error {
-  readonly statusCode: 400 | 403 | 409;
+  readonly statusCode: 400 | 403 | 409 | 503;
 
-  constructor(message: string, statusCode: 400 | 403 | 409) {
+  constructor(message: string, statusCode: 400 | 403 | 409 | 503) {
     super(message);
     this.name = "ProofStoreError";
     this.statusCode = statusCode;
@@ -197,12 +204,20 @@ const globalSecretHolder = globalThis as typeof globalThis & {
   __refractProofSecret?: string;
 };
 
+function isProductionRuntime(): boolean {
+  return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+}
+
 function getProofSigningSecret(): string {
-  const configured =
-    process.env.PROOF_SIGNING_SECRET?.trim() ||
-    process.env.JUDGE_ACCESS_TOKEN?.trim();
+  const configured = process.env.PROOF_SIGNING_SECRET?.trim();
   if (configured && configured.length >= 16) {
     return configured;
+  }
+  if (isProductionRuntime()) {
+    throw new ProofStoreError(
+      "PROOF_SIGNING_NOT_CONFIGURED: set PROOF_SIGNING_SECRET (>= 16 chars) in production",
+      503
+    );
   }
   if (!globalSecretHolder.__refractProofSecret) {
     globalSecretHolder.__refractProofSecret = randomBytes(32).toString("hex");
@@ -216,18 +231,65 @@ export function signProofPayload(payload: StoredProofPayload): string {
     .digest("hex");
 }
 
+export function trySignProofPayload(payload: StoredProofPayload): string | null {
+  try {
+    return signProofPayload(payload);
+  } catch (err) {
+    if (err instanceof ProofStoreError && err.statusCode === 503) {
+      return null;
+    }
+    throw err;
+  }
+}
+
 export function verifyProofSignature(
   payload: StoredProofPayload,
   signature: string | undefined
 ): boolean {
+  const expected = signProofPayload(payload);
   if (!signature || !/^[a-f0-9]{64}$/i.test(signature.trim())) {
     return false;
   }
-  const expected = signProofPayload(payload);
   const a = Buffer.from(signature.trim().toLowerCase(), "utf8");
   const b = Buffer.from(expected.toLowerCase(), "utf8");
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+export function hydrateClaimReceiptWithSpread(params: {
+  receipt: ProofReceipt;
+  proofSignature: string | undefined;
+  spread: SpreadContext;
+  trace: SubnetTraceEntry;
+}): { receipt: ProofReceipt; proofSignature: string | null } {
+  if (!verifyProofSignature({ kind: "CLAIM", receipt: params.receipt }, params.proofSignature)) {
+    throw new ProofStoreError("UNSIGNED_OR_INVALID_PROOF_SIGNATURE", 403);
+  }
+  const hasSn13 = params.receipt.subnetTrace.some((t) => t.netUid === 13);
+  const nextTrace = hasSn13
+    ? params.receipt.subnetTrace.map((t) => (t.netUid === 13 ? params.trace : t))
+    : [...params.receipt.subnetTrace, params.trace];
+
+  const {
+    receiptHash: _prevHash,
+    generatedAtUtc,
+    ...receiptBodyBase
+  } = params.receipt;
+  void _prevHash;
+  const updatedBody = {
+    ...receiptBodyBase,
+    spread: params.spread,
+    subnetTrace: nextTrace,
+  };
+  const hydrated = ProofReceiptSchema.parse({
+    ...updatedBody,
+    receiptHash: computeReceiptHash(updatedBody),
+    generatedAtUtc,
+  });
+  return {
+    receipt: hydrated,
+    proofSignature: trySignProofPayload({ kind: "CLAIM", receipt: hydrated }),
+  };
 }
 
 export function extractReceiptHash(payload: StoredProofPayload): string {

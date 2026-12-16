@@ -1,16 +1,35 @@
-import { describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
+import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryBudgetStore } from "../src/lib/budget-guard";
 import { createDemoSignedEmail, verifyDkimEmail } from "../src/lib/dkim-verify";
 import {
+  canonicalizeJson,
   deriveServerProofId,
   getStoredProof,
+  hydrateClaimReceiptWithSpread,
   ProofStoreError,
   saveStoredProof,
   signProofPayload,
+  trySignProofPayload,
 } from "../src/lib/proof-store";
 import { runSnapshotReplay } from "../src/lib/snapshots";
 
 describe("Public /proof/[id] receipt store, server HMAC signatures & PII sanitation", () => {
+  const origProofSecret = process.env.PROOF_SIGNING_SECRET;
+  const origJudgeToken = process.env.JUDGE_ACCESS_TOKEN;
+  const origNodeEnv = process.env.NODE_ENV;
+  const origVercel = process.env.VERCEL;
+
+  afterEach(() => {
+    if (origProofSecret === undefined) delete process.env.PROOF_SIGNING_SECRET;
+    else process.env.PROOF_SIGNING_SECRET = origProofSecret;
+    if (origJudgeToken === undefined) delete process.env.JUDGE_ACCESS_TOKEN;
+    else process.env.JUDGE_ACCESS_TOKEN = origJudgeToken;
+    if (origNodeEnv === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV;
+    else (process.env as Record<string, string | undefined>).NODE_ENV = origNodeEnv;
+    if (origVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = origVercel;
+  });
   it("saves and retrieves server-signed CLAIM and EMAIL proofs deterministically", async () => {
     const store = createMemoryBudgetStore();
     const claimReceipt = runSnapshotReplay({ snapshotId: "binance_chr_all_spot_refuted" });
@@ -152,5 +171,105 @@ describe("Public /proof/[id] receipt store, server HMAC signatures & PII sanitat
 
     const missing = await getStoredProof("deadbeef1234", store);
     expect(missing).toBeNull();
+  });
+
+  it("never falls back to JUDGE_ACCESS_TOKEN and fails closed HTTP 503 in unconfigured production (P1-A)", async () => {
+    const store = createMemoryBudgetStore();
+    delete process.env.PROOF_SIGNING_SECRET;
+    process.env.JUDGE_ACCESS_TOKEN = "public-judge-token-shared-with-judges";
+
+    const receipt = runSnapshotReplay({ snapshotId: "binance_chr_btc_verified" });
+    const payload = { kind: "CLAIM" as const, receipt };
+    const forgedWithJudgeToken = createHmac("sha256", process.env.JUDGE_ACCESS_TOKEN)
+      .update(canonicalizeJson(payload), "utf8")
+      .digest("hex");
+
+    await expect(
+      saveStoredProof(
+        { kind: "CLAIM", receipt, proofSignature: forgedWithJudgeToken },
+        store
+      )
+    ).rejects.toMatchObject({ statusCode: 403, message: "UNSIGNED_OR_INVALID_PROOF_SIGNATURE" });
+
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    expect(trySignProofPayload(payload)).toBeNull();
+    await expect(
+      saveStoredProof(
+        { kind: "CLAIM", receipt, proofSignature: forgedWithJudgeToken },
+        store
+      )
+    ).rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  it("re-signs hydrated SN13 spread receipts on server so Publish /proof Link succeeds after async SN13 (P0)", async () => {
+    process.env.PROOF_SIGNING_SECRET = "dedicated-production-proof-secret-32b";
+    const store = createMemoryBudgetStore();
+    const baseReceipt = runSnapshotReplay({ snapshotId: "binance_chr_btc_verified" });
+    const baseSig = signProofPayload({ kind: "CLAIM", receipt: baseReceipt });
+
+    const newSpread = {
+      status: "LIVE_SUBNET" as const,
+      sampleSizeN: 3,
+      firstSeenUtc: "2025-12-10T03:01:00.000Z",
+      earliestPosts: [
+        {
+          platform: "X" as const,
+          author: "@binance",
+          url: "https://x.com/binance/status/12345",
+          timestampUtc: "2025-12-10T03:01:00.000Z",
+          snippet: "Notice of Removal of Spot Trading Pairs - CHR/BTC",
+        },
+      ],
+    };
+    const newTrace = {
+      netUid: 13 as const,
+      name: "Data Universe OnDemand",
+      endpoint: "https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData",
+      status: "LIVE_SUBNET" as const,
+      httpStatus: 200,
+      latencyMs: 912,
+      actualCostUsd: 0.0003,
+      payloadSha256: "b".repeat(64),
+      role: "Async social spread hydrated",
+    };
+
+    // Client-side spread mutation without server re-sign MUST be rejected (403)
+    const unresignedClientReceipt = {
+      ...baseReceipt,
+      spread: newSpread,
+      subnetTrace: baseReceipt.subnetTrace.map((t) => (t.netUid === 13 ? newTrace : t)),
+    };
+    await expect(
+      saveStoredProof(
+        { kind: "CLAIM", receipt: unresignedClientReceipt, proofSignature: baseSig },
+        store
+      )
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // Invalid base signature passed to hydrateClaimReceiptWithSpread MUST fail (403)
+    expect(() =>
+      hydrateClaimReceiptWithSpread({
+        receipt: baseReceipt,
+        proofSignature: "a".repeat(64),
+        spread: newSpread,
+        trace: newTrace,
+      })
+    ).toThrow(ProofStoreError);
+
+    // Server hydration produces fresh valid receipt + proofSignature accepted by saveStoredProof
+    const hydrated = hydrateClaimReceiptWithSpread({
+      receipt: baseReceipt,
+      proofSignature: baseSig,
+      spread: newSpread,
+      trace: newTrace,
+    });
+    expect(hydrated.proofSignature).toMatch(/^[a-f0-9]{64}$/);
+    expect(hydrated.receipt.spread.sampleSizeN).toBe(3);
+
+    const saved = await saveStoredProof(
+      { kind: "CLAIM", receipt: hydrated.receipt, proofSignature: hydrated.proofSignature ?? undefined },
+      store
+    );
+    expect(saved.receiptHash).toBe(hydrated.receipt.receiptHash);
   });
 });
