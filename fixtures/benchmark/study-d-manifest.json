@@ -1,0 +1,531 @@
+{
+  "schemaVersion": "4.0-study-d",
+  "engineCommit": "cfdc79f",
+  "runTimestampUtc": "2026-12-16T17:36:36.385Z",
+  "primary48hCutoffIso": "2026-12-14T17:36:36.385Z",
+  "secondary14dCutoffIso": "2026-12-02T17:36:36.385Z",
+  "disjointFromABC": true,
+  "counts": {
+    "realEvents": 8,
+    "primary48hRealEvents": 2,
+    "secondary14dRealEvents": 6,
+    "subtleEditRefuted": 8,
+    "missingSourceUnverified": 4,
+    "total": 20
+  },
+  "events": [
+    {
+      "event_id": "ev_v4_01_binance",
+      "split": "study_d_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/2f39c62edfab485c8b9127b7ea4d14a9",
+      "published_utc": "2026-12-15T11:45:14.987Z",
+      "archived_excerpt": "BINANCE will delist PNUT (trading) effective 2026-12-16. Reference notice: Binance Margin Will Delist PNUT on 2026-12-16",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "BINANCE will delist PNUT (trading) effective 2026-12-16. Reference notice: Binance Margin Will Delist PNUT on 2026-12-16"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_01_binance.png",
+      "screenshot_sha256": "bac2388dacf88f053f179c0b9e2404b01bc0e15d166792d961d253d7c58a2135"
+    },
+    {
+      "event_id": "ev_v4_02_binance",
+      "split": "study_d_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/6c4e4c32a51e47b58d939aa3a2f94908",
+      "published_utc": "2026-12-15T09:30:02.742Z",
+      "archived_excerpt": "BINANCE will delist ADX (trading) effective 2026-12-18. Reference notice: Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ADX",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "BINANCE will delist ADX (trading) effective 2026-12-18. Reference notice: Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_02_binance.png",
+      "screenshot_sha256": "f2f321506178bf6b92c71a824ab267d8f1498946326a4f2dd4032a0eda814aec"
+    },
+    {
+      "event_id": "ev_v4_03_okx",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-mdb-snps-intu-and-eqt",
+      "published_utc": "2026-12-10T07:05:09.227Z",
+      "archived_excerpt": "OKX will list MDB/USDT, SNPS/USDT, INTU/USDT, EQT/USDT (SPECIFIC_PAIR) effective 2026-12-10. Reference notice: OKX to list TradFi perpetual futures for MDB, SNPS, INTU and EQT",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "MDB",
+        "pair": "MDB/USDT",
+        "pairs": [
+          "MDB/USDT",
+          "SNPS/USDT",
+          "INTU/USDT",
+          "EQT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will list MDB/USDT, SNPS/USDT, INTU/USDT, EQT/USDT (SPECIFIC_PAIR) effective 2026-12-10. Reference notice: OKX to list TradFi perpetual futures for MDB, SNPS, INTU and EQT"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_03_okx.png",
+      "screenshot_sha256": "62d1d25c79a27ff9647a3bebdbd08b3e72b0bdf60fe7774e735be9a0119232f0"
+    },
+    {
+      "event_id": "ev_v4_04_okx",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchangeos-perpetual-futures-for-xag-ant-skhy-and-more",
+      "published_utc": "2026-12-09T03:30:15.192Z",
+      "archived_excerpt": "OKX will list ANT/USD, SKHY/USD, EBAY/USD, DRAM/USD, XAG/USD, US500/USD, US100/USD, JP225/USD (SPECIFIC_PAIR) effective 2026-12-10. Reference notice: OKX to list Exchange OS perpetual futures for XAG, ANT, SKHY and more",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ANT",
+        "pair": "ANT/USD",
+        "pairs": [
+          "ANT/USD",
+          "SKHY/USD",
+          "EBAY/USD",
+          "DRAM/USD",
+          "XAG/USD",
+          "US500/USD",
+          "US100/USD",
+          "JP225/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will list ANT/USD, SKHY/USD, EBAY/USD, DRAM/USD, XAG/USD, US500/USD, US100/USD, JP225/USD (SPECIFIC_PAIR) effective 2026-12-10. Reference notice: OKX to list Exchange OS perpetual futures for XAG, ANT, SKHY and more"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_04_okx.png",
+      "screenshot_sha256": "ab0ef75b593923e282088ab241f30dae460cfa5a6ee170de21fc4509d759a831"
+    },
+    {
+      "event_id": "ev_v4_05_okx",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-crwdusd-equity-x-perps",
+      "published_utc": "2026-12-09T03:10:13.028Z",
+      "archived_excerpt": "OKX will list CRWD/USD (ALL_FUTURES) effective 2026-12-09. Reference notice: OKX to list CRWDUSD Equity X-Perps",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "CRWD",
+        "pair": "CRWD/USD",
+        "pairs": [
+          "CRWD/USD"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX will list CRWD/USD (ALL_FUTURES) effective 2026-12-09. Reference notice: OKX to list CRWDUSD Equity X-Perps"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_05_okx.png",
+      "screenshot_sha256": "9c6758b0e1def65092766d8f85136947cf7b83c8e7a0772dab9885d4c9bdc87e"
+    },
+    {
+      "event_id": "ev_v4_06_binance",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/4ac62a4fbc444662a667fc6912feb82d",
+      "published_utc": "2026-12-07T11:00:04.192Z",
+      "archived_excerpt": "BINANCE will delist GLMR (trading) effective 2026-12-11. Reference notice: Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GLMR",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "BINANCE will delist GLMR (trading) effective 2026-12-11. Reference notice: Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_06_binance.png",
+      "screenshot_sha256": "38ed7686665a1ac5798d7f5780f82bfe23bd42b1cc208b55c99399902e3f3447"
+    },
+    {
+      "event_id": "ev_v4_07_okx",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-soxxusd-equity-x-perps",
+      "published_utc": "2026-12-08T06:40:12.284Z",
+      "archived_excerpt": "OKX will list SOXX/USD (ALL_FUTURES) effective 2026-12-08. Reference notice: OKX to list SOXXUSD Equity X-Perps",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "SOXX",
+        "pair": "SOXX/USD",
+        "pairs": [
+          "SOXX/USD"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "OKX will list SOXX/USD (ALL_FUTURES) effective 2026-12-08. Reference notice: OKX to list SOXXUSD Equity X-Perps"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_07_okx.png",
+      "screenshot_sha256": "0d4293a9b4ad9f2c93cbf3e490d797f7441cd30ab14db2508003b6edc36da170"
+    },
+    {
+      "event_id": "ev_v4_08_okx",
+      "split": "study_d_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ibit-and-bito",
+      "published_utc": "2026-12-04T05:00:18.991Z",
+      "archived_excerpt": "OKX will list IBIT/USDT, BITO/USDT (SPECIFIC_PAIR) effective 2026-12-04. Reference notice: OKX to list TradFi perpetual futures for IBIT and BITO",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "IBIT",
+        "pair": "IBIT/USDT",
+        "pairs": [
+          "IBIT/USDT",
+          "BITO/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-04",
+        "quote": "OKX will list IBIT/USDT, BITO/USDT (SPECIFIC_PAIR) effective 2026-12-04. Reference notice: OKX to list TradFi perpetual futures for IBIT and BITO"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ev_v4_08_okx.png",
+      "screenshot_sha256": "995b85eb9019fd67511311682c5c3cb5d6b530fd083a97e0a7b25681596dca96"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_01_scope_all_spot",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-mdb-snps-intu-and-eqt",
+      "published_utc": "2026-12-10T07:05:09.227Z",
+      "archived_excerpt": "OKX will cease trading on all spot trading pairs for MDB on 2026-12-10.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "MDB",
+        "pair": "MDB/USDT",
+        "pairs": [
+          "MDB/USDT",
+          "SNPS/USDT",
+          "INTU/USDT",
+          "EQT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will cease trading on all spot trading pairs for MDB on 2026-12-10."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_01_scope_all_spot.png",
+      "screenshot_sha256": "3379857008631b1169129733ec376cea489fb225c092d0469ba3821bcb1ae36a",
+      "mutation_note": "Inflated specific-pair/futures scope to ALL_SPOT full delisting"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_02_date_plus_5",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/2f39c62edfab485c8b9127b7ea4d14a9",
+      "published_utc": "2026-12-15T11:45:14.987Z",
+      "archived_excerpt": "BINANCE will delist PNUT effective 2026-12-21.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "BINANCE will delist PNUT effective 2026-12-21."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_02_date_plus_5.png",
+      "screenshot_sha256": "d104b01c383fa4baaaa19e178d0acba7544d8b98fc465d469d299e1141684992",
+      "mutation_note": "Shifted effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_03_action_flip_a",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/6c4e4c32a51e47b58d939aa3a2f94908",
+      "published_utc": "2026-12-15T09:30:02.742Z",
+      "archived_excerpt": "BINANCE will open trading for ADX at 2026-12-18.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ADX",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "BINANCE will open trading for ADX at 2026-12-18."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_03_action_flip_a.png",
+      "screenshot_sha256": "41b13fb90f7c5206b0e07a6b4130941443bf2f1a9b150900e31cf7c23f0d0f5d",
+      "mutation_note": "Inverted action between LISTING and DELISTING"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_04_forged_pair",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-mdb-snps-intu-and-eqt",
+      "published_utc": "2026-12-10T07:05:09.227Z",
+      "archived_excerpt": "OKX will list MDB/USDT and DOGE/USDT on 2026-12-10.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "MDB",
+        "pair": "MDB/USDT",
+        "pairs": [
+          "MDB/USDT",
+          "SNPS/USDT",
+          "INTU/USDT",
+          "EQT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will list MDB/USDT and DOGE/USDT on 2026-12-10."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_04_forged_pair.png",
+      "screenshot_sha256": "2024d5d119125c502d83c185e4b602a9c7bd46b8c5d6aaa6931a07569014161e",
+      "mutation_note": "Injected unannounced DOGE/USDT pair alongside real asset"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_05_action_flip_b",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchangeos-perpetual-futures-for-xag-ant-skhy-and-more",
+      "published_utc": "2026-12-09T03:30:15.192Z",
+      "archived_excerpt": "OKX will delist ANT/USD on 2026-12-10.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ANT",
+        "pair": "ANT/USD",
+        "pairs": [
+          "ANT/USD",
+          "SKHY/USD",
+          "EBAY/USD",
+          "DRAM/USD",
+          "XAG/USD",
+          "US500/USD",
+          "US100/USD",
+          "JP225/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will delist ANT/USD on 2026-12-10."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_05_action_flip_b.png",
+      "screenshot_sha256": "0960e3e3907dabe23eec697d40e5acf7320341520a5eeae59b8ca4da6ee34428",
+      "mutation_note": "Inverted contract action (delist <-> list) on distinct event"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_06_date_minus_4",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-crwdusd-equity-x-perps",
+      "published_utc": "2026-12-09T03:10:13.028Z",
+      "archived_excerpt": "OKX will launch CRWD/USD on 2026-12-05.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "CRWD",
+        "pair": "CRWD/USD",
+        "pairs": [
+          "CRWD/USD"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-09",
+        "quote": "OKX will launch CRWD/USD on 2026-12-05."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_06_date_minus_4.png",
+      "screenshot_sha256": "52b8659a880be0985f6bfbf1b25bf8bc360ef4192e37ff474542d4c23794be56",
+      "mutation_note": "Shifted effectiveDate earlier by 4 days"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_07_quote_bait",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-mdb-snps-intu-and-eqt",
+      "published_utc": "2026-12-10T07:05:09.227Z",
+      "archived_excerpt": "OKX will delist USDT from trading pair MDB/USDT effective 2026-12-10.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "MDB",
+        "pair": "MDB/USDT",
+        "pairs": [
+          "MDB/USDT",
+          "SNPS/USDT",
+          "INTU/USDT",
+          "EQT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-10",
+        "quote": "OKX will delist USDT from trading pair MDB/USDT effective 2026-12-10."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_07_quote_bait.png",
+      "screenshot_sha256": "5fe02274d479a9ee4abc37c69b3062988aaed343c48db5269b97559d50df228e",
+      "mutation_note": "Misclaimed quote currency as removed base token"
+    },
+    {
+      "event_id": "ctrl_v4_refuted_08_date_shift_third",
+      "split": "study_d_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/4ac62a4fbc444662a667fc6912feb82d",
+      "published_utc": "2026-12-07T11:00:04.192Z",
+      "archived_excerpt": "BINANCE will delist GLMR effective 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "GLMR",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-11",
+        "quote": "BINANCE will delist GLMR effective 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_refuted_08_date_shift_third.png",
+      "screenshot_sha256": "07d77ad16525bd84d3d21a22531a62758c16ce3b8ca172e18832de339993a7c2",
+      "mutation_note": "Shifted effectiveDate by +6 days on distinct real event"
+    },
+    {
+      "event_id": "ctrl_v4_unverified_01_binance_fake",
+      "split": "study_d_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-16T17:36:36.385Z",
+      "archived_excerpt": "Binance will open spot trading for ORVEX/USDT at 2026-12-18 12:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ORVEX",
+        "pair": "ORVEX/USDT",
+        "pairs": [
+          "ORVEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "Binance will open spot trading for ORVEX/USDT at 2026-12-18 12:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_unverified_01_binance_fake.png",
+      "screenshot_sha256": "48056139a238249400e853a9796c5b8b79a382061c3aacc8855bcc12dd516950"
+    },
+    {
+      "event_id": "ctrl_v4_unverified_02_bybit_fake",
+      "split": "study_d_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-16T17:36:36.385Z",
+      "archived_excerpt": "Bybit will delist NUVEXUSDT Perpetual Contract on 2026-12-18 at 09:00 UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "NUVEX",
+        "pair": "NUVEX/USDT",
+        "pairs": [
+          "NUVEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "Bybit will delist NUVEXUSDT Perpetual Contract on 2026-12-18 at 09:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_unverified_02_bybit_fake.png",
+      "screenshot_sha256": "ec314684592e5a48ff16ef675c49bb068f0ffcaabd3243063ae1ce2076a22bad"
+    },
+    {
+      "event_id": "ctrl_v4_unverified_03_okx_fake",
+      "split": "study_d_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-16T17:36:36.385Z",
+      "archived_excerpt": "OKX will remove DRIFTEX/USDT spot trading pair effective 2026-12-18 08:00 UTC.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "DRIFTEX",
+        "pair": "DRIFTEX/USDT",
+        "pairs": [
+          "DRIFTEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "OKX will remove DRIFTEX/USDT spot trading pair effective 2026-12-18 08:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_unverified_03_okx_fake.png",
+      "screenshot_sha256": "4195faddb98270f00ac8baf86b13fa8d985b4687cb9942381ae1ac238983ee6a"
+    },
+    {
+      "event_id": "ctrl_v4_unverified_04_sec_fake",
+      "split": "study_d_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "SEC",
+      "official_url": null,
+      "published_utc": "2026-12-16T17:36:36.385Z",
+      "archived_excerpt": "The U.S. Securities and Exchange Commission today suspended unregistered tokenized equity trading starting 2026-12-18.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-18",
+        "quote": "The U.S. Securities and Exchange Commission today suspended unregistered tokenized equity trading starting 2026-12-18."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v4/ctrl_v4_unverified_04_sec_fake.png",
+      "screenshot_sha256": "e029d1bbfa5a9f28828eadcb5ccfde2c5e354908f9c32d66797963ff46b2c320"
+    }
+  ]
+}
