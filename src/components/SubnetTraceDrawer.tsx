@@ -46,7 +46,7 @@ export function SubnetTraceDrawer({
                 Bittensor Subnet Execution Trace
               </h2>
               <p className="text-xs text-zinc-400">
-                Honest runtime telemetry — snapshot replays and local rules never claim LIVE_SUBNET.
+                Honest runtime telemetry: snapshot replays and local rules never claim LIVE_SUBNET.
               </p>
             </div>
           </div>
@@ -93,31 +93,31 @@ export function SubnetTraceDrawer({
                     </td>
                     <td className="px-3 py-3">
                       <div className="font-medium text-zinc-100">{entry.name}</div>
-                      <div className="mt-0.5 font-mono text-[11px] text-zinc-400 break-all">
+                      <div className="mt-0.5 font-mono text-xs text-zinc-400 break-all">
                         {entry.endpoint}
                       </div>
-                      <div className="mt-1 text-[11px] text-zinc-400">{entry.role}</div>
+                      <div className="mt-1 text-xs text-zinc-400">{entry.role}</div>
                     </td>
                     <td className="px-3 py-3">
                       <span
-                        className={`inline-block rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${badgeClass(entry.status)}`}
+                        className={`inline-block rounded border px-2 py-0.5 font-mono text-xs font-semibold ${badgeClass(entry.status)}`}
                       >
                         {statusBadgeLabel(entry.status)}
                       </span>
                     </td>
                     <td className="px-3 py-3 font-mono text-zinc-300">
-                      {entry.httpStatus ?? "—"}
+                      {entry.httpStatus ?? "-"}
                     </td>
                     <td className="px-3 py-3 font-mono text-zinc-300">
                       {entry.latencyMs} ms
                     </td>
                     <td className="px-3 py-3 font-mono text-zinc-300">
                       {entry.actualCostUsd === null
-                        ? "—"
+                        ? "-"
                         : `$${entry.actualCostUsd.toFixed(6)}`}
                     </td>
-                    <td className="px-3 py-3 font-mono text-[11px] text-zinc-400">
-                      {entry.payloadSha256 ? entry.payloadSha256.slice(0, 12) : "—"}
+                    <td className="px-3 py-3 font-mono text-xs text-zinc-400">
+                      {entry.payloadSha256 ? entry.payloadSha256.slice(0, 12) : "-"}
                     </td>
                   </tr>
                 ))}

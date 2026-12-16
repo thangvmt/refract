@@ -11,6 +11,8 @@ interface ProofCardModalProps {
   onClose: () => void;
   receipt: ProofReceipt;
   activeScenarioId: SnapshotScenarioId;
+  shareProofUrl?: string | null;
+  onPublishProof?: () => Promise<string | null>;
 }
 
 const VERDICT_PALETTE: Record<
@@ -59,10 +61,13 @@ export function ProofCardModal({
   onClose,
   receipt,
   activeScenarioId,
+  shareProofUrl,
+  onPublishProof,
 }: ProofCardModalProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -227,7 +232,11 @@ export function ProofCardModal({
         614
       );
       ctx.fillStyle = "#10b981";
-      ctx.fillText("refract · fail-closed proof receipt", 890, 614);
+      ctx.fillText(
+        shareProofUrl ? shareProofUrl : "refract · fail-closed proof receipt",
+        shareProofUrl ? 760 : 890,
+        614
+      );
 
       if (!cancelled) {
         setImgError(false);
@@ -239,22 +248,30 @@ export function ProofCardModal({
       cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [open, receipt]);
+  }, [open, receipt, shareProofUrl]);
 
   if (!open) return null;
 
   const meta = SNAPSHOT_SCENARIO_META.find((m) => m.id === activeScenarioId);
-  const shareUrl =
+  const fallbackShareUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`
       : `/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`;
+  const effectiveShareUrl = shareProofUrl || fallbackShareUrl;
 
   const handleCopyShareLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      let target = shareProofUrl ?? null;
+      if (!target && onPublishProof) {
+        setPublishing(true);
+        target = await onPublishProof();
+        setPublishing(false);
+      }
+      await navigator.clipboard.writeText(target || effectiveShareUrl);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 1800);
     } catch {
+      setPublishing(false);
       setCopiedLink(false);
     }
   };
@@ -290,7 +307,7 @@ export function ProofCardModal({
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={dataUrl}
-                alt={`Refract Proof Card — ${receipt.verdict}`}
+                alt={`Refract Proof Card: ${receipt.verdict}`}
                 className="h-auto w-full object-contain"
                 onError={() => setImgError(true)}
               />
@@ -311,15 +328,17 @@ export function ProofCardModal({
                 onClick={handleCopyShareLink}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#2e313a] bg-[#181920] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
               >
-                {copiedLink ? (
+                {publishing
+                  ? "Publishing..."
+                  : copiedLink ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    Link Copied
+                    {shareProofUrl ? "Proof Link Copied" : "Link Copied"}
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    Copy Share Link
+                    {shareProofUrl ? "Copy /proof Link" : "Publish & Copy /proof Link"}
                   </>
                 )}
               </button>

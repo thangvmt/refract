@@ -8,17 +8,17 @@
   "claims": [
     {
       "id": "sn64-chutes-ocr-and-summary",
-      "claim": "SN64 Chutes performs multimodal OCR/claim extraction and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
+      "claim": "SN64 Chutes performs multimodal OCR/claim extraction with bounded JSON repair and citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
       "file": "src/lib/subnets/sn64-chutes.ts",
-      "lineRange": [111, 304],
-      "verifier": "tests/pipeline-and-budget.test.ts"
+      "lineRange": [110, 322],
+      "verifier": "tests/sn64-sn22-v2.test.ts"
     },
     {
       "id": "sn22-desearch-allowlist-discovery",
-      "claim": "SN22 Desearch queries https://api.desearch.ai/web and strictly filters hits through the primary-source domain allowlist.",
+      "claim": "SN22 Desearch queries https://api.desearch.ai/web with action-neutral broad fallback and strictly filters hits through the primary-source domain allowlist.",
       "file": "src/lib/subnets/sn22-desearch.ts",
-      "lineRange": [43, 219],
-      "verifier": "tests/pipeline-and-budget.test.ts"
+      "lineRange": [45, 295],
+      "verifier": "tests/sn64-sn22-v2.test.ts"
     },
     {
       "id": "sn13-macrocosmos-spread-context",
@@ -29,9 +29,9 @@
     },
     {
       "id": "deterministic-fail-closed-rule-engine",
-      "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications.",
+      "claim": "Deterministic rule engine rejects missing/non-allowlisted sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1008],
+      "lineRange": [350, 1068],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
@@ -96,6 +96,20 @@
       "file": "src/lib/dkim-verify.ts",
       "lineRange": [432, 987],
       "verifier": "tests/dkim-verify.test.ts"
+    },
+    {
+      "id": "prospective-v2-holdout-results",
+      "claim": "Engine v2 (cbde527) scored 0/12 (0.0%) false-VERIFIED on post-Dec-14 prospective cases vs Baseline 1/12 (8.3%), yielding 0/26 combined false-VERIFIED with 6/8 refutedRecall and 19/19 subnet HTTP 200.",
+      "file": "fixtures/benchmark/benchmark-v2-results.json",
+      "lineRange": [1, 80],
+      "verifier": "scripts/benchmark-v2-prospective.mjs"
+    },
+    {
+      "id": "public-shareable-proof-routes",
+      "claim": "Public /proof/[id] SSR receipt route and POST/GET /api/proof persist sanitized redacted proofs for 30 days, reject raw .eml/PII leaks, and resolve snap-* presets deterministically.",
+      "file": "src/lib/proof-store.ts",
+      "lineRange": [1, 239],
+      "verifier": "tests/proof-store.test.ts"
     }
   ]
 }

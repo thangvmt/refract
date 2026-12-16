@@ -8,6 +8,7 @@ interface EmailProofCardModalProps {
   open: boolean;
   onClose: () => void;
   receipt: EmailProofReceipt;
+  shareProofUrl?: string | null;
 }
 
 const EMAIL_PALETTE: Record<
@@ -46,6 +47,7 @@ export function EmailProofCardModal({
   open,
   onClose,
   receipt,
+  shareProofUrl,
 }: EmailProofCardModalProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
@@ -106,7 +108,7 @@ export function EmailProofCardModal({
         ctx.strokeRect(58, 126, 470, 32);
         ctx.fillStyle = "#fcd34d";
         ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillText("INTERACTIVE DEMO KEY — NOT LIVE DNS VERIFICATION", 74, 147);
+        ctx.fillText("INTERACTIVE DEMO KEY - NOT LIVE DNS VERIFICATION", 74, 147);
       }
 
       const startY = receipt.verificationOrigin === "DEMO_CRYPTO_KEY" ? 185 : 148;
@@ -192,8 +194,14 @@ export function EmailProofCardModal({
       ctx.fillStyle = "#94a3b8";
       ctx.font = "500 13px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillText(
-        `Receipt SHA-256: ${receipt.hashes.receiptHash}`,
+        `Receipt SHA-256: ${receipt.hashes.receiptHash.slice(0, 28)}...`,
         58,
+        624
+      );
+      ctx.fillStyle = "#34d399";
+      ctx.fillText(
+        shareProofUrl ? shareProofUrl : "refract · rfc 6376 dkim proof",
+        760,
         624
       );
 
@@ -209,7 +217,7 @@ export function EmailProofCardModal({
       cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [open, receipt]);
+  }, [open, receipt, shareProofUrl]);
 
   if (!open) return null;
 

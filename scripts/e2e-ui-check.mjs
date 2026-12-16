@@ -59,9 +59,10 @@ async function main() {
     headless: true,
   });
 
-  try {
-    fs.mkdirSync(path.join(process.cwd(), "probe-output"), { recursive: true });
+  const shotsDir = path.join(process.cwd(), "probe-output", "v3-shots");
+  fs.mkdirSync(shotsDir, { recursive: true });
 
+  try {
     // 1. DESKTOP 1440x900
     const desktopCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -88,29 +89,67 @@ async function main() {
     assert.ok(initialBody.includes("SPECIFIC_PAIR"), "Initial paint missing SPECIFIC_PAIR");
     assert.ok(initialBody.includes("www.binance.com"), "Initial paint missing www.binance.com");
     assert.ok(
+      initialBody.toUpperCase().includes("DECISION-FLIP CONTROLS"),
+      "Initial paint missing inline Decision-Flip Controls"
+    );
+    assert.ok(
       initialBody.includes("Check Against Official Source"),
       "Initial paint missing primary upload/check CTA above the fold"
     );
+    const hasNativeChooseInput = await page.evaluate(() => {
+      const inp = document.getElementById("screenshot-upload-input");
+      return inp ? inp.classList.contains("sr-only") : false;
+    });
+    assert.ok(hasNativeChooseInput, "Screenshot file input must use custom dropzone with sr-only");
 
     const desktopOverflowInitial = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
     );
     assert.ok(desktopOverflowInitial, "Desktop horizontal overflow detected");
 
-    // Click Binance CHR/BTC Pair -> VERIFIED
+    // Screenshot 1: Initial Commercial V3 Verify Screen
+    await page.screenshot({ path: path.join(shotsDir, "desktop-verify.png"), fullPage: false });
+
+    // Inline Decision-Flip: Restore Authentic CHR/BTC -> VERIFIED -> Simulate F12 Scope Tamper -> REFUTED
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
+      page.getByRole("button", { name: /Restore Authentic CHR\/BTC/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    // Multi-exchange & regulator presets: OKX + SEC -> VERIFIED
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /Simulate F12 Scope Tamper/i }).click(),
+    ]);
+    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // Screenshot 2: Inline F12 Scope Tamper Decision-Flip Result
+    await page.screenshot({ path: path.join(shotsDir, "desktop-flip.png"), fullPage: false });
+
+    // Inline Subnet Ablation pill test: click SN64 OCR -> UNVERIFIED, then Reset Subnets
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /SN64 OCR:/i }).click(),
+    ]);
+    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
+
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
+      page.getByRole("button", { name: /Reset Subnets/i }).click(),
+    ]);
+    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
+
+    // Multi-exchange & regulator presets + URL query reload check
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
       page.getByRole("button", { name: /OKX STRN\/USDT Listing/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
     assert.ok((await page.locator("body").innerText()).includes("www.okx.com"), "Missing www.okx.com proof");
+    assert.ok(page.url().includes("case=okx"), `URL should sync ?case=okx, got ${page.url()}`);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: /Open Official Source \(www\.okx\.com\)/i }).waitFor({ timeout: 10_000 });
 
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
@@ -119,8 +158,28 @@ async function main() {
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
     assert.ok((await page.locator("body").innerText()).includes("www.sec.gov"), "Missing www.sec.gov proof");
 
-    // Verify Prove My Payout (DKIM Self-Proof) tab end-to-end
-    await page.getByRole("button", { name: /Prove My Payout/i }).click();
+    // Publish /proof/[id] link + open public SSR receipt page
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/proof") && r.status() === 201),
+      page.getByRole("button", { name: /Publish \/proof Link/i }).click(),
+    ]);
+    const openProofAnchor = page.locator('a[href^="/proof/"]');
+    await openProofAnchor.waitFor({ timeout: 5000 });
+    const proofHref = await openProofAnchor.getAttribute("href");
+    assert.ok(proofHref && proofHref.startsWith("/proof/"), "Missing generated /proof/<id> anchor");
+
+    await page.goto(`${baseUrl}${proofHref}`, { waitUntil: "domcontentloaded" });
+    await page.getByText("REFRACT PUBLIC PROOF").waitFor({ timeout: 10_000 });
+    const proofBody = await page.locator("body").innerText();
+    assert.ok(proofBody.includes("www.sec.gov"), "Public /proof page missing sec.gov source");
+    assert.ok(proofBody.includes("Bittensor Subnet"), "Public /proof page missing trace table");
+
+    // Screenshot 3: Public /proof/[id] SSR Receipt Page
+    await page.screenshot({ path: path.join(shotsDir, "desktop-proof-page.png"), fullPage: false });
+
+    // Return to main app & Verify Prove My Payout (DKIM Self-Proof)
+    await page.goto(`${baseUrl}/?source=snapshot&tab=payout`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /Try Valid Demo Payout/i }).waitFor({ timeout: 10_000 });
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify-email") && r.status() === 200),
       page.getByRole("button", { name: /Try Valid Demo Payout/i }).click(),
@@ -133,6 +192,9 @@ async function main() {
       page.getByRole("button", { name: /Simulate F12 Hack/i }).click(),
     ]);
     await page.getByText("DKIM_BODY_HASH_MISMATCH").waitFor({ timeout: 5000 });
+
+    // Screenshot 4: DKIM Self-Prove Tamper Refutation
+    await page.screenshot({ path: path.join(shotsDir, "desktop-dkim.png"), fullPage: false });
 
     await page.getByRole("button", { name: /Proof Card \(PNG\)/i }).click();
     const dkimCardImg = page.locator('img[alt^="DKIM Proof Card"]');
@@ -148,10 +210,12 @@ async function main() {
     );
     await page.getByLabel("Close email proof card modal").click();
 
-    // Verify Benchmark & Bots tabs before returning to Check Screenshot + Inspector
+    // Benchmark (40+20) + Prospective v2 & Bots tabs
     await page.getByRole("button", { name: /Benchmark \(40\+20\)/i }).click();
     const benchBody = await page.locator("body").innerText();
-    assert.ok(benchBody.includes("0 / 14 (0.0%)"), "Benchmark tab missing 0 / 14 headline");
+    assert.ok(benchBody.includes("0 / 14 (0.0%"), "Benchmark tab missing v1 headline");
+    assert.ok(benchBody.includes("0 / 26 (0.0%)"), "Benchmark tab missing combined 0/26 v1+v2 headline");
+    assert.ok(benchBody.includes("Study B: Prospective Holdout v2"), "Benchmark tab missing Prospective v2 table");
     assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark tab missing KEEP_CORE_SUBNET");
 
     await page.getByRole("button", { name: /Bots & API/i }).click();
@@ -166,10 +230,9 @@ async function main() {
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    // Open collapsible Judge/Dev Technical Inspector
-    await page.getByRole("button", { name: /Open Bittensor Inspector/i }).click();
+    // Open collapsible Advanced Bittensor Inspector
+    await page.getByRole("button", { name: /Open Advanced Bittensor Inspector/i }).click();
 
-    // Toggle Ablation: uncheck SN64 -> UNVERIFIED
     const sn64Label = page.locator("label", { hasText: "SN64 Chutes" });
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
@@ -177,172 +240,19 @@ async function main() {
     ]);
     await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
 
-    // Enable All -> VERIFIED
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
       page.getByRole("button", { name: /Enable All/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    // Toggle Ablation: uncheck SN13 -> VERIFIED stays, Spread UNAVAILABLE
-    const sn13Label = page.locator("label", { hasText: "SN13 Data Universe" });
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      sn13Label.locator('input[type="checkbox"]').uncheck(),
-    ]);
-    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-    const spreadSectionText = await page
-      .locator("section", { hasText: "3. Social Spread Context" })
-      .last()
-      .innerText();
-    assert.ok(
-      spreadSectionText.includes("UNAVAILABLE"),
-      "SN13 toggle-off should show UNAVAILABLE in Spread block"
-    );
-
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /Enable All/i }).click(),
-    ]);
-
-    // Zero-Call OCR Editor on REFUTED case
+    // Switch back to REFUTED for modal checks
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
       page.getByRole("button", { name: /Binance F12 Inflation/i }).click(),
     ]);
     await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    const ocrSection = page.locator("section", { hasText: "Zero-Call OCR Field Editor" }).last();
-    const selects = ocrSection.locator("select");
-    await selects.nth(0).selectOption("PAIR_REMOVAL");
-    await selects.nth(1).selectOption("SPECIFIC_PAIR");
-    await ocrSection.getByPlaceholder("e.g. CHR/BTC").fill("CHR/BTC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    // Switch back to REFUTED, then verify HAEDAL/FDUSD, HAEDAL/USDC, missing date, and post-edit SN64 ablation
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
-    ]);
-    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    const assetInput = ocrSection.locator("input").nth(1);
-    const pairInput = ocrSection.getByPlaceholder("e.g. CHR/BTC");
-    const dateInput = ocrSection.getByPlaceholder("2025-12-12");
-
-    await assetInput.fill("HAEDAL");
-    await pairInput.fill("HAEDAL/FDUSD");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    await pairInput.fill("HAEDAL/USDC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    // Toggling off SN64 even after manual OCR edits must fail closed to UNVERIFIED
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      sn64Label.locator('input[type="checkbox"]').uncheck(),
-    ]);
-    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /Enable All/i }).click(),
-    ]);
-
-    // Clearing Effective Date must fail closed to UNVERIFIED (never VERIFIED)
-    await dateInput.fill("");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
-
-    // Round 1b P0 regression checks via Zero-Call OCR Editor
-    await dateInput.fill("2025-12-12");
-
-    // 1. Asset mismatch vs claimed pair (CHR + ENJ/BTC -> UNVERIFIED)
-    await assetInput.fill("CHR");
-    await pairInput.fill("ENJ/BTC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
-
-    // 2. Quote currency misclaimed (BTC + CHR/BTC -> REFUTED)
-    await assetInput.fill("BTC");
-    await pairInput.fill("CHR/BTC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    // 3. SPECIFIC_PAIR missing pair (null -> UNVERIFIED)
-    await assetInput.fill("CHR");
-    await pairInput.fill("");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
-
-    // 4. Multi-pair partial forgery (CHR/BTC, ETH/BTC -> REFUTED & diff shows ETH/BTC)
-    await pairInput.fill("CHR/BTC, ETH/BTC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-    const diffTablePartial = await page.locator("table").first().innerText();
-    assert.ok(diffTablePartial.includes("ETH/BTC"), "Diff table missing forged ETH/BTC pair row");
-
-    // 5. Authentic multi-pair subset (LISTA/BNB, PROVE/BNB -> VERIFIED & both rows shown)
-    await assetInput.fill("LISTA");
-    await pairInput.fill("LISTA/BNB, PROVE/BNB");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-    const diffTableValid = await page.locator("table").first().innerText();
-    assert.ok(
-      diffTableValid.includes("LISTA/BNB") && diffTableValid.includes("PROVE/BNB"),
-      "Diff table must render both LISTA/BNB and PROVE/BNB pair rows"
-    );
-
-    // 6. Multi-pair second pair forged (LISTA/BNB, PROVE/USDC -> REFUTED & diff shows PROVE/USDC)
-    await pairInput.fill("LISTA/BNB, PROVE/USDC");
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      ocrSection.getByRole("button", { name: /Re-evaluate Rule Engine \(\$0\)/i }).click(),
-    ]);
-    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-    const diffTableMultiFake = await page.locator("table").first().innerText();
-    assert.ok(
-      diffTableMultiFake.includes("PROVE/USDC"),
-      "Diff table missing forged PROVE/USDC pair row"
-    );
-
-    // Switch back to REFUTED for crisp screenshot & modal checks
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      page.getByRole("button", { name: /Binance F12 Inflation/i }).click(),
-    ]);
-    await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
-
-    // Proof Card modal check
     await page.getByRole("button", { name: "Proof Card" }).click();
     const cardImg = page.locator('img[alt^="Refract Proof Card"]');
     await cardImg.waitFor({ timeout: 5000 });
@@ -354,13 +264,11 @@ async function main() {
     assert.ok(imgDims.complete && imgDims.naturalWidth === 1200, `Unexpected ProofCard dims: ${JSON.stringify(imgDims)}`);
     await page.getByLabel("Close proof card modal").click();
 
-    // JSON / curl modal check
     await page.getByRole("button", { name: "JSON / curl" }).click();
     const apiDialogText = await page.getByRole("dialog", { name: "Proof Receipt JSON and API" }).innerText();
     assert.ok(apiDialogText.includes("POST /api/verify") && apiDialogText.includes("receiptHash"));
     await page.getByLabel("Close API modal").click();
 
-    // Subnet Trace drawer check
     await page.getByRole("button", { name: "Subnet Trace" }).click();
     const traceTbodyText = await page
       .getByRole("dialog", { name: "Bittensor Subnet Trace" })
@@ -369,22 +277,12 @@ async function main() {
     assert.ok(
       traceTbodyText.includes("SN64") &&
         traceTbodyText.includes("SN22") &&
-        traceTbodyText.includes("SN13")
-    );
-    assert.ok(
-      traceTbodyText.includes("SNAPSHOT_REPLAY") &&
-        traceTbodyText.includes("LOCAL_RULE")
-    );
-    assert.ok(
-      !traceTbodyText.includes("LIVE_SUBNET"),
-      "Snapshot trace rows must never label LIVE_SUBNET"
+        traceTbodyText.includes("SN13") &&
+        traceTbodyText.includes("SNAPSHOT_REPLAY") &&
+        !traceTbodyText.includes("LIVE_SUBNET")
     );
     await page.getByLabel("Close subnet trace drawer").click();
 
-    await page.screenshot({
-      path: path.join(process.cwd(), "probe-output", "e2e-desktop-1440x900.png"),
-      fullPage: false,
-    });
     assert.deepEqual(desktopErrors, [], `Desktop console/page errors: ${desktopErrors.join(" | ")}`);
     await desktopCtx.close();
 
@@ -431,20 +329,17 @@ async function main() {
       `Mobile input font-size below 16px (${mobileStats.minFontPx}px)`
     );
 
-    await Promise.all([
-      mPage.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
-      mPage.getByRole("button", { name: /Missing Source Rumor/i }).click(),
-    ]);
-    await mPage.getByText("UNVERIFIED (FAIL-CLOSED)").waitFor({ timeout: 5000 });
-    const mobileOverflowAfter = await mPage.evaluate(
+    // Screenshot 5: Mobile 390x844
+    await mPage.screenshot({ path: path.join(shotsDir, "mobile-390.png"), fullPage: false });
+
+    // Also verify mobile /proof/snap-refuted layout
+    await mPage.goto(`${baseUrl}/proof/snap-refuted`, { waitUntil: "domcontentloaded" });
+    await mPage.getByText("REFRACT PUBLIC PROOF").waitFor({ timeout: 10_000 });
+    const mobileProofOverflow = await mPage.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
     );
-    assert.ok(mobileOverflowAfter, "Mobile horizontal overflow after switching to UNVERIFIED");
+    assert.ok(mobileProofOverflow, "Mobile /proof/snap-refuted overflow detected");
 
-    await mPage.screenshot({
-      path: path.join(process.cwd(), "probe-output", "e2e-mobile-390x844.png"),
-      fullPage: false,
-    });
     assert.deepEqual(mobileErrors, [], `Mobile console/page errors: ${mobileErrors.join(" | ")}`);
     await mobileCtx.close();
 

@@ -100,7 +100,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
                 Telegram Moderator Bot Webhook
               </h2>
             </div>
-            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">
               POST /api/telegram/webhook
             </span>
           </div>
@@ -142,7 +142,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
                 SSRF-Safe Discord Alert Webhook Tester
               </h2>
             </div>
-            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
+            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
               $0 SNAPSHOT DISPATCH
             </span>
           </div>
@@ -219,7 +219,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
                 <span>{sendResult.message}</span>
               </div>
               {Boolean(sendResult.embedPreview) && (
-                <pre className="mt-2 max-h-40 overflow-auto border border-[#242834] bg-[#090b0f] p-2 font-mono text-[11px] text-zinc-200">
+                <pre className="mt-2 max-h-40 overflow-auto border border-[#242834] bg-[#090b0f] p-2 font-mono text-xs text-zinc-200">
                   {JSON.stringify(sendResult.embedPreview, null, 2)}
                 </pre>
               )}
@@ -236,7 +236,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
               Self-Prove Roadmap: Live DKIM (.eml) Active · Phase 2 zkTLS (Web Dashboards)
             </h2>
           </div>
-          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
             DKIM LIVE IN &ldquo;PROVE MY PAYOUT&rdquo; TAB · ZKTLS ROADMAP
           </span>
         </div>

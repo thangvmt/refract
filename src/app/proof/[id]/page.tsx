@@ -69,11 +69,11 @@ function ClaimReceiptView({
             <span className="font-mono text-xs font-medium text-zinc-200">
               {verdictMeta.label}
             </span>
-            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-300">
+            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">
               {receipt.mode === "LIVE" ? "LIVE BITTENSOR" : "SNAPSHOT REPLAY"}
             </span>
             {receipt.finneyAnchor && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 tabular-nums">
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
                 Finney #{receipt.finneyAnchor.blockNumber}
               </span>
             )}
@@ -81,10 +81,10 @@ function ClaimReceiptView({
           <span className="font-mono text-xs text-zinc-400">Proof ID: {id}</span>
         </div>
 
-        <h1 className="mt-4 max-w-[70ch] text-lg font-semibold leading-relaxed text-white">
+        <h1 className="mt-4 max-w-[56ch] text-lg font-semibold leading-relaxed text-white [text-wrap:pretty]">
           {receipt.verdictReason}
         </h1>
-        <p className="mt-2 max-w-[70ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300">
+        <p className="mt-2 max-w-[56ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300 [text-wrap:pretty]">
           <span className="font-semibold text-zinc-400">Checked claim: </span>
           &ldquo;{receipt.claim.quote}&rdquo;
         </p>
@@ -105,13 +105,13 @@ function ClaimReceiptView({
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : (
-              <span className="rounded border border-slate-500/40 bg-slate-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200">
+              <span className="rounded border border-slate-500/40 bg-slate-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-slate-200">
                 NO ALLOWLISTED SOURCE FOUND
               </span>
             )}
           </div>
 
-          <div className="mt-3 overflow-x-auto rounded-lg border border-[#242834]">
+          <div className="mt-3 overflow-x-auto border-y border-[#242834]">
             <table className="w-full min-w-[460px] border-collapse text-left text-xs">
               <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
                 <tr>
@@ -153,10 +153,10 @@ function ClaimReceiptView({
 
           {receipt.sourceProof && (
             <div className="mt-4 border-t border-white/[0.08] pt-3">
-              <div className="font-mono text-[11px] font-semibold text-zinc-400">
+              <div className="font-mono text-xs font-semibold text-zinc-400">
                 OFFICIAL DECISIVE CLAUSE ({receipt.sourceProof.domain})
               </div>
-              <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-zinc-100">
+              <p className="mt-1 max-w-[56ch] text-sm leading-relaxed text-zinc-100 [text-wrap:pretty]">
                 &ldquo;{receipt.sourceProof.decisiveClause}&rdquo;
               </p>
             </div>
@@ -166,7 +166,7 @@ function ClaimReceiptView({
 
       <section className="rounded-xl border border-[#242834] bg-[#0d1017] p-6">
         <h2 className="text-sm font-semibold text-white">Bittensor Subnet &amp; Rule Execution Trace</h2>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-[#242834]">
+        <div className="mt-3 overflow-x-auto border-y border-[#242834]">
           <table className="w-full min-w-[520px] border-collapse text-left text-xs">
             <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
               <tr>
@@ -201,7 +201,7 @@ function ClaimReceiptView({
           </table>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-mono text-[11px] text-zinc-400 tabular-nums">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-mono text-xs text-zinc-400 tabular-nums">
           <span>SHA-256: {receipt.receiptHash}</span>
           <span>
             Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
@@ -259,13 +259,13 @@ function EmailReceiptView({
               <MailCheck className="h-4 w-4" />
               DKIM {receipt.verdict}
             </span>
-            <span className="rounded border border-zinc-600 bg-zinc-900 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-200">
+            <span className="rounded border border-zinc-600 bg-zinc-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-zinc-200">
               {receipt.verificationOrigin === "DEMO_CRYPTO_KEY"
                 ? "INTERACTIVE DEMO KEY"
                 : "LIVE DNS DKIM RECORD"}
             </span>
             {receipt.finneyAnchor && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300 tabular-nums">
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
                 Finney #{receipt.finneyAnchor.blockNumber}
               </span>
             )}
@@ -277,11 +277,11 @@ function EmailReceiptView({
         </div>
 
         <h1 className="mt-4 text-xl font-bold text-white">{receipt.humanHeadline}</h1>
-        <p className="mt-1.5 max-w-[70ch] text-sm text-zinc-300">{receipt.humanExplanation}</p>
+        <p className="mt-1.5 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">{receipt.humanExplanation}</p>
 
         <div className="mt-5 grid gap-6 border-t border-white/[0.08] pt-5 lg:grid-cols-2">
           <div className="space-y-3">
-            <div className="font-mono text-[11px] font-semibold text-zinc-400">
+            <div className="font-mono text-xs font-semibold text-zinc-400">
               REDACTED PAYOUT SUMMARY (NO RAW EMAIL STORED)
             </div>
             {receipt.extracted.detectedAmount && (
@@ -314,14 +314,14 @@ function EmailReceiptView({
               </div>
             </dl>
             {receipt.extracted.redactedExcerpt && (
-              <p className="rounded border border-[#242834] bg-[#090b0f] p-3 font-mono text-xs text-zinc-300">
+              <p className="border-l-2 border-emerald-500/40 bg-[#090b0f]/60 px-3 py-2 font-mono text-xs text-zinc-300">
                 {receipt.extracted.redactedExcerpt}
               </p>
             )}
           </div>
 
           <div className="space-y-3">
-            <div className="font-mono text-[11px] font-semibold text-zinc-400">
+            <div className="font-mono text-xs font-semibold text-zinc-400">
               CRYPTOGRAPHIC RFC 6376 CHECKS
             </div>
             <ul className="space-y-2 text-xs">
@@ -342,7 +342,7 @@ function EmailReceiptView({
                 </li>
               ))}
             </ul>
-            <div className="space-y-1 pt-2 font-mono text-[11px] text-zinc-400 break-all">
+            <div className="space-y-1 pt-2 font-mono text-xs text-zinc-400 break-all">
               <div>Signed bh=: {receipt.hashes.claimedBodyHash ?? "none"}</div>
               <div>Actual bh=: {receipt.hashes.computedBodyHash ?? "none"}</div>
               <div>Receipt SHA-256: {receipt.hashes.receiptHash}</div>

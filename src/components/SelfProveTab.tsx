@@ -1,8 +1,11 @@
 "use client";
 
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import {
+  Check,
   CheckCircle2,
+  Copy,
+  ExternalLink,
   FileUp,
   Lock,
   MailCheck,
@@ -11,6 +14,7 @@ import {
   ShieldCheck,
   ShieldQuestion,
   Sparkles,
+  UploadCloud,
   XCircle,
 } from "lucide-react";
 import type { EmailProofReceipt } from "@/lib/dkim-verify";
@@ -34,12 +38,17 @@ export function SelfProveTab() {
   const [originalEmlText, setOriginalEmlText] = useState<string | null>(null);
   const [isTamperedUpload, setIsTamperedUpload] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [showRawPaste, setShowRawPaste] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<EmailProofReceipt | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [fakeAmountInput, setFakeAmountInput] = useState("$12,400.00");
+  const [publishedProofUrl, setPublishedProofUrl] = useState<string | null>(null);
+  const [isPublishingProof, setIsPublishingProof] = useState(false);
+  const [copiedProofUrl, setCopiedProofUrl] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   async function runVerifyEmail(payload: {
     mode: "UPLOAD" | "DEMO_VALID" | "DEMO_TAMPERED";
@@ -48,6 +57,8 @@ export function SelfProveTab() {
   }) {
     setIsLoading(true);
     setErrorMsg(null);
+    setPublishedProofUrl(null);
+    setCopiedProofUrl(false);
     try {
       const res = await fetch("/api/verify-email", {
         method: "POST",
@@ -67,9 +78,7 @@ export function SelfProveTab() {
     }
   }
 
-  function handleEmlFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  function processEmlFile(file: File) {
     if (file.size > 512 * 1024) {
       setErrorMsg("Email file exceeds 512 KB cap.");
       return;
@@ -87,6 +96,20 @@ export function SelfProveTab() {
       }
     };
     reader.readAsText(file);
+  }
+
+  function handleEmlFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    processEmlFile(file);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    processEmlFile(file);
   }
 
   function handleTamperUploadedEmail() {
@@ -115,10 +138,41 @@ export function SelfProveTab() {
     void runVerifyEmail({ mode: "UPLOAD", emlContent: originalEmlText });
   }
 
+  async function handlePublishProofLink() {
+    if (!receipt) return;
+    setIsPublishingProof(true);
+    try {
+      const res = await fetch("/api/proof", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "EMAIL", receipt }),
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setErrorMsg(data.error ?? "Could not publish public /proof link.");
+        return;
+      }
+      const fullUrl =
+        typeof window !== "undefined" ? `${window.location.origin}${data.url}` : data.url;
+      setPublishedProofUrl(data.url);
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        setCopiedProofUrl(true);
+        setTimeout(() => setCopiedProofUrl(false), 2000);
+      } catch {
+        // Ignore clipboard denial in headless browsers
+      }
+    } catch {
+      setErrorMsg("Network error publishing /proof receipt.");
+    } finally {
+      setIsPublishingProof(false);
+    }
+  }
+
   const verdictStyle =
     receipt?.verdict === "VERIFIED"
       ? {
-          border: "border-emerald-500/50 bg-emerald-500/[0.05]",
+          border: "border-emerald-500/45 bg-emerald-500/[0.04]",
           badge: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
           label:
             receipt.verificationOrigin === "DEMO_CRYPTO_KEY"
@@ -127,91 +181,117 @@ export function SelfProveTab() {
         }
       : receipt?.verdict === "REFUTED"
         ? {
-            border: "border-rose-500/50 bg-rose-500/[0.05]",
+            border: "border-rose-500/45 bg-rose-500/[0.04]",
             badge: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-            label: "REFUTED — TAMPERED EMAIL",
+            label: "REFUTED: TAMPERED EMAIL SIGNATURE",
           }
         : {
-            border: "border-slate-500/50 bg-slate-500/[0.05]",
+            border: "border-slate-500/45 bg-slate-500/[0.04]",
             badge: "border-slate-500/50 bg-slate-500/15 text-slate-200",
             label: "UNVERIFIED (FAIL-CLOSED)",
           };
 
   return (
     <div className="space-y-6">
-      {/* Hero + Direct Upload Card */}
-      <section className="rounded-lg border border-[#242834] bg-[#101218] p-5 sm:p-6">
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
         <div className="max-w-3xl">
-          <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance] sm:text-2xl">
+          <div className="inline-flex items-center gap-1.5 rounded border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+            RFC 6376 CRYPTOGRAPHIC SELF-PROOF · ZERO-SERVER-PII
+          </div>
+          <h1 className="mt-2.5 text-xl font-bold tracking-tight text-white [text-wrap:balance] sm:text-2xl">
             Prove your X Revenue Share, Stripe payout, or exchange email isn&apos;t F12
           </h1>
-          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
-            Stop arguing over edited screenshots. Upload your raw email file and Refract checks the
-            sender&apos;s cryptographic RSA signature directly against live DNS records while hiding
-            your personal email address.
+          <p className="mt-1.5 max-w-[70ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
+            Upload your raw .eml message and Refract checks the issuer&apos;s RSA signature directly
+            against live DNS records while stripping your personal email address in RAM.
           </p>
         </div>
 
-        {/* 3 simple steps */}
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-          <div className="rounded border border-[#242834] bg-[#090b0f] px-3.5 py-2.5">
+        <div className="mt-5 grid gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-3">
+          <div>
             <div className="font-mono text-xs font-semibold text-emerald-300">
               STEP 1 · DOWNLOAD
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              In Gmail, open your payout email → click <span className="font-mono text-zinc-100">⋮ → Download message (.eml)</span>.
+              In Gmail, open your payout email and click <span className="font-mono text-zinc-100">More -&gt; Download message (.eml)</span>.
             </p>
           </div>
-          <div className="rounded border border-[#242834] bg-[#090b0f] px-3.5 py-2.5">
+          <div>
             <div className="font-mono text-xs font-semibold text-emerald-300">
               STEP 2 · VERIFY RSA
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              Refract verifies the DKIM signature against live <span className="font-mono text-zinc-100">_domainkey</span> DNS ($0).
+              Refract checks DKIM <span className="font-mono text-zinc-100">bh=</span> and <span className="font-mono text-zinc-100">_domainkey</span> DNS ($0).
             </p>
           </div>
-          <div className="rounded border border-[#242834] bg-[#090b0f] px-3.5 py-2.5">
+          <div>
             <div className="font-mono text-xs font-semibold text-emerald-300">
-              STEP 3 · SHARE PROOF
+              STEP 3 · PUBLISH PROOF
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              Download a 1200×675 Proof Card with your email address auto-redacted.
+              Publish a redacted <span className="font-mono text-zinc-100">/proof/&lt;id&gt;</span> link or export a 1200x675 PNG card.
             </p>
           </div>
         </div>
 
-        {/* File Picker + Raw Paste */}
-        <div className="mt-5 border-t border-[#242834] pt-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <label
-                htmlFor="eml-file-upload"
-                className="flex items-center gap-2 text-sm font-semibold text-white"
-              >
-                <FileUp className="h-4 w-4 text-emerald-400" />
-                Upload Raw Email (.eml &le; 512 KB)
-              </label>
-              <p className="mt-0.5 text-xs text-zinc-400">
-                {fileName ? `Selected: ${fileName}` : "Processed in RAM only — never saved to disk or database."}
-              </p>
-            </div>
+        <div className="mt-5 border-t border-white/[0.08] pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+              <FileUp className="h-4 w-4 text-emerald-400" />
+              Raw Email Upload (.eml / .txt &le; 512 KB)
+            </span>
             <button
               type="button"
               onClick={() => setShowRawPaste((p) => !p)}
-              className="self-start text-xs font-medium text-emerald-300 hover:underline sm:self-center"
+              className="text-xs font-medium text-emerald-300 hover:underline"
             >
-              {showRawPaste ? "Hide raw paste box" : "Or paste raw email source"}
+              {showRawPaste ? "Hide raw source paste" : "Or paste raw email headers + body"}
             </button>
           </div>
 
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <input
-              id="eml-file-upload"
-              type="file"
-              accept=".eml,.txt,message/rfc822"
-              onChange={handleEmlFile}
-              className="block w-full rounded border border-[#2c313f] bg-[#101218] px-3 py-2 text-base text-zinc-200 file:mr-3 file:rounded file:border-0 file:bg-zinc-800 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-zinc-100 sm:text-sm"
-            />
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+            <label
+              htmlFor="eml-file-upload"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3.5 transition-colors ${
+                isDragging
+                  ? "border-emerald-400 bg-emerald-500/10"
+                  : "border-white/[0.14] bg-[#07090d] hover:border-emerald-500/50 hover:bg-[#0a0e16]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
+                  <UploadCloud className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-zinc-100">
+                    {fileName ? fileName : "Drop .eml payout email here or click to browse"}
+                  </div>
+                  <div className="font-mono text-xs text-zinc-400">
+                    {fileName
+                      ? "Processed in RAM only, recipient PII redacted automatically"
+                      : "Verified against live _domainkey DNS · Zero database storage by default"}
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 rounded border border-white/[0.12] bg-[#131823] px-2.5 py-1 font-mono text-xs font-semibold text-zinc-200">
+                Select .eml
+              </span>
+              <input
+                ref={fileInputRef}
+                id="eml-file-upload"
+                type="file"
+                accept=".eml,.txt,message/rfc822"
+                onChange={handleEmlFile}
+                className="sr-only text-base"
+              />
+            </label>
+
             <button
               type="button"
               disabled={isLoading || !emlText.trim()}
@@ -220,7 +300,7 @@ export function SelfProveTab() {
                 setIsTamperedUpload(false);
                 void runVerifyEmail({ mode: "UPLOAD", emlContent: emlText });
               }}
-              className="shrink-0 rounded bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="shrink-0 rounded-lg bg-emerald-800 px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
             >
               {isLoading ? "Checking DNS..." : "Verify Email Signature ($0)"}
             </button>
@@ -233,18 +313,17 @@ export function SelfProveTab() {
                 value={emlText}
                 onChange={(e) => setEmlText(e.target.value)}
                 placeholder="Paste complete raw email headers + body from Gmail 'Show original'..."
-                className="w-full rounded border border-[#2c313f] bg-[#101218] px-3 py-2 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                className="w-full rounded-lg border border-white/[0.12] bg-[#07090d] px-3 py-2.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
               />
             </div>
           )}
         </div>
 
-        {/* Interactive Demo Strip */}
-        <div className="mt-4 flex flex-col gap-3 border-t border-[#242834] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.08] pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Test interactive anti-F12 demo ($0):
+              1-Click Anti-F12 Decision-Flip ($0):
             </span>
             <button
               type="button"
@@ -253,7 +332,7 @@ export function SelfProveTab() {
                 setIsTamperedUpload(false);
                 void runVerifyEmail({ mode: "DEMO_VALID" });
               }}
-              className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+              className="rounded-md border border-emerald-500/45 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
             >
               Try Valid Demo Payout ($1,240.00)
             </button>
@@ -264,9 +343,9 @@ export function SelfProveTab() {
                 setIsTamperedUpload(false);
                 void runVerifyEmail({ mode: "DEMO_TAMPERED", fakeAmount: fakeAmountInput });
               }}
-              className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+              className="rounded-md border border-rose-500/45 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
             >
-              Simulate F12 Hack ($1,240 → {fakeAmountInput})
+              Simulate F12 Hack ($1,240 -&gt; {fakeAmountInput})
             </button>
           </div>
 
@@ -279,7 +358,7 @@ export function SelfProveTab() {
               type="text"
               value={fakeAmountInput}
               onChange={(e) => setFakeAmountInput(e.target.value)}
-              className="w-32 rounded border border-[#2c313f] bg-[#090b0f] px-2.5 py-1 font-mono text-base text-zinc-100 sm:text-sm"
+              className="w-32 rounded-md border border-white/[0.12] bg-[#07090d] px-2.5 py-1 font-mono text-base text-zinc-100 sm:text-sm"
             />
           </div>
         </div>
@@ -287,16 +366,15 @@ export function SelfProveTab() {
         {errorMsg && (
           <div
             role="alert"
-            className="mt-4 rounded border border-rose-500/50 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
+            className="mt-4 rounded-lg border border-rose-500/50 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
           >
             {errorMsg}
           </div>
         )}
       </section>
 
-      {/* Verdict Output */}
       {receipt && (
-        <section className={`rounded-lg border p-5 sm:p-6 ${verdictStyle.border}`}>
+        <section className={`rounded-xl border p-5 sm:p-6 ${verdictStyle.border}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -312,11 +390,11 @@ export function SelfProveTab() {
                   )}
                   {verdictStyle.label}
                 </span>
-                <span className="rounded border border-[#2c313f] bg-[#090b0f] px-2 py-0.5 font-mono text-[11px] text-zinc-300">
+                <span className="rounded border border-white/[0.1] bg-[#07090d] px-2 py-0.5 font-mono text-xs text-zinc-300">
                   {receipt.reasonCode}
                 </span>
                 {receipt.finneyAnchor && (
-                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300 tabular-nums">
+                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs text-emerald-300 tabular-nums">
                     Finney #{receipt.finneyAnchor.blockNumber}
                   </span>
                 )}
@@ -337,7 +415,7 @@ export function SelfProveTab() {
                     onClick={handleTamperUploadedEmail}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
                   >
-                    Tamper My Email ({receipt.extracted.detectedAmount ?? "Body"} → {fakeAmountInput})
+                    Tamper My Email ({receipt.extracted.detectedAmount ?? "Body"} -&gt; {fakeAmountInput})
                   </button>
                 ) : (
                   <button
@@ -352,6 +430,35 @@ export function SelfProveTab() {
               )}
               <button
                 type="button"
+                disabled={isPublishingProof}
+                onClick={() => void handlePublishProofLink()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#07090d] px-3 py-2 text-xs font-semibold text-zinc-100 hover:border-emerald-500/50 disabled:opacity-50"
+              >
+                {copiedProofUrl ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Copied /proof Link
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-emerald-400" />
+                    {isPublishingProof ? "Publishing..." : "Publish /proof Link"}
+                  </>
+                )}
+              </button>
+              {publishedProofUrl && (
+                <a
+                  href={publishedProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-3 py-2 font-mono text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                >
+                  Open {publishedProofUrl}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              <button
+                type="button"
                 onClick={() => setCardOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
@@ -361,14 +468,13 @@ export function SelfProveTab() {
             </div>
           </div>
 
-          <div className="mt-5 grid gap-5 border-t border-[#242834] pt-5 lg:grid-cols-12">
-            {/* Extracted Payout Summary */}
+          <div className="mt-5 grid gap-5 border-t border-white/[0.08] pt-5 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold text-zinc-300">
                   EXTRACTED PAYOUT DETAILS (PII REDACTED)
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-300">
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-emerald-300">
                   <Lock className="h-3 w-3" />
                   Recipient hidden
                 </span>
@@ -387,7 +493,7 @@ export function SelfProveTab() {
                 </div>
               )}
 
-              <dl className="mt-3 space-y-2 border-t border-[#242834] pt-3 text-xs">
+              <dl className="mt-3 space-y-2 border-t border-white/[0.08] pt-3 text-xs">
                 <div className="flex justify-between gap-3">
                   <dt className="text-zinc-400">Trusted Issuer</dt>
                   <dd className="font-mono text-zinc-100">
@@ -409,7 +515,7 @@ export function SelfProveTab() {
               </dl>
 
               {receipt.extracted.redactedExcerpt && (
-                <div className="mt-3 border-t border-[#242834] pt-3">
+                <div className="mt-3 border-t border-white/[0.08] pt-3">
                   <div className="text-xs text-zinc-400">Redacted Body Excerpt</div>
                   <p className="mt-1 max-w-[70ch] font-mono text-xs leading-relaxed text-zinc-300">
                     {receipt.extracted.redactedExcerpt}
@@ -418,8 +524,7 @@ export function SelfProveTab() {
               )}
             </div>
 
-            {/* Cryptographic Verification Ledger */}
-            <div className="border-t border-[#242834] pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 lg:col-span-5">
+            <div className="border-t border-white/[0.08] pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 lg:col-span-5">
               <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-zinc-300">
                 <MailCheck className="h-3.5 w-3.5 text-emerald-400" />
                 CRYPTOGRAPHIC CHECKS
@@ -436,12 +541,12 @@ export function SelfProveTab() {
                   <li key={c.label} className="flex items-center justify-between gap-2">
                     <span className="text-zinc-300">{c.label}</span>
                     {c.ok ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-300">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-300">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         PASS
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-rose-300">
+                      <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-rose-300">
                         <XCircle className="h-3.5 w-3.5" />
                         FAIL
                       </span>
@@ -453,7 +558,7 @@ export function SelfProveTab() {
               {!receipt.checks.bodyHashMatch &&
                 receipt.hashes.claimedBodyHash &&
                 receipt.hashes.computedBodyHash && (
-                  <div className="mt-3 space-y-1 border-t border-rose-500/30 pt-2.5 font-mono text-[11px] break-all">
+                  <div className="mt-3 space-y-1 border-t border-rose-500/30 pt-2.5 font-mono text-xs break-all">
                     <div className="text-emerald-300">
                       Signed bh= (from issuer): {receipt.hashes.claimedBodyHash}
                     </div>
@@ -463,7 +568,7 @@ export function SelfProveTab() {
                   </div>
                 )}
 
-              <div className="mt-3 border-t border-[#242834] pt-2.5 font-mono text-[11px] text-zinc-400 break-all">
+              <div className="mt-3 border-t border-white/[0.08] pt-2.5 font-mono text-xs text-zinc-400 break-all">
                 Receipt Hash: {receipt.hashes.receiptHash.slice(0, 32)}...
               </div>
             </div>
@@ -471,14 +576,13 @@ export function SelfProveTab() {
         </section>
       )}
 
-      {/* Supported Domains Strip */}
-      <section className="rounded-lg border border-[#242834] bg-[#101218] px-5 py-4">
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] px-5 py-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-zinc-300">Supported Trusted DKIM Domains:</span>
           {SUPPORTED_DOMAINS.map((domain) => (
             <span
               key={domain}
-              className="rounded border border-[#2c313f] bg-[#090b0f] px-2 py-0.5 font-mono text-[11px] text-zinc-200"
+              className="rounded border border-white/[0.1] bg-[#07090d] px-2 py-0.5 font-mono text-xs text-zinc-200"
             >
               {domain}
             </span>
@@ -491,6 +595,11 @@ export function SelfProveTab() {
           open={cardOpen}
           onClose={() => setCardOpen(false)}
           receipt={receipt}
+          shareProofUrl={
+            publishedProofUrl && typeof window !== "undefined"
+              ? `${window.location.origin}${publishedProofUrl}`
+              : publishedProofUrl
+          }
         />
       )}
     </div>

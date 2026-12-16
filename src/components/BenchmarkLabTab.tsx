@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
 import benchmarkData from "../../fixtures/benchmark/benchmark-results.json";
+import benchmarkV2Data from "../../fixtures/benchmark/benchmark-v2-results.json";
 
 type FailureFilter = "ALL" | "TEST" | "CONTROL";
 
@@ -14,6 +15,8 @@ export function BenchmarkLabTab() {
   const [filter, setFilter] = useState<FailureFilter>("ALL");
   const s = benchmarkData.summary;
   const b = s.baseline;
+  const s2 = benchmarkV2Data.summary;
+  const b2 = s2.baseline;
 
   const filteredFailures = useMemo(() => {
     if (filter === "TEST") {
@@ -48,7 +51,7 @@ export function BenchmarkLabTab() {
       label: "Subtle-Edit Direct REFUTED Recall",
       refract: `${s.refutedRecall.k} / ${s.refutedRecall.n} (${pct(s.refutedRecall.rate)})`,
       baseline: `${b.refutedRecall.k} / ${b.refutedRecall.n} (${pct(b.refutedRecall.rate)})`,
-      note: "Remaining 3/8 Refract controls failed closed as UNVERIFIED (action-query bias)",
+      note: "Remaining 3/8 Refract controls failed closed as UNVERIFIED (action-query bias in v1)",
     },
     {
       label: "Media Forensics Metadata & Unknown Discipline",
@@ -58,21 +61,54 @@ export function BenchmarkLabTab() {
     },
     {
       label: "Holdout Test-Split Accuracy (n = 25 Real Events)",
-      refract: `${s.realAccuracy.k} / ${s.realAccuracy.n} (${pct(s.realAccuracy.rate)} · CI ${pct(s.realAccuracy.lower)}–${pct(s.realAccuracy.upper)})`,
-      baseline: `${b.realAccuracy.k} / ${b.realAccuracy.n} (${pct(b.realAccuracy.rate)} · CI ${pct(b.realAccuracy.lower)}–${pct(b.realAccuracy.upper)})`,
+      refract: `${s.realAccuracy.k} / ${s.realAccuracy.n} (${pct(s.realAccuracy.rate)} · CI ${pct(s.realAccuracy.lower)}-${pct(s.realAccuracy.upper)})`,
+      baseline: `${b.realAccuracy.k} / ${b.realAccuracy.n} (${pct(b.realAccuracy.rate)} · CI ${pct(b.realAccuracy.lower)}-${pct(b.realAccuracy.upper)})`,
       note: "Baseline emitted 1 false-REFUTED (ev_21_bybit); Refract abstained fail-closed",
     },
     {
       label: "In-Sample Tune Accuracy (n = 15 Real Events)",
       refract: `${benchmarkData.tuneAblation.tuneRealAccuracy.k} / ${benchmarkData.tuneAblation.tuneRealAccuracy.n} (${pct(benchmarkData.tuneAblation.tuneRealAccuracy.rate)})`,
-      baseline: "—",
+      baseline: "N/A",
       note: "1/15 intentional abstention when screenshot omitted asset ticker (ev_11_binance)",
     },
     {
       label: "Measured Cost & Finney Mainnet Provenance",
-      refract: `$${s.refractAvgCostUsd.toFixed(5)} / req · Finney #9726449–#9726478`,
+      refract: `$${s.refractAvgCostUsd.toFixed(5)} / req · Finney #9726449-#9726478`,
       baseline: `$${b.avgCostUsd.toFixed(5)} / req · Transient prose`,
       note: "3 live Bittensor subnets + cryptographic SHA-256 receipt",
+    },
+  ];
+
+  const prospectiveV2Rows = [
+    {
+      label: "Negative false-VERIFIED Rate (n = 12)",
+      refract: `${s2.negativeFalseVerified.k} / ${s2.negativeFalseVerified.n} (${pct(s2.negativeFalseVerified.rate)} · UB ${pct(s2.negativeFalseVerified.upper)})`,
+      baseline: `${b2.negativeFalseVerified.k} / ${b2.negativeFalseVerified.n} (${pct(b2.negativeFalseVerified.rate)} · UB ${pct(b2.negativeFalseVerified.upper)})`,
+      note: "Baseline falsely marked forged quote-currency bait as VERIFIED; Refract returned REFUTED (0/26 combined v1+v2)",
+    },
+    {
+      label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
+      refract: `${s2.refutedRecall.k} / ${s2.refutedRecall.n} (${pct(s2.refutedRecall.rate)} · CI ${pct(s2.refutedRecall.lower)}-${pct(s2.refutedRecall.upper)})`,
+      baseline: `${b2.refutedRecall.k} / ${b2.refutedRecall.n} (${pct(b2.refutedRecall.rate)})`,
+      note: "Refract rejected 8/8 negative cases non-VERIFIED; remaining 2 abstained fail-closed UNVERIFIED",
+    },
+    {
+      label: "Missing-Source Fail-Closed UNVERIFIED (n = 4)",
+      refract: `${s2.unverifiedFailClosed.k} / ${s2.unverifiedFailClosed.n} (${pct(s2.unverifiedFailClosed.rate)})`,
+      baseline: `${b2.unverifiedFailClosed.k} / ${b2.unverifiedFailClosed.n} (${pct(b2.unverifiedFailClosed.rate)})`,
+      note: "Strict primary-domain allowlist prevents rumor promotion",
+    },
+    {
+      label: "Prospective Post-Dec-14 Real Events (n = 7)",
+      refract: `${s2.realAccuracy.k} / ${s2.realAccuracy.n} (${pct(s2.realAccuracy.rate)})`,
+      baseline: `${b2.realAccuracy.k} / ${b2.realAccuracy.n} (${pct(b2.realAccuracy.rate)})`,
+      note: "Search-engine indexing lags 6-28h on new official URLs vs Baseline secondary news mirrors",
+    },
+    {
+      label: "Live Subnet Availability & Prospective Spend",
+      refract: `SN64 ${s2.sn64Ok} · SN22 ${s2.sn22Ok} · SN13 ${s2.sn13Hits}`,
+      baseline: `p50 ${b2.p50Ms} ms · $${b2.avgCostUsd.toFixed(5)}/req`,
+      note: `Total v2 empirical run cost $${s2.totalSpendUsd.toFixed(4)}`,
     },
   ];
 
@@ -81,7 +117,7 @@ export function BenchmarkLabTab() {
       id: "SN64 Chutes (Qwen4-35B-A3B-TEE)",
       role: "Multimodal OCR extraction + citation-bound summary",
       tune: "15 / 15 HTTP 200",
-      holdout: `${s.subnetReportCard.sn64.ok} / ${s.subnetReportCard.sn64.calls} OK (3 prose parse misses)`,
+      holdout: `${s.subnetReportCard.sn64.ok} / ${s.subnetReportCard.sn64.calls} v1 · ${s2.sn64Ok} v2`,
       latency: `${s.subnetReportCard.sn64.p50Ms} ms / ${s.subnetReportCard.sn64.p95Ms} ms`,
       decision: "CORE VERDICT",
     },
@@ -89,7 +125,7 @@ export function BenchmarkLabTab() {
       id: "SN22 Desearch (/web)",
       role: "Allowlisted primary-announcement discovery",
       tune: "15 / 15 HTTP 200",
-      holdout: `${s.subnetReportCard.sn22.ok} / ${s.subnetReportCard.sn22.calls} OK`,
+      holdout: `${s.subnetReportCard.sn22.ok} / ${s.subnetReportCard.sn22.calls} v1 · ${s2.sn22Ok} v2`,
       latency: `${s.subnetReportCard.sn22.p50Ms} ms / ${s.subnetReportCard.sn22.p95Ms} ms`,
       decision: "CORE VERDICT",
     },
@@ -97,7 +133,7 @@ export function BenchmarkLabTab() {
       id: "SN13 Data Universe (OnDemand HTTP/2)",
       role: "Decoupled X first-seen & amplification timeline",
       tune: `14 / 15 (${pct(benchmarkData.tuneAblation.sn13TuneHitRate)})`,
-      holdout: `${s.subnetReportCard.sn13.validHits} / ${s.subnetReportCard.sn13.totalCases} (${pct(s.subnetReportCard.sn13.hitRate)})`,
+      holdout: `${s.subnetReportCard.sn13.validHits} / ${s.subnetReportCard.sn13.totalCases} v1 (${pct(s.subnetReportCard.sn13.hitRate)}) · ${s2.sn13Hits} v2`,
       latency: `${s.subnetReportCard.sn13.p50Ms} ms / ${s.subnetReportCard.sn13.p95Ms} ms`,
       decision: benchmarkData.tuneAblation.sn13Decision,
     },
@@ -105,7 +141,7 @@ export function BenchmarkLabTab() {
       id: "Bittensor Finney Mainnet RPC",
       role: "Cryptographic block height/hash timestamp anchor",
       tune: "Active ($0.00)",
-      holdout: "Anchored #9726449–#9726478",
+      holdout: "Anchored #9726449-#9735420",
       latency: "< 2,500 ms",
       decision: "ANCHOR ($0)",
     },
@@ -113,26 +149,29 @@ export function BenchmarkLabTab() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-[#242834] bg-[#101218] p-5">
+      {/* Headline Summary Banner */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance]">
-              Preregistered Empirical Benchmark (40 Real Events + 20 Controls)
+              Empirical Benchmarks: Frozen v1 (40+20) &amp; Prospective v2 (Post-Dec-14)
             </h1>
             <p className="mt-1 max-w-[70ch] text-sm text-zinc-300 [text-wrap:pretty]">
-              Engine frozen at commit <code className="font-mono text-emerald-300">e00fc9f</code> before touching the 25-event chronological holdout or 20 counterfactual controls.
+              Frozen v1 engine (<code className="font-mono text-emerald-300">e00fc9f</code>) remains
+              unmodified per preregistration lock; Prospective v2 (<code className="font-mono text-sky-300">cbde527</code>)
+              tests Engine v2 strictly on announcements published after Dec 14, 2026.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              SHA-256 Verified Preregistration
+              SHA-256 Preregistration Locked
             </span>
             <a
               href={benchmarkData.preregistration.gistUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded border border-[#2c313f] bg-[#090b0f] px-2.5 py-1 font-mono text-zinc-200 hover:border-emerald-500/50"
+              className="inline-flex items-center gap-1 rounded-md border border-white/[0.12] bg-[#07090d] px-2.5 py-1 font-mono text-zinc-200 hover:border-emerald-500/50"
             >
               Gist Lock
               <ExternalLink className="h-3 w-3" />
@@ -140,55 +179,63 @@ export function BenchmarkLabTab() {
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#242834] pt-4 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-xs text-zinc-400">Negative false-VERIFIED</div>
+            <div className="text-xs text-zinc-400">Combined false-VERIFIED</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              {s.negativeFalseVerified.k} / {s.negativeFalseVerified.n} (0.0%)
+              0 / 26 (0.0%)
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">SN13 Holdout Hit Rate</div>
+            <div className="text-xs text-zinc-400">Prospective v2 REFUTED Recall</div>
             <div className="mt-1 font-mono text-lg font-bold text-zinc-100 tabular-nums">
-              {s.subnetReportCard.sn13.validHits} / {s.subnetReportCard.sn13.totalCases} ({pct(s.subnetReportCard.sn13.hitRate)})
+              {s2.refutedRecall.k} / {s2.refutedRecall.n} ({pct(s2.refutedRecall.rate)})
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Tune / Test Real Accuracy</div>
+            <div className="text-xs text-zinc-400">SN13 Utility Gate (Tune/Holdout)</div>
             <div className="mt-1 font-mono text-lg font-bold text-zinc-100 tabular-nums">
-              93.3% / {pct(s.realAccuracy.rate)}
+              93.3% / {pct(s.subnetReportCard.sn13.hitRate)}
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Measured Full-Run Spend</div>
+            <div className="text-xs text-zinc-400">Combined Empirical Spend</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              ${s.cumulativeSpendUsd.toFixed(3)} USD
+              ${(s.cumulativeSpendUsd + s2.totalSpendUsd).toFixed(3)} USD
             </div>
           </div>
         </div>
       </section>
 
-      <section className="rounded-lg border border-[#242834] bg-[#101218] p-5">
-        <h2 className="text-base font-semibold text-white">
-          Refract vs. Fair Budget-Matched Baseline (1 VLM + 1 Live Web Search)
-        </h2>
-        <p className="mt-1 text-xs text-zinc-300">
-          Baseline executes <code className="font-mono text-zinc-200">{b.model}</code> directly on the exact same screenshot PNGs with matched temperature and token caps.
-        </p>
+      {/* Prospective v2 Results */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-white">
+              Study B: Prospective Holdout v2 (19 Fresh Post-Dec-14 Cases · Engine cbde527)
+            </h2>
+            <p className="mt-1 max-w-[70ch] text-xs text-zinc-300">
+              Engine v2 fixed quote-currency bait, deposit-date distraction, SN64 prose repair, and action-neutral SN22 queries on brand-new notices after 2026-12-14.
+            </p>
+          </div>
+          <span className="rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-sky-300">
+            0/12 FALSE-VERIFIED VS 1/12 BASELINE
+          </span>
+        </div>
 
-        <div className="mt-4 overflow-x-auto border border-[#242834]">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-white/[0.08]">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-            <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
               <tr>
                 <th className="px-3 py-2.5 font-semibold">Metric</th>
-                <th className="px-3 py-2.5 font-semibold text-emerald-300">Refract (Frozen)</th>
+                <th className="px-3 py-2.5 font-semibold text-emerald-300">Refract Engine v2</th>
                 <th className="px-3 py-2.5 font-semibold">Single-LLM + Search</th>
-                <th className="px-3 py-2.5 font-semibold">Audit Context</th>
+                <th className="px-3 py-2.5 font-semibold">Audit Observation</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242834]">
-              {metricRows.map((row) => (
-                <tr key={row.label} className="bg-[#101218] align-top">
+            <tbody className="divide-y divide-white/[0.06]">
+              {prospectiveV2Rows.map((row) => (
+                <tr key={row.label} className="bg-[#0d1118] align-top">
                   <td className="px-3 py-2.5 font-medium text-zinc-100">{row.label}</td>
                   <td className="px-3 py-2.5 font-mono font-semibold text-emerald-300 tabular-nums">
                     {row.refract}
@@ -204,7 +251,45 @@ export function BenchmarkLabTab() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-[#242834] bg-[#101218] p-5">
+      {/* Frozen v1 Preregistered Results */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-white">
+          Study A: Frozen Preregistered Benchmark v1 (40 Real + 20 Controls · Engine e00fc9f)
+        </h2>
+        <p className="mt-1 text-xs text-zinc-300">
+          Baseline executes <code className="font-mono text-zinc-200">{b.model}</code> directly on the exact same screenshot PNGs with matched temperature and token caps.
+        </p>
+
+        <div className="mt-4 overflow-x-auto rounded-lg border border-white/[0.08]">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">Metric</th>
+                <th className="px-3 py-2.5 font-semibold text-emerald-300">Refract (Frozen e00fc9f)</th>
+                <th className="px-3 py-2.5 font-semibold">Single-LLM + Search</th>
+                <th className="px-3 py-2.5 font-semibold">Audit Context</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {metricRows.map((row) => (
+                <tr key={row.label} className="bg-[#0d1118] align-top">
+                  <td className="px-3 py-2.5 font-medium text-zinc-100">{row.label}</td>
+                  <td className="px-3 py-2.5 font-mono font-semibold text-emerald-300 tabular-nums">
+                    {row.refract}
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
+                    {row.baseline}
+                  </td>
+                  <td className="px-3 py-2.5 text-zinc-300">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Subnet Report Card */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -214,33 +299,33 @@ export function BenchmarkLabTab() {
               SN13 passed the pre-registered 50% tune-split utility gate at 93.3% (14/15) before holdout evaluation.
             </p>
           </div>
-          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+          <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
             SN64 + SN22 + SN13 ACTIVE
           </span>
         </div>
 
-        <div className="mt-4 overflow-x-auto border border-[#242834]">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-white/[0.08]">
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-            <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
               <tr>
                 <th className="px-3 py-2.5 font-semibold">Component</th>
                 <th className="px-3 py-2.5 font-semibold">Role</th>
                 <th className="px-3 py-2.5 font-semibold">Tune (n=15)</th>
-                <th className="px-3 py-2.5 font-semibold">Holdout (n=45)</th>
+                <th className="px-3 py-2.5 font-semibold">Holdout (v1 + v2)</th>
                 <th className="px-3 py-2.5 font-semibold">p50 / p95 Latency</th>
                 <th className="px-3 py-2.5 font-semibold">Lock</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242834]">
+            <tbody className="divide-y divide-white/[0.06]">
               {subnets.map((sn) => (
-                <tr key={sn.id} className="bg-[#101218] align-top">
+                <tr key={sn.id} className="bg-[#0d1118] align-top">
                   <td className="px-3 py-2.5 font-mono font-semibold text-zinc-100">{sn.id}</td>
                   <td className="px-3 py-2.5 text-zinc-300">{sn.role}</td>
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">{sn.tune}</td>
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">{sn.holdout}</td>
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">{sn.latency}</td>
                   <td className="px-3 py-2.5">
-                    <span className="inline-block rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+                    <span className="inline-block rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">
                       {sn.decision}
                     </span>
                   </td>
@@ -251,11 +336,12 @@ export function BenchmarkLabTab() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-[#242834] bg-[#101218] p-5">
+      {/* Failure Disclosure */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">
-              Transparent Failure &amp; Abstention Disclosure ({benchmarkData.failureDisclosure.length} Cases)
+              Transparent Failure &amp; Abstention Disclosure ({benchmarkData.failureDisclosure.length} v1 Cases)
             </h2>
             <p className="mt-0.5 text-xs text-zinc-300">
               Every holdout miss, OCR parse error, and conservative fail-closed abstention logged without redaction.
@@ -273,10 +359,10 @@ export function BenchmarkLabTab() {
                 key={val}
                 type="button"
                 onClick={() => setFilter(val)}
-                className={`rounded border px-2.5 py-1 text-xs font-medium ${
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
                   filter === val
                     ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200"
-                    : "border-[#2c313f] bg-[#090b0f] text-zinc-300 hover:border-zinc-500"
+                    : "border-white/[0.1] bg-[#07090d] text-zinc-300 hover:border-white/25"
                 }`}
               >
                 {label}
@@ -285,9 +371,9 @@ export function BenchmarkLabTab() {
           </div>
         </div>
 
-        <div className="mt-4 overflow-x-auto border border-[#242834]">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-white/[0.08]">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-            <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
               <tr>
                 <th className="px-3 py-2.5 font-semibold">Case ID</th>
                 <th className="px-3 py-2.5 font-semibold">Source</th>
@@ -296,9 +382,9 @@ export function BenchmarkLabTab() {
                 <th className="px-3 py-2.5 font-semibold">Observed Cause</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242834]">
+            <tbody className="divide-y divide-white/[0.06]">
               {filteredFailures.map((f) => (
-                <tr key={f.event_id} className="bg-[#101218] align-top">
+                <tr key={f.event_id} className="bg-[#0d1118] align-top">
                   <td className="px-3 py-2.5 font-mono text-zinc-100">{f.event_id}</td>
                   <td className="px-3 py-2.5 font-mono text-zinc-300">{f.source_group}</td>
                   <td className="px-3 py-2.5 font-mono text-emerald-300">{f.expected}</td>

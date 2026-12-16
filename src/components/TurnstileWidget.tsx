@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 declare global {
   interface Window {
@@ -44,8 +44,17 @@ export function TurnstileWidget({
     onExpireRef.current = onExpire;
   }, [onToken, onExpire]);
 
+  const isLocalhost = useSyncExternalStore(
+    () => () => {},
+    () => {
+      const host = window.location.hostname;
+      return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    },
+    () => false
+  );
+
   useEffect(() => {
-    if (!visible || !siteKey) return;
+    if (!visible || !siteKey || isLocalhost) return;
     let cancelled = false;
 
     const mountWidget = () => {
@@ -102,9 +111,9 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [visible, siteKey]);
+  }, [visible, siteKey, isLocalhost]);
 
-  if (!visible) return null;
+  if (!visible || isLocalhost) return null;
 
   if (!siteKey) {
     return (

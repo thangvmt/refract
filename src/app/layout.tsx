@@ -16,7 +16,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Refract — Verifiable Primary-Source Proof Engine on Bittensor",
+  title: "Refract | Verifiable Primary-Source Proof Engine on Bittensor",
   description:
     "Fail-closed primary-source verification engine for crypto listing, delisting, and regulatory announcement screenshots.",
 };
@@ -28,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${ibmPlexSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#090b0f] font-sans text-zinc-100 antialiased">
+      <body className="min-h-screen bg-[#07090d] font-sans text-zinc-100 antialiased">
         {children}
       </body>
     </html>
