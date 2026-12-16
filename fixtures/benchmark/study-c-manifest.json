@@ -1,0 +1,509 @@
+{
+  "schemaVersion": "3.0-study-c",
+  "afterIso": "2026-12-08T00:00:00.000Z",
+  "generatedAtUtc": "2026-12-16T16:11:42.435Z",
+  "disjointFromStudyAAndB": true,
+  "counts": {
+    "realEvents": 8,
+    "subtleEditRefuted": 8,
+    "missingSourceUnverified": 4,
+    "total": 20
+  },
+  "events": [
+    {
+      "event_id": "ev_v3_01_okx",
+      "split": "study_c_test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will list META/USD, MAGS/USD (SPECIFIC_PAIR) effective 2026-12-17. Reference notice: OKX to list Exchange OS perpetual futures for META, MAGS",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will list META/USD, MAGS/USD (SPECIFIC_PAIR) effective 2026-12-17. Reference notice: OKX to list Exchange OS perpetual futures for META, MAGS"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_01_okx.png",
+      "screenshot_sha256": "306cffff6d1a33ec8d0c9f3b0db65687c840c293b452bdfd336490f235ab90b9"
+    },
+    {
+      "event_id": "ev_v3_02_okx",
+      "split": "study_c_test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20261216",
+      "published_utc": "2026-12-16T08:00:20.146Z",
+      "archived_excerpt": "OKX will delist PNUT/USDT, CORE/USDT, LRC/USDT, PI/USDT (trading) effective 2026-12-16. Reference notice: OKX to delist several margin trading pairs",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "PNUT",
+        "pair": "PNUT/USDT",
+        "pairs": [
+          "PNUT/USDT",
+          "CORE/USDT",
+          "LRC/USDT",
+          "PI/USDT"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "OKX will delist PNUT/USDT, CORE/USDT, LRC/USDT, PI/USDT (trading) effective 2026-12-16. Reference notice: OKX to delist several margin trading pairs"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_02_okx.png",
+      "screenshot_sha256": "4b5d45f43afe1e352c330639be5fb332c9a00c9c3ff6001a7d1145c53b086e28"
+    },
+    {
+      "event_id": "ev_v3_03_okx",
+      "split": "study_c_test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-andd-anuu-damd-and-nvd",
+      "published_utc": "2026-12-16T04:00:10.295Z",
+      "archived_excerpt": "OKX will list ANDD/USDT, ANUU/USDT, DAMD/USDT, NVD/USDT (SPECIFIC_PAIR) effective 2026-12-16. Reference notice: OKX to list TradFi perpetual futures for ANDD, ANUU, DAMD and NVD",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ANDD",
+        "pair": "ANDD/USDT",
+        "pairs": [
+          "ANDD/USDT",
+          "ANUU/USDT",
+          "DAMD/USDT",
+          "NVD/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "OKX will list ANDD/USDT, ANUU/USDT, DAMD/USDT, NVD/USDT (SPECIFIC_PAIR) effective 2026-12-16. Reference notice: OKX to list TradFi perpetual futures for ANDD, ANUU, DAMD and NVD"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_03_okx.png",
+      "screenshot_sha256": "0f012b56d0aea63259918b72c8f5277832e77e7178aa5a1646125842d466a936"
+    },
+    {
+      "event_id": "ev_v3_04_bybit",
+      "split": "study_c_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-damdusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--artccc1517e9e6a/",
+      "published_utc": "2026-12-08T09:37:17.000Z",
+      "archived_excerpt": "BYBIT will list DAMD/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of DAMDUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "DAMD",
+        "pair": "DAMD/USDT",
+        "pairs": [
+          "DAMD/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "BYBIT will list DAMD/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of DAMDUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_04_bybit.png",
+      "screenshot_sha256": "6105e28f6462a792f1deb53247cbf43f09e45b32c45ed6078307a0161916f8d5"
+    },
+    {
+      "event_id": "ev_v3_05_bybit",
+      "split": "study_c_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-qbtsusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--art16ec64535ab8/",
+      "published_utc": "2026-12-08T09:37:05.000Z",
+      "archived_excerpt": "BYBIT will list QBTS/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of QBTSUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "QBTS",
+        "pair": "QBTS/USDT",
+        "pairs": [
+          "QBTS/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "BYBIT will list QBTS/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of QBTSUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_05_bybit.png",
+      "screenshot_sha256": "98034dda4504ab3fdd36b464cd95c7d53aed7c034edff4743ebc1bdf1bc51add"
+    },
+    {
+      "event_id": "ev_v3_06_okx",
+      "split": "study_c_test",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-byd-lenovo-kblaminates-and-nio",
+      "published_utc": "2026-12-14T03:50:23.382Z",
+      "archived_excerpt": "OKX will list BYD/USDT, LENOVO/USDT, NIO/USDT (SPECIFIC_PAIR) effective 2026-12-14. Reference notice: OKX to list TradFi perpetual futures for BYD, LENOVO, KBLAMINATES and NIO",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "BYD",
+        "pair": "BYD/USDT",
+        "pairs": [
+          "BYD/USDT",
+          "LENOVO/USDT",
+          "NIO/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-14",
+        "quote": "OKX will list BYD/USDT, LENOVO/USDT, NIO/USDT (SPECIFIC_PAIR) effective 2026-12-14. Reference notice: OKX to list TradFi perpetual futures for BYD, LENOVO, KBLAMINATES and NIO"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_06_okx.png",
+      "screenshot_sha256": "9315934d93c1a76f1db737d9b72834e7a454e1db79eb8fe0a2dbb1d6859b6330"
+    },
+    {
+      "event_id": "ev_v3_07_bybit",
+      "split": "study_c_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-rblxusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--art4297e3c0bcba/",
+      "published_utc": "2026-12-08T09:37:00.000Z",
+      "archived_excerpt": "BYBIT will list RBLX/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of RBLXUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "RBLX",
+        "pair": "RBLX/USDT",
+        "pairs": [
+          "RBLX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "BYBIT will list RBLX/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of RBLXUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_07_bybit.png",
+      "screenshot_sha256": "64096939397b5e4eae130340aaf19a5aaf992f275cade533ca474c5e78494811"
+    },
+    {
+      "event_id": "ev_v3_08_bybit",
+      "split": "study_c_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-anuuusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--arta38ea1741304/",
+      "published_utc": "2026-12-08T09:36:58.000Z",
+      "archived_excerpt": "BYBIT will list ANUU/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of ANUUUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "ANUU",
+        "pair": "ANUU/USDT",
+        "pairs": [
+          "ANUU/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "BYBIT will list ANUU/USDT (ALL_FUTURES) effective 2026-12-08. Reference notice: New listing: Listing of ANUUUSDT on Bybit TradFi Perpetual on Dec 8, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ev_v3_08_bybit.png",
+      "screenshot_sha256": "49f5973555ce0cfb64d9b4a4633c9a485dd642f8fe2066fe71fb7da002f8e75f"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_01_scope_all_spot",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will cease trading on all spot trading pairs for META on 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will cease trading on all spot trading pairs for META on 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_01_scope_all_spot.png",
+      "screenshot_sha256": "aec67e559ddc978e0dd9afdaf97b47f647d85cf18fa2fc49bb6a170483919448",
+      "mutation_note": "Inflated specific-pair/futures scope to ALL_SPOT full delisting"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_02_date_plus_5",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will list META/USD effective 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will list META/USD effective 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_02_date_plus_5.png",
+      "screenshot_sha256": "a91da50d48318c67eff7651815346db5cdc84c49f8ea6cb432c5d6fe13527500",
+      "mutation_note": "Shifted effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_03_action_flip_a",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will delist META/USD at 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will delist META/USD at 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_03_action_flip_a.png",
+      "screenshot_sha256": "2901b09091c24d8bbc807815331de6f1c9129bb730127f550a927780ce779f64",
+      "mutation_note": "Inverted action between LISTING and DELISTING"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_04_forged_pair",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will list META/USD and DOGE/USDT on 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will list META/USD and DOGE/USDT on 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_04_forged_pair.png",
+      "screenshot_sha256": "747d737e8709c0d1a6a351431bc05095a53f3a71745d18def1ad45899d61ae8e",
+      "mutation_note": "Injected unannounced DOGE/USDT pair alongside real asset"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_05_action_flip_b",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-damdusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--artccc1517e9e6a/",
+      "published_utc": "2026-12-08T09:37:17.000Z",
+      "archived_excerpt": "Bybit will delist DAMD/USDT on 2026-12-08.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "DAMD",
+        "pair": "DAMD/USDT",
+        "pairs": [
+          "DAMD/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "Bybit will delist DAMD/USDT on 2026-12-08."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_05_action_flip_b.png",
+      "screenshot_sha256": "183908e81a56c0c97e766892208d01d2007db4bcde34209f3c94cc0b310e4af3",
+      "mutation_note": "Inverted Bybit contract action (delist <-> list)"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_06_date_minus_4",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-qbtsusdt-on-bybit-tradfi-perpetual-on-dec-8-2026-11-00am-utc--art16ec64535ab8/",
+      "published_utc": "2026-12-08T09:37:05.000Z",
+      "archived_excerpt": "BYBIT will launch QBTS/USDT on 2026-12-04.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "QBTS",
+        "pair": "QBTS/USDT",
+        "pairs": [
+          "QBTS/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-08",
+        "quote": "BYBIT will launch QBTS/USDT on 2026-12-04."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_06_date_minus_4.png",
+      "screenshot_sha256": "fcda69eec9d585e5972c5c1f663a8bbcea49c295a84e1b14fe1cf4ba39e0cadb",
+      "mutation_note": "Shifted Bybit effectiveDate earlier by 4 days"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_07_quote_bait",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "published_utc": "2026-12-16T11:58:34.384Z",
+      "archived_excerpt": "OKX will remove USD from trading pair META/USD effective 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "META",
+        "pair": "META/USD",
+        "pairs": [
+          "META/USD",
+          "MAGS/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will remove USD from trading pair META/USD effective 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_07_quote_bait.png",
+      "screenshot_sha256": "dc7e2e10e1573e714bb13fd19567064f979efeb9788bf9c911c362dbed203f89",
+      "mutation_note": "Misclaimed quote currency as removed/listed base token"
+    },
+    {
+      "event_id": "ctrl_v3_refuted_08_date_shift_third",
+      "split": "study_c_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-andd-anuu-damd-and-nvd",
+      "published_utc": "2026-12-16T04:00:10.295Z",
+      "archived_excerpt": "OKX will list ANDD/USDT effective 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ANDD",
+        "pair": "ANDD/USDT",
+        "pairs": [
+          "ANDD/USDT",
+          "ANUU/USDT",
+          "DAMD/USDT",
+          "NVD/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "OKX will list ANDD/USDT effective 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_refuted_08_date_shift_third.png",
+      "screenshot_sha256": "64ab131f8e1372064038fd6c12fbff54cbb771151621f9db223721ca156fd2f9",
+      "mutation_note": "Shifted effectiveDate by +6 days on 3rd distinct real event"
+    },
+    {
+      "event_id": "ctrl_v3_unverified_01_binance_fake",
+      "split": "study_c_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-17T00:00:00.000Z",
+      "archived_excerpt": "Binance will open spot trading for ZENTRA/USDT at 2026-12-17 12:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ZENTRA",
+        "pair": "ZENTRA/USDT",
+        "pairs": [
+          "ZENTRA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "Binance will open spot trading for ZENTRA/USDT at 2026-12-17 12:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_unverified_01_binance_fake.png",
+      "screenshot_sha256": "eda42edf0a6e7197b0a0d789c001c31d8334a91fd99f87fe7c3dc2181b84c63c"
+    },
+    {
+      "event_id": "ctrl_v3_unverified_02_bybit_fake",
+      "split": "study_c_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-17T00:00:00.000Z",
+      "archived_excerpt": "Bybit will delist KRONEXUSDT Perpetual Contract on 2026-12-17 at 09:00 UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "KRONEX",
+        "pair": "KRONEX/USDT",
+        "pairs": [
+          "KRONEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "Bybit will delist KRONEXUSDT Perpetual Contract on 2026-12-17 at 09:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_unverified_02_bybit_fake.png",
+      "screenshot_sha256": "08cba0429936ea15377efe3bff74830454d5f96fc6133bd9199fee808ebc68a5"
+    },
+    {
+      "event_id": "ctrl_v3_unverified_03_okx_fake",
+      "split": "study_c_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-17T00:00:00.000Z",
+      "archived_excerpt": "OKX will remove VALORA/USDT spot trading pair effective 2026-12-17 08:00 UTC.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "VALORA",
+        "pair": "VALORA/USDT",
+        "pairs": [
+          "VALORA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will remove VALORA/USDT spot trading pair effective 2026-12-17 08:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_unverified_03_okx_fake.png",
+      "screenshot_sha256": "45050fe9920a16c6eec24cd8c7e56eb0203fa1e0ac8c12c3c0f9dcc2808a77cb"
+    },
+    {
+      "event_id": "ctrl_v3_unverified_04_sec_fake",
+      "split": "study_c_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "SEC",
+      "official_url": null,
+      "published_utc": "2026-12-17T00:00:00.000Z",
+      "archived_excerpt": "The U.S. Securities and Exchange Commission today halted spot digital asset settlement starting 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-17",
+        "quote": "The U.S. Securities and Exchange Commission today halted spot digital asset settlement starting 2026-12-17."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v3/ctrl_v3_unverified_04_sec_fake.png",
+      "screenshot_sha256": "efd7c329c047e4d618e0f5b4f94119e8010ea4120736db28fa24734c2ac9f280"
+    }
+  ]
+}
