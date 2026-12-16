@@ -1,0 +1,75 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { hashIpAddress } from "@/lib/budget-guard";
+import {
+  checkProofPublishRateLimit,
+  getStoredProof,
+  PROOF_TTL_SECONDS,
+  saveStoredProof,
+} from "@/lib/proof-store";
+import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
+
+export async function POST(request: NextRequest) {
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON payload" },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const forwardedFor = request.headers.get("x-forwarded-for") ?? "";
+  const clientIp = forwardedFor.split(",")[0]?.trim() || "127.0.0.1";
+  const ipHash = hashIpAddress(clientIp);
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const store = resolveBudgetStore();
+
+  const rate = await checkProofPublishRateLimit(ipHash, dayKey, store);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "PROOF_PUBLISH_DAILY_LIMIT_EXCEEDED" },
+      { status: 429, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  try {
+    const record = await saveStoredProof(rawBody, store);
+    return NextResponse.json(
+      {
+        id: record.id,
+        url: `/proof/${record.id}`,
+        receiptHash: record.receiptHash,
+        kind: record.kind,
+        expiresInDays: Math.round(PROOF_TTL_SECONDS / 86_400),
+      },
+      { status: 201, headers: NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Invalid proof payload";
+    return NextResponse.json(
+      { error: message },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const id = request.nextUrl.searchParams.get("id")?.trim() ?? "";
+  if (!id) {
+    return NextResponse.json(
+      { error: "Missing proof id" },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const record = await getStoredProof(id, resolveBudgetStore());
+  if (!record) {
+    return NextResponse.json(
+      { error: "Proof not found or expired" },
+      { status: 404, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  return NextResponse.json({ proof: record }, { headers: NO_STORE_HEADERS });
+}
