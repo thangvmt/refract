@@ -38,7 +38,7 @@
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted/UNKNOWN-action sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1114],
+      "lineRange": [350, 1160],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
@@ -113,16 +113,23 @@
     },
     {
       "id": "study-c-disjoint-direct-feed-results",
-      "claim": "Locked Engine v3.1 (a81522b) scored 0/12 (0.0%) false-VERIFIED (0/38 cumulative), 5/8 vs 3/8 disjoint real events, and 5/8 vs 1/8 REFUTED recall against equal-input Blind PNG Baseline.",
+      "claim": "Exploratory amended Study C on locked Engine v3.1 (a81522b) scored 0/12 (0.0%) false-VERIFIED, 5/8 vs 3/8 disjoint real events, and 5/8 vs 1/8 REFUTED recall with NOT MET preregistration bars and 11/20 Blind PNG empty-query caveat disclosed verbatim.",
       "file": "fixtures/benchmark/benchmark-v3-results.json",
       "lineRange": [1, 95],
       "verifier": "scripts/benchmark-v3-study-c.mjs"
     },
     {
+      "id": "study-d-fresh-holdout-results",
+      "claim": "Zero-amendment Study D on locked Engine v3.2 (cfdc79f) achieved 0/12 false-VERIFIED (0/50 cumulative A-D) and 0/8 real false-REFUTED (1/2 <= 48h vs 0/2 baseline), while disclosing 5/20 SN64 28s timeouts and 4/20 baseline empty queries verbatim.",
+      "file": "fixtures/benchmark/benchmark-v4-results.json",
+      "lineRange": [1, 136],
+      "verifier": "scripts/benchmark-v4-study-d.mjs"
+    },
+    {
       "id": "public-shareable-proof-routes",
-      "claim": "Public /proof/[id] SSR receipt route and POST/GET /api/proof enforce server HMAC-SHA256 proofSignature and atomic SET NX persistence, reject unsigned/forged/raw .eml/PII payloads, and resolve snap-* presets deterministically.",
+      "claim": "Public /proof/[id] SSR receipt route, POST/GET /api/proof, and /api/spread re-signing enforce dedicated PROOF_SIGNING_SECRET HMAC-SHA256 (fail-closed 503 in unconfigured prod, never fallback to JUDGE_ACCESS_TOKEN) and atomic SET NX persistence.",
       "file": "src/lib/proof-store.ts",
-      "lineRange": [1, 359],
+      "lineRange": [1, 420],
       "verifier": "tests/proof-store.test.ts"
     }
   ]

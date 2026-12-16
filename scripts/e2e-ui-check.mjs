@@ -47,6 +47,11 @@ async function main() {
     serverProc = spawn("npx next start -H 127.0.0.1 -p 3098", {
       cwd: process.cwd(),
       shell: true,
+      env: {
+        ...process.env,
+        PROOF_SIGNING_SECRET:
+          process.env.PROOF_SIGNING_SECRET || "e2e-local-proof-signing-secret-32b",
+      },
       stdio: "ignore",
       windowsHide: true,
     });
@@ -107,14 +112,39 @@ async function main() {
     );
     assert.ok(desktopOverflowInitial, "Desktop horizontal overflow detected");
 
-    // Above-the-fold check (1440x900): Decision-Flip CTA must sit cleanly inside first fold (<= 880px)
+    // Above-the-fold check (1440x900): Decision-Flip CTA must sit cleanly inside first fold (<= 520px)
     const flipButton = page.getByRole("button", { name: /Restore Authentic CHR\/BTC/i });
     await flipButton.waitFor({ timeout: 5000 });
     const flipBox = await flipButton.boundingBox();
     assert.ok(flipBox, "Decision-Flip button boundingBox missing");
     assert.ok(
-      flipBox.y + flipBox.height <= 880,
+      flipBox.y + flipBox.height <= 520,
       `Decision-Flip CTA below initial 1440x900 fold: bottom=${Math.round(flipBox.y + flipBox.height)}px`
+    );
+
+    // P0 Security assertion 2: forged unsigned receipt passed to /api/spread MUST fail with 403
+    const snapRes = await fetch(`${baseUrl}/api/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "SNAPSHOT", snapshotId: "binance_chr_btc_verified" }),
+    });
+    assert.equal(snapRes.status, 200, "Snapshot verify helper failed");
+    const snapJson = await snapRes.json();
+    const spreadForgeRes = await fetch(`${baseUrl}/api/spread`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        exchange: "BINANCE",
+        asset: "CHR",
+        pair: "CHR/BTC",
+        receipt: snapJson.receipt,
+        proofSignature: "f".repeat(64),
+      }),
+    });
+    assert.equal(
+      spreadForgeRes.status,
+      403,
+      `Expected HTTP 403 rejecting forged /api/spread receipt signature, got ${spreadForgeRes.status}`
     );
 
     // P0-1 Security assertion: forged unsigned /api/proof MUST fail with 403
@@ -268,12 +298,13 @@ async function main() {
     );
     await page.getByLabel("Close email proof card modal").click();
 
-    // Benchmark (40+20) + Prospective v2 & Bots tabs
-    await page.getByRole("button", { name: /Benchmark \(40\+20\)/i }).click();
+    // Benchmarks (Studies A+B+C+D) & Bots tabs
+    await page.getByRole("button", { name: /^Benchmarks$/i }).click();
     const benchBody = await page.locator("body").innerText();
     assert.ok(benchBody.includes("0 / 14 (0.0%"), "Benchmark tab missing v1 headline");
-    assert.ok(benchBody.includes("0 / 38 (0.0%)"), "Benchmark tab missing combined 0/38 A+B+C headline");
-    assert.ok(benchBody.includes("Study C: Disjoint Direct-Feed Holdout v3.1"), "Benchmark tab missing Study C table");
+    assert.ok(benchBody.includes("0 / 50 (0.0%)"), "Benchmark tab missing combined 0/50 A+B+C+D headline");
+    assert.ok(benchBody.includes("Study D: Zero-Amendment Fresh Holdout v3.2"), "Benchmark tab missing Study D table");
+    assert.ok(benchBody.includes("11/20 Blind PNG Baseline"), "Benchmark tab missing Study C 11/20 caveat");
     assert.ok(benchBody.includes("Study B: Prospective Holdout v2"), "Benchmark tab missing Prospective v2 table");
     assert.ok(benchBody.includes("KEEP_CORE_SUBNET"), "Benchmark tab missing KEEP_CORE_SUBNET");
 

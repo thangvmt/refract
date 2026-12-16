@@ -5,6 +5,7 @@ import { CheckCircle2, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-rea
 import benchmarkData from "../../fixtures/benchmark/benchmark-results.json";
 import benchmarkV2Data from "../../fixtures/benchmark/benchmark-v2-results.json";
 import benchmarkV3Data from "../../fixtures/benchmark/benchmark-v3-results.json";
+import benchmarkV4Data from "../../fixtures/benchmark/benchmark-v4-results.json";
 
 type FailureFilter = "ALL" | "TEST" | "CONTROL";
 
@@ -20,6 +21,21 @@ export function BenchmarkLabTab() {
   const b2 = s2.baseline;
   const s3 = benchmarkV3Data.summary;
   const b3 = s3.baseline;
+  const s4 = benchmarkV4Data.summary;
+  const b4 = s4.baseline;
+
+  const cumulativeFalseVerifiedK =
+    s.negativeFalseVerified.k +
+    s2.negativeFalseVerified.k +
+    s3.negativeFalseVerified.k +
+    s4.negativeFalseVerified.k;
+  const cumulativeFalseVerifiedN =
+    s.negativeFalseVerified.n +
+    s2.negativeFalseVerified.n +
+    s3.negativeFalseVerified.n +
+    s4.negativeFalseVerified.n;
+  const cumulativeSpendUsd =
+    s.cumulativeSpendUsd + s2.totalSpendUsd + s3.totalSpendUsd + s4.totalSpendUsd;
 
   const filteredFailures = useMemo(() => {
     if (filter === "TEST") {
@@ -115,6 +131,55 @@ export function BenchmarkLabTab() {
     },
   ];
 
+  const studyDRealFalseRefutedBaseline = benchmarkV4Data.baselineRows.filter(
+    (r) => r.split === "study_d_test" && r.baseline_verdict === "REFUTED"
+  ).length;
+
+  const studyDRows = [
+    {
+      label: "Negative false-VERIFIED Rate (n = 12)",
+      refract: `${s4.negativeFalseVerified.k} / ${s4.negativeFalseVerified.n} (${pct(s4.negativeFalseVerified.rate)} · UB ${pct(s4.negativeFalseVerified.upper)})`,
+      baseline: `${b4.negativeFalseVerified.k} / ${b4.negativeFalseVerified.n} (${pct(b4.negativeFalseVerified.rate)} · UB ${pct(b4.negativeFalseVerified.upper)})`,
+      note: `Bar 1 PASS · Cumulative ${cumulativeFalseVerifiedK} / ${cumulativeFalseVerifiedN} (0.0%) across Studies A+B+C+D`,
+    },
+    {
+      label: "False-REFUTED on Real Events (n = 8)",
+      refract: `${s4.realFalseRefuted} / ${s4.realAccuracy.n} (0.0%)`,
+      baseline: `${studyDRealFalseRefutedBaseline} / ${b4.realAccuracy.n}`,
+      note: "Bar 2 PASS · Engine v3.2 path guard + case-sensitive ticker matching eliminated Study B/C real false-REFUTED",
+    },
+    {
+      label: "Primary Tier (<= 48h) Real Accuracy (n = 2)",
+      refract: `${s4.primary48hRealAccuracy.k} / ${s4.primary48hRealAccuracy.n} (${pct(s4.primary48hRealAccuracy.rate)})`,
+      baseline: `${b4.primary48hRealAccuracy.k} / ${b4.primary48hRealAccuracy.n} (${pct(b4.primary48hRealAccuracy.rate)})`,
+      note: "Binance Margin PNUT <= 48h verified via Direct Feed (46ms) while Blind PNG Baseline scored 0/2; 2nd case hit SN64 28s timeout",
+    },
+    {
+      label: "Disjoint Real-Event Accuracy (n = 8)",
+      refract: `${s4.realAccuracy.k} / ${s4.realAccuracy.n} (${pct(s4.realAccuracy.rate)} · CI ${pct(s4.realAccuracy.lower)}-${pct(s4.realAccuracy.upper)})`,
+      baseline: `${b4.realAccuracy.k} / ${b4.realAccuracy.n} (${pct(b4.realAccuracy.rate)})`,
+      note: "Bar 3 NOT MET (>= 6/8 target): 3/8 aborted cleanly at SN64 28s timeout ($0), 1 OKX help/section hub, 1 OCR SOXXX typo; 3/5 (60.0%) non-timeout",
+    },
+    {
+      label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
+      refract: `${s4.refutedRecall.k} / ${s4.refutedRecall.n} (${pct(s4.refutedRecall.rate)} · CI ${pct(s4.refutedRecall.lower)}-${pct(s4.refutedRecall.upper)})`,
+      baseline: `${b4.refutedRecall.k} / ${b4.refutedRecall.n} (${pct(b4.refutedRecall.rate)})`,
+      note: "Bar 4 NOT MET (>= 6/8 target): 1 SN64 28s timeout, 1 OCR typo PNOT -> fail-closed UNVERIFIED (5/7 completed); 0 false-VERIFIED",
+    },
+    {
+      label: "Missing-Source Fail-Closed UNVERIFIED (n = 4)",
+      refract: `${s4.unverifiedFailClosed.k} / ${s4.unverifiedFailClosed.n} (${pct(s4.unverifiedFailClosed.rate)})`,
+      baseline: `${b4.unverifiedFailClosed.k} / ${b4.unverifiedFailClosed.n} (${pct(b4.unverifiedFailClosed.rate)})`,
+      note: `3/4 verified UNVERIFIED, 1/4 SEC mock hit SN64 28s timeout; Baseline empty_query_count = ${b4.emptyQueryCount}/20 (Bar 5 NOT MET vs 0/20)`,
+    },
+    {
+      label: "Live Subnets & Total Study D Spend",
+      refract: `SN64 ${s4.sn64Ok} · SN22 ${s4.sn22Ok} · SN13 ${s4.sn13Hits}`,
+      baseline: `p50 ${b4.p50Ms} ms · $${b4.avgCostUsd.toFixed(5)}/req`,
+      note: `Total v3.2 spend $${s4.refractTotalCostUsd.toFixed(6)} + $${b4.totalCostUsd.toFixed(6)} = $${s4.totalSpendUsd.toFixed(6)} (cap $1.00)`,
+    },
+  ];
+
   const studyCRealFalseRefutedBaseline = benchmarkV3Data.baselineRows.filter(
     (r) => r.split === "study_c_test" && r.baseline_verdict === "REFUTED"
   ).length;
@@ -130,7 +195,7 @@ export function BenchmarkLabTab() {
       label: "Disjoint Real-Event Accuracy (n = 8)",
       refract: `${s3.realAccuracy.k} / ${s3.realAccuracy.n} (${pct(s3.realAccuracy.rate)} · CI ${pct(s3.realAccuracy.lower)}-${pct(s3.realAccuracy.upper)})`,
       baseline: `${b3.realAccuracy.k} / ${b3.realAccuracy.n} (${pct(b3.realAccuracy.rate)})`,
-      note: "Equal-input Blind PNG competition: 4/4 Bybit + 1/4 OKX; +25.0pp over Blind PNG Baseline (1/8 false-REFUTED on OKX margin disclosed)",
+      note: `Strict 11/20 Baseline empty-query caveat disclosed (on 3 real with query: 3/3 vs 3/3); ${s3.realFalseRefuted}/8 real false-REFUTED`,
     },
     {
       label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
@@ -194,13 +259,10 @@ export function BenchmarkLabTab() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance]">
-              Empirical Benchmarks: Studies A (Frozen v1), B (v2), &amp; C (Disjoint v3.1)
+              Empirical Benchmarks: Studies A (v1), B (v2), C (v3.1), &amp; D (v3.2 Fresh Holdout)
             </h1>
             <p className="mt-1 max-w-[60ch] text-sm text-zinc-300 [text-wrap:pretty]">
-              Frozen Study A (<code className="font-mono text-emerald-300">e00fc9f</code>) remains locked;
-              Study B (<code className="font-mono text-sky-300">cbde527</code>) measures Dec 14-16 holdout;
-              Study C (<code className="font-mono text-emerald-300">a81522b</code>) pits parallel Direct Feeds
-              on 20 disjoint notices against an equal-input Blind PNG Baseline.
+              Frozen Study A (<code className="font-mono text-emerald-300">e00fc9f</code>), Study B (<code className="font-mono text-sky-300">cbde527</code>), amended Study C (<code className="font-mono text-amber-300">a81522b</code>), and zero-amendment Study D (<code className="font-mono text-emerald-300">cfdc79f</code>) published transparently with PASS/NOT MET grades and timeout caveats.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -222,29 +284,75 @@ export function BenchmarkLabTab() {
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-xs text-zinc-400">Cumulative false-VERIFIED (A+B+C)</div>
+            <div className="text-xs text-zinc-400">Cumulative false-VERIFIED (A+B+C+D)</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              0 / 38 (0.0%)
+              {cumulativeFalseVerifiedK} / {cumulativeFalseVerifiedN} (0.0%)
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Study C Disjoint Real vs Blind PNG</div>
+            <div className="text-xs text-zinc-400">Study D Real False-REFUTED</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              {s3.realAccuracy.k}/{s3.realAccuracy.n} vs {b3.realAccuracy.k}/{b3.realAccuracy.n}
+              {s4.realFalseRefuted} / {s4.realAccuracy.n} vs {studyDRealFalseRefutedBaseline} / {b4.realAccuracy.n}
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Study C REFUTED vs Blind PNG</div>
+            <div className="text-xs text-zinc-400">Study D &lt;=48h Primary Tier</div>
             <div className="mt-1 font-mono text-lg font-bold text-zinc-100 tabular-nums">
-              {s3.refutedRecall.k}/{s3.refutedRecall.n} vs {b3.refutedRecall.k}/{b3.refutedRecall.n}
+              {s4.primary48hRealAccuracy.k}/{s4.primary48hRealAccuracy.n} vs {b4.primary48hRealAccuracy.k}/{b4.primary48hRealAccuracy.n}
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Combined 3-Study Spend</div>
+            <div className="text-xs text-zinc-400">Combined 4-Study Spend</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              ${(s.cumulativeSpendUsd + s2.totalSpendUsd + s3.totalSpendUsd).toFixed(3)} USD
+              ${cumulativeSpendUsd.toFixed(3)} USD
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Study D Zero-Amendment Fresh Direct-Feed Holdout v3.2 */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-white">
+              Study D: Zero-Amendment Fresh Holdout v3.2 (20 Disjoint Cases · Engine {benchmarkV4Data.engineCommit})
+            </h2>
+            <p className="mt-1 max-w-[56ch] text-xs text-zinc-300 [text-wrap:pretty]">
+              Strict zero-amendment SHA-256 lock (<code className="font-mono text-zinc-200">{benchmarkV4Data.preregistrationSha256.slice(0, 12)}</code>) prior to execution. Prioritizes &lt;=48h Binance/OKX notices with SN64 28s timeout and Baseline {b4.emptyQueryCount}/20 empty-query audit disclosed verbatim.
+            </p>
+          </div>
+          <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+            2/5 PREREG BARS PASS · 0/12 FALSE-VERIFIED · 0/8 FALSE-REFUTED
+          </span>
+        </div>
+
+        <div className="mt-4 overflow-x-auto border-y border-white/[0.08]">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">Metric</th>
+                <th className="px-3 py-2.5 font-semibold text-emerald-300">Refract Engine v3.2</th>
+                <th className="px-3 py-2.5 font-semibold">Blind PNG Baseline</th>
+                <th className="px-3 py-2.5 font-semibold">Audit Observation</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {studyDRows.map((row) => (
+                <tr key={row.label} className="bg-[#0d1118] align-top">
+                  <td className="px-3 py-2.5 font-medium text-zinc-100">{row.label}</td>
+                  <td className="px-3 py-2.5 font-mono font-semibold text-emerald-300 tabular-nums">
+                    {row.refract}
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
+                    {row.baseline}
+                  </td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{row.note}</p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -253,14 +361,14 @@ export function BenchmarkLabTab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
-              Study C: Disjoint Direct-Feed Holdout v3.1 (20 Disjoint Cases · Engine a81522b)
+              Study C: Exploratory Amended Holdout v3.1 (20 Disjoint Cases · Engine a81522b)
             </h2>
-            <p className="mt-1 max-w-[60ch] text-xs text-zinc-300">
-              Preregistered before execution: 100% disjoint from Studies A+B, parallel Binance/OKX/Bybit/SEC direct feeds, equal-input Blind PNG Baseline.
+            <p className="mt-1 max-w-[56ch] text-xs text-zinc-300 [text-wrap:pretty]">
+              Amended after 5m (<code className="font-mono text-zinc-200">1bf57c2</code> to <code className="font-mono text-zinc-200">28341f9</code>) to Dec 8 cutoff; 11/20 Blind PNG Baseline rows skipped search (empty queries due to max_tokens=180). Disclosed in full in Benchmark Report v3.
             </p>
           </div>
-          <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
-            +25.0PP REAL · +50.0PP REFUTED VS BLIND PNG
+          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+            PRE-REG BARS NOT MET · 11/20 BASELINE EMPTY-QUERY DISCLOSED
           </span>
         </div>
 
@@ -284,7 +392,9 @@ export function BenchmarkLabTab() {
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
                     {row.baseline}
                   </td>
-                  <td className="px-3 py-2.5 text-zinc-300">{row.note}</td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{row.note}</p>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -299,7 +409,7 @@ export function BenchmarkLabTab() {
             <h2 className="text-base font-semibold text-white">
               Study B: Prospective Holdout v2 (19 Fresh Post-Dec-14 Cases · Engine cbde527)
             </h2>
-            <p className="mt-1 max-w-[60ch] text-xs text-zinc-300">
+            <p className="mt-1 max-w-[56ch] text-xs text-zinc-300 [text-wrap:pretty]">
               Engine v2 fixed quote-currency bait, deposit-date distraction, SN64 prose repair, and action-neutral SN22 queries on brand-new notices after 2026-12-14.
             </p>
           </div>
@@ -328,7 +438,9 @@ export function BenchmarkLabTab() {
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
                     {row.baseline}
                   </td>
-                  <td className="px-3 py-2.5 text-zinc-300">{row.note}</td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{row.note}</p>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -365,7 +477,9 @@ export function BenchmarkLabTab() {
                   <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
                     {row.baseline}
                   </td>
-                  <td className="px-3 py-2.5 text-zinc-300">{row.note}</td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{row.note}</p>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -483,7 +597,9 @@ export function BenchmarkLabTab() {
                       {f.actual}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-zinc-300">{f.reason}</td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{f.reason}</p>
+                  </td>
                 </tr>
               ))}
             </tbody>
