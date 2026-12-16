@@ -24,6 +24,8 @@ const QUERY_STOPWORDS = new Set([
   "the", "and", "for", "will", "that", "this", "with", "from", "following", "trading",
   "binance", "okx", "bybit", "sec", "cftc", "upbit", "coinbase", "official", "notice",
   "announcement", "press", "release", "staff", "commission", "today", "utc",
+  "delist", "delisting", "list", "listing", "remove", "removal", "cease",
+  "suspend", "halt", "spot", "pairs", "pair", "perpetual", "contract", "launch",
 ]);
 
 function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
@@ -40,7 +42,11 @@ function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
   return out;
 }
 
-export function buildDesearchQuery(claim: ClaimFields): string {
+export function buildDesearchQuery(
+  claim: ClaimFields,
+  options: { includeEffectiveDate?: boolean } = {}
+): string {
+  const includeEffectiveDate = options.includeEffectiveDate ?? true;
   const parts: string[] = [];
   const exUpper = claim.exchange.toUpperCase();
   if (claim.exchange && exUpper !== "UNKNOWN") {
@@ -51,14 +57,7 @@ export function buildDesearchQuery(claim: ClaimFields): string {
     parts.push("press release");
     parts.push(...extractDistinctiveQuoteTerms(claim.quote, 5));
   } else {
-    if (claim.action === "PAIR_REMOVAL" || claim.action === "DELISTING") {
-      parts.push("delist");
-    } else if (claim.action === "LISTING") {
-      parts.push(claim.scope === "ALL_FUTURES" || /perpetual|futures|x-perp/i.test(claim.quote) ? "perpetual contract launch" : "will list");
-    } else if (claim.action === "TRADING_HALT") {
-      parts.push("suspend halt trading");
-    }
-
+    // Action-neutral query so flipped-action fake screenshots still locate the authentic official notice
     if (claim.pair) {
       parts.push(claim.pair);
     } else if (claim.asset && claim.asset !== "UNKNOWN" && claim.asset !== "CRYPTO") {
@@ -72,7 +71,7 @@ export function buildDesearchQuery(claim: ClaimFields): string {
     }
   }
 
-  if (claim.effectiveDate) {
+  if (includeEffectiveDate && claim.effectiveDate) {
     parts.push(claim.effectiveDate);
   }
   const siteHint = EXCHANGE_SITE_HINTS[exUpper];
@@ -80,6 +79,10 @@ export function buildDesearchQuery(claim: ClaimFields): string {
     parts.push(`site:${siteHint}`);
   }
   return parts.join(" ").trim() || claim.quote;
+}
+
+export function buildDateFreeFallbackQuery(claim: ClaimFields): string {
+  return buildDesearchQuery(claim, { includeEffectiveDate: false });
 }
 
 function isGenericLandingUrl(rawUrl: string): boolean {
@@ -134,7 +137,6 @@ export async function searchOfficialSourcesWithSn22(params: {
     (params.allowServerEnvKey === false ? undefined : process.env.DESEARCH_API_KEY?.trim());
   const started = Date.now();
   const query = buildDesearchQuery(params.claim);
-  const url = `${DESEARCH_WEB_ENDPOINT}?query=${encodeURIComponent(query)}`;
 
   if (!apiKey) {
     return {
@@ -154,8 +156,9 @@ export async function searchOfficialSourcesWithSn22(params: {
   }
 
   const fetchFn = params.fetchImpl ?? fetch;
-  try {
-    const res = await fetchFn(url, {
+  const runDesearchRequest = async (targetQuery: string) => {
+    const requestUrl = `${DESEARCH_WEB_ENDPOINT}?query=${encodeURIComponent(targetQuery)}`;
+    const res = await fetchFn(requestUrl, {
       method: "GET",
       headers: {
         Authorization: apiKey,
@@ -163,11 +166,14 @@ export async function searchOfficialSourcesWithSn22(params: {
       },
       signal: AbortSignal.timeout(8_000),
     });
-
     const rawBody = await res.text();
-    const latencyMs = Date.now() - started;
+    return { res, rawBody };
+  };
 
-    if (!res.ok) {
+  try {
+    const primary = await runDesearchRequest(query);
+
+    if (!primary.res.ok) {
       return {
         hits: [],
         trace: {
@@ -175,16 +181,40 @@ export async function searchOfficialSourcesWithSn22(params: {
           name: "Desearch",
           endpoint: DESEARCH_WEB_ENDPOINT,
           status: "UNAVAILABLE",
-          httpStatus: res.status,
-          latencyMs,
+          httpStatus: primary.res.status,
+          latencyMs: Date.now() - started,
           actualCostUsd: 0,
-          payloadSha256: createHash("sha256").update(rawBody, "utf8").digest("hex"),
-          role: `Primary-source search error (HTTP ${res.status})`,
+          payloadSha256: createHash("sha256").update(primary.rawBody, "utf8").digest("hex"),
+          role: `Primary-source search error (HTTP ${primary.res.status})`,
         },
       };
     }
 
-    const hits = parseDesearchResults(rawBody);
+    let hits = parseDesearchResults(primary.rawBody);
+    let totalCostUsd = 0.005;
+    let lastRawBody = primary.rawBody;
+    let lastStatus = primary.res.status;
+    let usedDateFreeFallback = false;
+
+    if (hits.length === 0 && params.claim.effectiveDate) {
+      const fallbackQuery = buildDateFreeFallbackQuery(params.claim);
+      if (fallbackQuery && fallbackQuery !== query) {
+        try {
+          const fallback = await runDesearchRequest(fallbackQuery);
+          if (fallback.res.ok) {
+            hits = parseDesearchResults(fallback.rawBody);
+            totalCostUsd = Number((totalCostUsd + 0.005).toFixed(6));
+            lastRawBody = fallback.rawBody;
+            lastStatus = fallback.res.status;
+            usedDateFreeFallback = true;
+          }
+        } catch {
+          // Keep primary result state if fallback fails
+        }
+      }
+    }
+
+    const latencyMs = Date.now() - started;
     return {
       hits,
       trace: {
@@ -192,11 +222,13 @@ export async function searchOfficialSourcesWithSn22(params: {
         name: "Desearch",
         endpoint: DESEARCH_WEB_ENDPOINT,
         status: "LIVE_SUBNET",
-        httpStatus: res.status,
+        httpStatus: lastStatus,
         latencyMs,
-        actualCostUsd: 0.005,
-        payloadSha256: createHash("sha256").update(rawBody, "utf8").digest("hex"),
-        role: `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"})`,
+        actualCostUsd: totalCostUsd,
+        payloadSha256: createHash("sha256").update(lastRawBody, "utf8").digest("hex"),
+        role: usedDateFreeFallback
+          ? `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"}, date-free fallback)`
+          : `Primary-source allowlist web search (${hits.length} official hit${hits.length === 1 ? "" : "s"})`,
       },
     };
   } catch {

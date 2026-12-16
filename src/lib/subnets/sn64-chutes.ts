@@ -108,6 +108,85 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
   });
 }
 
+interface ChutesCompletionResult {
+  rawBody: string;
+  httpStatus: number;
+  content: string;
+  finishReason: string;
+  costUsd: number;
+}
+
+async function postChutesChatCompletion(params: {
+  apiKey: string;
+  model: string;
+  messages: Array<{
+    role: "system" | "user";
+    content:
+      | string
+      | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }>;
+  }>;
+  maxTokens: number;
+  useJsonObject: boolean;
+  timeoutMs: number;
+  fetchImpl: typeof fetch;
+}): Promise<ChutesCompletionResult> {
+  const sendRequest = async (withJsonObject: boolean) => {
+    const payload: Record<string, unknown> = {
+      model: params.model,
+      temperature: 0,
+      max_tokens: params.maxTokens,
+      messages: params.messages,
+    };
+    if (withJsonObject) {
+      payload.response_format = { type: "json_object" };
+    }
+    const res = await params.fetchImpl(CHUTES_ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(params.timeoutMs),
+    });
+    const rawBody = await res.text();
+    return { res, rawBody };
+  };
+
+  let { res, rawBody } = await sendRequest(params.useJsonObject);
+  if (!res.ok && params.useJsonObject && (res.status === 400 || res.status === 422)) {
+    ({ res, rawBody } = await sendRequest(false));
+  }
+
+  if (!res.ok) {
+    throw new Error(`SN64 Chutes HTTP ${res.status}: ${rawBody.slice(0, 180)}`);
+  }
+
+  const parsedResp = JSON.parse(rawBody) as {
+    choices?: Array<{
+      message?: { content?: string; reasoning_content?: string };
+      finish_reason?: string;
+    }>;
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
+  const msg = parsedResp.choices?.[0]?.message;
+  const content = String(msg?.content ?? "").trim()
+    ? String(msg?.content ?? "")
+    : String(msg?.reasoning_content ?? "");
+  const finishReason = parsedResp.choices?.[0]?.finish_reason ?? "unknown";
+  if (!content.trim()) {
+    throw new Error(`SN64 returned empty content (finish_reason=${finishReason})`);
+  }
+
+  return {
+    rawBody,
+    httpStatus: res.status,
+    content,
+    finishReason,
+    costUsd: computeUsageCostUsd(params.model, parsedResp.usage),
+  };
+}
+
 export async function extractClaimWithSn64(params: {
   imageDataUrl?: string;
   claimText?: string;
@@ -149,60 +228,66 @@ export async function extractClaimWithSn64(params: {
   });
 
   const fetchFn = params.fetchImpl ?? fetch;
-  const res = await fetchFn(CHUTES_ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0,
-      max_tokens: 1800,
+  const fallbackQuote = params.claimText?.trim() || "Extracted from screenshot";
+
+  const first = await postChutesChatCompletion({
+    apiKey,
+    model,
+    messages: [
+      {
+        role: "system",
+        content:
+          "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (primary base ticker like CHR or GAS, NEVER UNKNOWN if a pair is visible; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN; use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without explicit pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or body, else null), quote (decisive sentence). /no_think",
+      },
+      {
+        role: "user",
+        content: params.imageDataUrl
+          ? userParts
+          : (userParts[0] as { type: "text"; text: string }).text,
+      },
+    ],
+    maxTokens: 1800,
+    useJsonObject: true,
+    timeoutMs: 28_000,
+    fetchImpl: fetchFn,
+  });
+
+  let claim: ClaimFields;
+  let totalCostUsd = first.costUsd;
+  let lastRawBody = first.rawBody;
+  let lastHttpStatus = first.httpStatus;
+  let repaired = false;
+
+  try {
+    claim = parseChutesClaimJson(first.content, fallbackQuote);
+  } catch {
+    const repair = await postChutesChatCompletion({
+      apiKey,
+      model: CHUTES_DEFAULT_TEXT_MODEL,
       messages: [
         {
           role: "system",
           content:
-            "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (primary base ticker like CHR or GAS — NEVER UNKNOWN if a pair is visible; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN — use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without explicit pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or body, else null), quote (decisive sentence). /no_think",
+            "Convert the provided claim extraction text into ONE valid compact JSON object matching these exact keys: exchange, asset, pair, pairs, scope, action, effectiveDate, quote. Do NOT invent missing facts; use null or UNKNOWN when absent. Output ONLY raw JSON with no markdown or <think> tags. /no_think",
         },
         {
           role: "user",
-          content: params.imageDataUrl
-            ? userParts
-            : (userParts[0] as { type: "text"; text: string }).text,
+          content: `Prior extraction output:\n${first.content.slice(0, 3000)}`,
         },
       ],
-    }),
-    signal: AbortSignal.timeout(28_000),
-  });
+      maxTokens: 600,
+      useJsonObject: true,
+      timeoutMs: 12_000,
+      fetchImpl: fetchFn,
+    });
+    totalCostUsd = Number((first.costUsd + repair.costUsd).toFixed(6));
+    lastRawBody = repair.rawBody;
+    lastHttpStatus = repair.httpStatus;
+    repaired = true;
+    claim = parseChutesClaimJson(repair.content, fallbackQuote);
+  }
 
-  const rawBody = await res.text();
   const latencyMs = Date.now() - started;
-
-  if (!res.ok) {
-    throw new Error(`SN64 Chutes HTTP ${res.status}: ${rawBody.slice(0, 180)}`);
-  }
-
-  const parsedResp = JSON.parse(rawBody) as {
-    choices?: Array<{
-      message?: { content?: string; reasoning_content?: string };
-      finish_reason?: string;
-    }>;
-    usage?: { prompt_tokens?: number; completion_tokens?: number };
-  };
-  const msg = parsedResp.choices?.[0]?.message;
-  const content = String(msg?.content ?? "").trim()
-    ? String(msg?.content ?? "")
-    : String(msg?.reasoning_content ?? "");
-  if (!content.trim()) {
-    const finish = parsedResp.choices?.[0]?.finish_reason ?? "unknown";
-    throw new Error(`SN64 returned empty content (finish_reason=${finish})`);
-  }
-  const claim = parseChutesClaimJson(
-    content,
-    params.claimText?.trim() || "Extracted from screenshot"
-  );
-  const actualCostUsd = computeUsageCostUsd(model, parsedResp.usage);
 
   return {
     claim,
@@ -211,11 +296,13 @@ export async function extractClaimWithSn64(params: {
       name: "Chutes",
       endpoint: CHUTES_ENDPOINT,
       status: "LIVE_SUBNET",
-      httpStatus: res.status,
+      httpStatus: lastHttpStatus,
       latencyMs,
-      actualCostUsd,
-      payloadSha256: sha256(rawBody),
-      role: `OCR & structured claim extraction (${model})`,
+      actualCostUsd: totalCostUsd,
+      payloadSha256: sha256(lastRawBody),
+      role: repaired
+        ? `OCR & structured claim extraction (${model}, json-repaired)`
+        : `OCR & structured claim extraction (${model})`,
     },
   };
 }
