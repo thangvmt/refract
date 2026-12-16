@@ -1,0 +1,9 @@
+{
+  "event_id": "ev_v2_07_bybit",
+  "official_url": "https://announcements.bybit.com/en/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-16T13:30:24.000Z",
+  "title": "Delisting of LYNUSDT Perpetual Contract",
+  "archived_excerpt": "Bybit will be delisting the LYNUSDT Perpetual Contract at Dec 17, 2026, 9:00AM UTC.",
+  "body_text": "Bybit will be delisting the LYNUSDT Perpetual Contract at Dec 17, 2026, 9:00AM UTC. Please note the following: - The LYNUSDT Perpetual Contract will be delisted and trading will no longer be supported. - All active orders and conditional orders for the LYNUSDT Perpetual Contract will be automatically canceled. - Any open positions in the LYNUSDT Perpetual Contract will be automatically closed. The closing price will be based on the average index price in the 30 minutes prior to the delisting. - The LYNUSDT Perpetual Contract will be delisted and no longer supported on Trading Bots. - All unfilled orders for the LYNUSDT Perpetual Contract in Copy Trading will be automatically canceled. If you have any questions, please feel free to contact our [Customer Support](https://www.bybit.com/en/help-center/s/webform). Thank you for your continued support."
+}

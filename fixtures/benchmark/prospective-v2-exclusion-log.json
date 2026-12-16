@@ -1,0 +1,132 @@
+{
+  "afterIso": "2026-12-14T00:00:00.000Z",
+  "count": 18,
+  "exclusions": [
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-12-17)",
+      "url": "https://www.binance.com/en/support/announcement/detail/345f8f7f1f024beba91ca112fc3ace7d",
+      "publishedUtc": "2026-12-16T08:45:08.862Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/026dbe76b4b54807b7b0d24f280fefa9",
+      "publishedUtc": "2026-12-16T01:30:10.173Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New BYD Company Limited, GigaDevice Semiconductor Inc, and Pop Mart International Group Ltd bStocks Trading Pairs on Binance Spot/Convert - 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/76891cfccabb4c3fa3072eac817fddce",
+      "publishedUtc": "2026-12-16T01:00:02.661Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple USDⓈ-Margined TradFi Perpetual Contract (2026-12-18)",
+      "url": "https://www.binance.com/en/support/announcement/detail/fb1d142e0ac148b29bfde744e5f50928",
+      "publishedUtc": "2026-12-15T08:15:30.894Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin Will Delist PNUT on 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/2f39c62edfab485c8b9127b7ea4d14a9",
+      "publishedUtc": "2026-12-15T11:45:14.987Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/6c4e4c32a51e47b58d939aa3a2f94908",
+      "publishedUtc": "2026-12-15T09:30:02.742Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS perpetual futures for META, MAGS",
+      "url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "publishedUtc": "2026-12-16T11:58:34.384Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xKUAISHOU, xBILI and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xkuaishou-xbili-and-more-for-spot-trading",
+      "publishedUtc": "2026-12-16T09:00:23.858Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for ANDD, ANUU, DAMD and NVD",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-andd-anuu-damd-and-nvd",
+      "publishedUtc": "2026-12-16T04:00:10.295Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "EURC/USDC is now available on OKX Brazil",
+      "url": "https://www.okx.com/help/nova-listagem-eurc-usdc",
+      "publishedUtc": "2026-12-14T18:33:45.804Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for BYD, LENOVO, KBLAMINATES and NIO",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-byd-lenovo-kblaminates-and-nio",
+      "publishedUtc": "2026-12-14T03:50:23.382Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20261216",
+      "publishedUtc": "2026-12-16T08:00:20.146Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to support ZIL crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-zil-crypto-migration",
+      "publishedUtc": "2026-12-15T10:35:56.253Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: XPDUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      "url": "https://announcements.bybit.com/en/article/new-listing-xpdusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--art53f2abe92016/",
+      "publishedUtc": "2026-12-15T12:40:52.000Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: NATGASUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      "url": "https://announcements.bybit.com/en/article/new-listing-natgasusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--art3ff392e77ee6/",
+      "publishedUtc": "2026-12-15T12:40:39.000Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: XCUUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      "url": "https://announcements.bybit.com/en/article/new-listing-xcuusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--arte7714ab3a94a/",
+      "publishedUtc": "2026-12-15T12:40:44.000Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: XPTUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      "url": "https://announcements.bybit.com/en/article/new-listing-xptusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--art952ff293ccbe/",
+      "publishedUtc": "2026-12-15T12:40:48.000Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of H, HNT, RECALL, POPCAT  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-h-hnt-recall-popcat-as-collateral-and-lending-asset--art2450718a2198/",
+      "publishedUtc": "2026-12-15T11:00:03.000Z",
+      "rule": "RULE_2_NON_QUALIFYING"
+    }
+  ]
+}

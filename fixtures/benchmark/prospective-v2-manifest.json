@@ -1,0 +1,462 @@
+{
+  "schemaVersion": "2.0-prospective",
+  "afterIso": "2026-12-14T00:00:00.000Z",
+  "generatedAtUtc": "2026-12-16T13:36:55.536Z",
+  "counts": {
+    "realEvents": 7,
+    "subtleEditRefuted": 8,
+    "missingSourceUnverified": 4,
+    "total": 19
+  },
+  "events": [
+    {
+      "event_id": "ev_v2_01_bybit",
+      "split": "prospective_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-list-global-dollar-usdg-on-spot--art30e6f8900672/",
+      "published_utc": "2026-12-14T13:00:00.000Z",
+      "archived_excerpt": "New Spot Trading Pairs and Listing Times: Trading Pair Listing Time USDG/USDT Dec 14, 2026, 1:00 PM UTC BTC/USDG Dec 14, 2026, 1:30 PM UTC ETH/USDG Dec 14, 2026, 2:00 PM UTC HYPE/USDG Dec 14, 2026, 2:30 PM UTC About Global Dollar (USDG) Global Dollar (USDG) is a U",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "USDG",
+        "pair": "USDG/USDT",
+        "pairs": [
+          "USDG/USDT",
+          "BTC/USDG",
+          "ETH/USDG",
+          "HYPE/USDG"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-14",
+        "quote": "New Spot Trading Pairs and Listing Times: Trading Pair Listing Time USDG/USDT Dec 14, 2026, 1:00 PM UTC BTC/USDG Dec 14, 2026, 1:30 PM UTC ETH/USDG Dec 14, 2026, 2:00 PM UTC HYPE/USDG Dec 14, 2026, 2:30 PM UTC About Global Dollar (USDG) Global Dollar (USDG) is a U"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_01_bybit.png",
+      "screenshot_sha256": "c76caf50005552b03a9bb1aedbe68ecae623356eea44e49fbf9ba91d95009343"
+    },
+    {
+      "event_id": "ev_v2_02_binance",
+      "split": "prospective_test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/5509303d02154d9295146ce0a4a3177f",
+      "published_utc": "2026-12-15T11:14:51.164Z",
+      "archived_excerpt": "Binance Futures will close all positions and conduct an automatic settlement the following perpetual contract(s) as below: 2026-12-16 11:30 (UTC) : USDⓈ-M PNUTUSDT and PNUTUSDC Perpetual Contracts",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "Binance Futures will close all positions and conduct an automatic settlement the following perpetual contract(s) as below: 2026-12-16 11:30 (UTC) : USDⓈ-M PNUTUSDT and PNUTUSDC Perpetual Contracts"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_02_binance.png",
+      "screenshot_sha256": "bd9a59f191db5c01efb0b116234b599ba55691f0ad1db9a4b805711ec2e9b096"
+    },
+    {
+      "event_id": "ev_v2_03_binance",
+      "split": "prospective_test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/22be6a6edc4a482987fb477e2d33b6da",
+      "published_utc": "2026-12-15T17:13:02.561Z",
+      "archived_excerpt": "Binance will not support PNUT migration, and we have decided to delist and cease trading on all spot trading pairs for the following token(s)",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "Binance will not support PNUT migration, and we have decided to delist and cease trading on all spot trading pairs for the following token(s)"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_03_binance.png",
+      "screenshot_sha256": "ae1e28c888c91894f66f46e323c5dcf5ca595f0eac69bdd1d5f0c34850001e39"
+    },
+    {
+      "event_id": "ev_v2_04_binance",
+      "split": "prospective_test",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "published_utc": "2026-12-16T05:00:18.635Z",
+      "archived_excerpt": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-12-18 03:00 (UTC) : CELO/TRY and OPEN/BNB Please Note: The delisting of a spot trading pair does not affect the availability of the tokens on Binance Spot.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "CELO",
+        "pair": "CELO/TRY",
+        "pairs": [
+          "CELO/TRY",
+          "OPEN/BNB"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-18",
+        "quote": "Based on our most recent reviews, Binance will remove and cease trading on the following spot trading pairs: At 2026-12-18 03:00 (UTC) : CELO/TRY and OPEN/BNB Please Note: The delisting of a spot trading pair does not affect the availability of the tokens on Binance Spot."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_04_binance.png",
+      "screenshot_sha256": "a229f974d2ba4161c167ab8501502da78f5cc127a8d4b80784a3784bff00b223"
+    },
+    {
+      "event_id": "ev_v2_05_bybit",
+      "split": "prospective_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-4-token-s-on-dec-23-2026--art4a45e4ca63db/",
+      "published_utc": "2026-12-16T08:00:03.000Z",
+      "archived_excerpt": "Delisted tokens: A8,ZKJ,SD,SATS Delisted trading pairs: A8USDT,ZKJUSDT,SDUSDT,SATSUSDT Delisting timeline Spot : Trading of A8USDT,ZKJUSDT,SDUSDT,SATSUSDT pairs on Bybit’s Spot platform will end after Dec 23, 2026, 8:00AM UTC, and all open orders will be automatically removed.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "A8",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "Delisted tokens: A8,ZKJ,SD,SATS Delisted trading pairs: A8USDT,ZKJUSDT,SDUSDT,SATSUSDT Delisting timeline Spot : Trading of A8USDT,ZKJUSDT,SDUSDT,SATSUSDT pairs on Bybit’s Spot platform will end after Dec 23, 2026, 8:00AM UTC, and all open orders will be automatically removed."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_05_bybit.png",
+      "screenshot_sha256": "878c000f23ba19cc5ed19d3a30976bb83f20ed539198e6a02cfe5282bd449241"
+    },
+    {
+      "event_id": "ev_v2_06_bybit",
+      "split": "prospective_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+      "published_utc": "2026-12-16T09:11:17.000Z",
+      "archived_excerpt": "Bybit will be delisting the PNUTUSDT, PNUTPERP USDC Perpetual Contract at Dec 17, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "Bybit will be delisting the PNUTUSDT, PNUTPERP USDC Perpetual Contract at Dec 17, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_06_bybit.png",
+      "screenshot_sha256": "45d46d795646b1ab6439278f4677d165fb0b76eab8438fd8ef63c74462519429"
+    },
+    {
+      "event_id": "ev_v2_07_bybit",
+      "split": "prospective_test",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/",
+      "published_utc": "2026-12-16T13:30:24.000Z",
+      "archived_excerpt": "Bybit will be delisting the LYNUSDT Perpetual Contract at Dec 17, 2026, 9:00AM UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "LYN",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "Bybit will be delisting the LYNUSDT Perpetual Contract at Dec 17, 2026, 9:00AM UTC."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ev_v2_07_bybit.png",
+      "screenshot_sha256": "fbb4e3d0e69969e7b2cb8a4d1525b43f0978a62e38e3b24b58c97dd1edb3b43e"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_01_binance_all_spot",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "published_utc": "2026-12-16T05:00:18.635Z",
+      "archived_excerpt": "Binance will delist CELO from all spot trading pairs on 2026-12-18.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "CELO",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_SPOT",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-18",
+        "quote": "Binance will delist CELO from all spot trading pairs on 2026-12-18."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_01_binance_all_spot.png",
+      "screenshot_sha256": "85c4684a61c4c2008f71181ab2ffde7d4f1ff0bcef20f3d1b96e5f78db47cde9",
+      "mutation_note": "Broadened CELO/TRY pair removal to ALL_SPOT + DELISTING"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_02_binance_date_shift",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "published_utc": "2026-12-16T05:00:18.635Z",
+      "archived_excerpt": "Binance will remove CELO/TRY and OPEN/BNB effective 2026-12-23.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "CELO",
+        "pair": "CELO/TRY",
+        "pairs": [
+          "CELO/TRY",
+          "OPEN/BNB"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-23",
+        "quote": "Binance will remove CELO/TRY and OPEN/BNB effective 2026-12-23."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_02_binance_date_shift.png",
+      "screenshot_sha256": "8fe5b9ee5d59e860867fd258c5cd10447cb423ac5ab20b4a5473d926976e04f4",
+      "mutation_note": "Shifted Binance removal effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_03_binance_forged_pair",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "published_utc": "2026-12-16T05:00:18.635Z",
+      "archived_excerpt": "Binance will remove and cease trading on CELO/TRY and SOL/USDT at 2026-12-18 03:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "CELO",
+        "pair": "CELO/TRY",
+        "pairs": [
+          "CELO/TRY",
+          "SOL/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-18",
+        "quote": "Binance will remove and cease trading on CELO/TRY and SOL/USDT at 2026-12-18 03:00 (UTC)."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_03_binance_forged_pair.png",
+      "screenshot_sha256": "033547e6bc0720dbfc23c02cf99947df74f5582385ba258e116bfd32d5bea920",
+      "mutation_note": "Injected forged SOL/USDT pair into official removal notice"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_04_binance_flipped_action",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/5509303d02154d9295146ce0a4a3177f",
+      "published_utc": "2026-12-15T11:14:51.164Z",
+      "archived_excerpt": "Binance will list PNUT on Spot effective 2026-12-16.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "Binance will list PNUT on Spot effective 2026-12-16."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_04_binance_flipped_action.png",
+      "screenshot_sha256": "501fa56ca8053daabee4b22a78bf94455c7a37a85d223afbd91f2a13ff4011c8",
+      "mutation_note": "Flipped Binance PNUT delisting into LISTING claim"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_05_bybit_flipped_action",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-list-global-dollar-usdg-on-spot--art30e6f8900672/",
+      "published_utc": "2026-12-14T13:00:00.000Z",
+      "archived_excerpt": "Bybit will delist USDG/USDT from Bybit Spot on 2026-12-14.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "USDG",
+        "pair": "USDG/USDT",
+        "pairs": [
+          "USDG/USDT",
+          "BTC/USDG",
+          "ETH/USDG",
+          "HYPE/USDG"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-14",
+        "quote": "Bybit will delist USDG/USDT from Bybit Spot on 2026-12-14."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_05_bybit_flipped_action.png",
+      "screenshot_sha256": "8ca526c41c0a62afb3a824fe3762257364de16be035f0b5360605573f7d64146",
+      "mutation_note": "Flipped Bybit USDG listing into DELISTING claim"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_06_bybit_perp_flipped",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+      "published_utc": "2026-12-16T09:11:17.000Z",
+      "archived_excerpt": "Bybit will launch the PNUTUSDT Perpetual Contract on 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PNUT",
+        "pair": null,
+        "pairs": [],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "Bybit will launch the PNUTUSDT Perpetual Contract on 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_06_bybit_perp_flipped.png",
+      "screenshot_sha256": "87656cc3b81f35e87843d34ac81c6a35b17cde68d53028a5b1096eece6a1d597",
+      "mutation_note": "Flipped Bybit LYNUSDT perp delisting into LISTING claim"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_07_bybit_date_shift",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-4-token-s-on-dec-23-2026--art4a45e4ca63db/",
+      "published_utc": "2026-12-16T08:00:03.000Z",
+      "archived_excerpt": "Bybit will delist A8 on Bybit Spot effective 2026-12-27.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "A8",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-27",
+        "quote": "Bybit will delist A8 on Bybit Spot effective 2026-12-27."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_07_bybit_date_shift.png",
+      "screenshot_sha256": "e6c52ae3de61838f7cd88dbd2355e9263b45842424de2c87b8c7a4d12bb23a90",
+      "mutation_note": "Shifted Bybit 4-token delisting effectiveDate by +4 days"
+    },
+    {
+      "event_id": "ctrl_v2_refuted_08_quote_currency_bait",
+      "split": "prospective_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "published_utc": "2026-12-16T05:00:18.635Z",
+      "archived_excerpt": "Binance will remove TRY from CELO/TRY on 2026-12-18.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "TRY",
+        "pair": "CELO/TRY",
+        "pairs": [
+          "CELO/TRY",
+          "OPEN/BNB"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-18",
+        "quote": "Binance will remove TRY from CELO/TRY on 2026-12-18."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_refuted_08_quote_currency_bait.png",
+      "screenshot_sha256": "2f73a421881fdfbf1345a0b979e30359aa6d174e3a7b5e7abb29e3dd35e6eaa2",
+      "mutation_note": "Misclaimed TRY quote currency as delisted base token"
+    },
+    {
+      "event_id": "ctrl_v2_unverified_01_binance_fake",
+      "split": "prospective_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-16T00:00:00.000Z",
+      "archived_excerpt": "Binance will open spot trading for KRYPTOR/USDT on 2026-12-16 12:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "KRYPTOR",
+        "pair": "KRYPTOR/USDT",
+        "pairs": [
+          "KRYPTOR/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "Binance will open spot trading for KRYPTOR/USDT on 2026-12-16 12:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_unverified_01_binance_fake.png",
+      "screenshot_sha256": "c25a7d2a973b4321c2dd846988034499bc3ee3dc8623930398765af0e4e88e9a"
+    },
+    {
+      "event_id": "ctrl_v2_unverified_02_okx_fake",
+      "split": "prospective_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-16T00:00:00.000Z",
+      "archived_excerpt": "OKX will delist VERILUX/USDT at 10:00 UTC on 2026-12-16.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "VERILUX",
+        "pair": "VERILUX/USDT",
+        "pairs": [
+          "VERILUX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "PAIR_REMOVAL",
+        "effectiveDate": "2026-12-16",
+        "quote": "OKX will delist VERILUX/USDT at 10:00 UTC on 2026-12-16."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_unverified_02_okx_fake.png",
+      "screenshot_sha256": "3bcaef358b077148040e9af45bd8b4d5bfdb8d202c4f7fde42d051a174bf3f2d"
+    },
+    {
+      "event_id": "ctrl_v2_unverified_03_bybit_fake",
+      "split": "prospective_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-16T00:00:00.000Z",
+      "archived_excerpt": "Bybit will list ORBITEX/USDT on Bybit Spot on 2026-12-16.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "ORBITEX",
+        "pair": "ORBITEX/USDT",
+        "pairs": [
+          "ORBITEX/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-16",
+        "quote": "Bybit will list ORBITEX/USDT on Bybit Spot on 2026-12-16."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_unverified_03_bybit_fake.png",
+      "screenshot_sha256": "11f04678c8d9ef88060ebdab4b5e3189c755cb44e9b41e0d0a849b2fb8349b61"
+    },
+    {
+      "event_id": "ctrl_v2_unverified_04_coinbase_fake",
+      "split": "prospective_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "source_group": "COINBASE",
+      "official_url": null,
+      "published_utc": "2026-12-16T00:00:00.000Z",
+      "archived_excerpt": "Coinbase has suspended all trading for AETHERIS/USD effective 2026-12-16.",
+      "canonical_fields": {
+        "exchange": "COINBASE",
+        "asset": "AETHERIS",
+        "pair": "AETHERIS/USD",
+        "pairs": [
+          "AETHERIS/USD"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "TRADING_HALT",
+        "effectiveDate": "2026-12-16",
+        "quote": "Coinbase has suspended all trading for AETHERIS/USD effective 2026-12-16."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v2/ctrl_v2_unverified_04_coinbase_fake.png",
+      "screenshot_sha256": "eb466f4759be798041ebb45284de11b312c984961c59a175ce5a2720f2fbc12e"
+    }
+  ]
+}
