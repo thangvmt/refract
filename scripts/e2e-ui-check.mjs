@@ -104,15 +104,15 @@ async function main() {
     await page.getByText("REFUTED BY PRIMARY SOURCE").waitFor({ timeout: 25_000 });
     const initialBody = await page.locator("body").innerText();
     assert.ok(initialBody.includes("REFUTED"), "Initial paint missing REFUTED");
-    assert.ok(initialBody.includes("ALL_SPOT"), "Initial paint missing ALL_SPOT");
-    assert.ok(initialBody.includes("SPECIFIC_PAIR"), "Initial paint missing SPECIFIC_PAIR");
+    assert.ok(initialBody.includes("All Spot pairs"), "Initial paint missing humanized All Spot pairs diff");
+    assert.ok(initialBody.includes("CHR/BTC"), "Initial paint missing official CHR/BTC pair");
     assert.ok(initialBody.includes("www.binance.com"), "Initial paint missing www.binance.com");
     assert.ok(
-      initialBody.toUpperCase().includes("DECISION-FLIP CONTROLS"),
-      "Initial paint missing inline Decision-Flip Controls"
+      initialBody.includes("Restore Authentic CHR/BTC"),
+      "Initial paint missing inline Decision-Flip CTA"
     );
     assert.ok(
-      initialBody.includes("Check Against Official Source"),
+      initialBody.includes("Verify Against Official Source"),
       "Initial paint missing primary upload/check CTA above the fold"
     );
     const hasNativeChooseInput = await page.evaluate(() => {
@@ -312,6 +312,13 @@ async function main() {
       dkimDims.complete && dkimDims.naturalWidth === 1200 && dkimDims.naturalHeight === 675,
       `Unexpected DKIM ProofCard dims: ${JSON.stringify(dkimDims)}`
     );
+    const dkimCardSrc = await dkimCardImg.getAttribute("src");
+    if (dkimCardSrc?.startsWith("data:image/png;base64,")) {
+      fs.writeFileSync(
+        path.join(shotsDir, "proof-card-dkim.png"),
+        Buffer.from(dkimCardSrc.slice("data:image/png;base64,".length), "base64")
+      );
+    }
     await page.getByLabel("Close email proof card modal").click();
 
     // Benchmarks (Studies A+B+C+D+E) & Bots tabs
@@ -330,15 +337,17 @@ async function main() {
     assert.ok(botBody.includes("Discord Webhook URL"), "Bots tab missing Discord Webhook URL input");
     assert.ok(botBody.includes("ZKTLS ROADMAP"), "Bots tab missing zkTLS roadmap label");
 
-    await page.getByRole("button", { name: /Check Screenshot/i }).click();
+    await page.getByRole("button", { name: /Verify Screenshot/i }).click();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/verify") && r.status() === 200),
       page.getByRole("button", { name: /Binance CHR\/BTC Pair/i }).click(),
     ]);
     await page.getByText("VERIFIED BY PRIMARY SOURCE").waitFor({ timeout: 5000 });
 
-    // Open collapsible Advanced Bittensor Inspector
+    // Open collapsible Advanced Bittensor Inspector & verify raw Field Diff table
     await page.getByRole("button", { name: /Open Advanced Bittensor Inspector/i }).click();
+    const inspectorBody = await page.locator("body").innerText();
+    assert.ok(inspectorBody.includes("SPECIFIC_PAIR"), "Inspector missing raw SPECIFIC_PAIR diff");
 
     const sn64Label = page.locator("label", { hasText: "SN64 Chutes" });
     await Promise.all([
@@ -369,6 +378,13 @@ async function main() {
       naturalHeight: el.naturalHeight,
     }));
     assert.ok(imgDims.complete && imgDims.naturalWidth === 1200, `Unexpected ProofCard dims: ${JSON.stringify(imgDims)}`);
+    const claimCardSrc = await cardImg.getAttribute("src");
+    if (claimCardSrc?.startsWith("data:image/png;base64,")) {
+      fs.writeFileSync(
+        path.join(shotsDir, "proof-card-claim.png"),
+        Buffer.from(claimCardSrc.slice("data:image/png;base64,".length), "base64")
+      );
+    }
     await page.getByLabel("Close proof card modal").click();
 
     await page.getByRole("button", { name: "JSON / curl" }).click();

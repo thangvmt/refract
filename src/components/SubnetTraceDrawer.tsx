@@ -37,15 +37,16 @@ export function SubnetTraceDrawer({
       aria-modal="true"
       aria-label="Bittensor Subnet Trace"
     >
-      <div className="flex h-full w-full max-w-3xl flex-col border-l border-[#23252c] bg-[#111216] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#23252c] px-5 py-4">
+      <div className="flex h-full w-full max-w-3xl flex-col border-l border-white/[0.12] bg-[#101216]">
+        <div className="prism-seam" />
+        <div className="flex items-center justify-between border-b border-white/[0.09] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Activity className="h-4 w-4 text-emerald-400" />
+            <Activity className="h-4 w-4 text-[#F3F2EE]" />
             <div>
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <h2 className="text-sm font-semibold text-[#F3F2EE]">
                 Bittensor Subnet Execution Trace
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[#8E939E]">
                 Honest runtime telemetry: snapshot replays and local rules never claim LIVE_SUBNET.
               </p>
             </div>

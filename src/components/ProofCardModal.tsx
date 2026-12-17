@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Download, Share2, X } from "lucide-react";
 import type { ProofReceipt, Verdict } from "@/lib/schemas";
+import {
+  drawPrismMarkOnCanvas,
+  drawQrOnCanvas,
+  extractPrimarySummaryDiff,
+  splitClaimForTamper,
+} from "./RefractBrand";
 import type { SnapshotScenarioId } from "./types";
 import { SNAPSHOT_SCENARIO_META } from "./types";
 
@@ -15,15 +21,7 @@ interface ProofCardModalProps {
   onPublishProof?: () => Promise<string | null>;
 }
 
-const VERDICT_PALETTE: Record<
-  Verdict,
-  { accent: string; badgeBg: string; border: string }
-> = {
-  VERIFIED: { accent: "#10b981", badgeBg: "#064e3b", border: "#059669" },
-  REFUTED: { accent: "#f43f5e", badgeBg: "#4c0519", border: "#e11d48" },
-  DISPUTED: { accent: "#f59e0b", badgeBg: "#451a03", border: "#d97706" },
-  UNVERIFIED: { accent: "#94a3b8", badgeBg: "#1e293b", border: "#475569" },
-};
+type CardSkin = "obsidian" | "paper";
 
 function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
@@ -56,6 +54,256 @@ function wrapCanvasText(
   return lines;
 }
 
+function drawReceiptCard(
+  ctx: CanvasRenderingContext2D,
+  receipt: ProofReceipt,
+  skin: CardSkin,
+  qrTargetUrl: string
+) {
+  const isPaper = skin === "paper";
+  const bg = isPaper ? "#F5F4F0" : "#090A0D";
+  const cardBg = isPaper ? "#F9F8F5" : "#101216";
+  const border = isPaper ? "#CFCBC2" : "#242833";
+  const ink = isPaper ? "#121417" : "#F3F2EE";
+  const muted = isPaper ? "#575C66" : "#8E939E";
+  const jade = isPaper ? "#0E7A4B" : "#2EA06F";
+  const jadeText = isPaper ? "#0B5E3A" : "#6EE7B7";
+  const crimson = isPaper ? "#C8341E" : "#E5484D";
+  const crimsonText = isPaper ? "#A82714" : "#FCA5A5";
+
+  const verdictPalette: Record<Verdict, { stroke: string; text: string; fill: string }> = {
+    VERIFIED: {
+      stroke: jade,
+      text: jadeText,
+      fill: isPaper ? "rgba(14,122,75,0.08)" : "rgba(46,160,111,0.12)",
+    },
+    REFUTED: {
+      stroke: crimson,
+      text: crimsonText,
+      fill: isPaper ? "rgba(200,52,30,0.08)" : "rgba(229,72,77,0.12)",
+    },
+    DISPUTED: {
+      stroke: "#D97706",
+      text: isPaper ? "#92400E" : "#FCD34D",
+      fill: "rgba(217,119,6,0.10)",
+    },
+    UNVERIFIED: {
+      stroke: isPaper ? "#94A3B8" : "#3E4452",
+      text: muted,
+      fill: isPaper ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.04)",
+    },
+  };
+  const vp = verdictPalette[receipt.verdict];
+
+  // Studio canvas + framed card
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 675);
+
+  ctx.fillStyle = cardBg;
+  ctx.fillRect(28, 28, 1144, 619);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(28, 28, 1144, 619);
+
+  // Top 1px Optical Prism Seam
+  if (!isPaper) {
+    const grad = ctx.createLinearGradient(28, 28, 1172, 28);
+    grad.addColorStop(0, "rgba(255,255,255,0.06)");
+    grad.addColorStop(0.42, "rgba(196,220,255,0.62)");
+    grad.addColorStop(0.5, "rgba(243,242,238,0.95)");
+    grad.addColorStop(0.58, "rgba(240,210,168,0.58)");
+    grad.addColorStop(1, "rgba(255,255,255,0.06)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(28, 28, 1144, 2);
+  }
+
+  // Top bar
+  drawPrismMarkOnCanvas(ctx, 64, 54, 28, ink);
+  ctx.fillStyle = ink;
+  ctx.font = '600 20px "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText("REFRACT", 104, 75);
+
+  // Mode / Finney pill top-right
+  const badgeText = receipt.finneyAnchor
+    ? `FINNEY #${receipt.finneyAnchor.blockNumber}`
+    : receipt.mode === "LIVE"
+      ? "LIVE BITTENSOR"
+      : "SNAPSHOT REPLAY";
+  ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+  const badgeW = ctx.measureText(badgeText).width + 28;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(1136 - badgeW, 52, badgeW, 30);
+  ctx.fillStyle = muted;
+  ctx.fillText(badgeText, 1150 - badgeW, 72);
+
+  // Verdict stamp seal
+  const sealLabel =
+    receipt.verdict === "REFUTED"
+      ? "F12 TAMPER · REFUTED"
+      : receipt.verdict === "VERIFIED"
+        ? "VERIFIED BY PRIMARY SOURCE"
+        : "UNVERIFIED (FAIL-CLOSED)";
+  ctx.font = '600 14px "JetBrains Mono", ui-monospace, monospace';
+  const sealW = ctx.measureText(sealLabel).width + 32;
+  ctx.fillStyle = vp.fill;
+  ctx.fillRect(64, 114, sealW, 34);
+  ctx.strokeStyle = vp.stroke;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(64, 114, sealW, 34);
+  ctx.fillStyle = vp.text;
+  ctx.fillText(sealLabel, 80, 136);
+
+  ctx.fillStyle = muted;
+  ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText("INCOMING SCREENSHOT CLAIM", 64, 178);
+
+  // Hero claim sentence with F12 hatch if tampered
+  const tamper = splitClaimForTamper(receipt);
+  ctx.font = '600 30px "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif';
+  if (tamper.tampered && ctx.measureText(receipt.claim.quote).width < 1040) {
+    let cursorX = 64;
+    const baseY = 222;
+    ctx.fillStyle = ink;
+    const beforeTxt = `"${tamper.before}`;
+    ctx.fillText(beforeTxt, cursorX, baseY);
+    cursorX += ctx.measureText(beforeTxt).width;
+
+    const tamW = ctx.measureText(tamper.tampered).width + 12;
+    ctx.save();
+    ctx.fillStyle = isPaper ? "rgba(200,52,30,0.12)" : "rgba(229,72,77,0.20)";
+    ctx.fillRect(cursorX - 2, baseY - 28, tamW, 36);
+    ctx.strokeStyle = isPaper ? "rgba(200,52,30,0.35)" : "rgba(229,72,77,0.35)";
+    ctx.beginPath();
+    for (let hx = cursorX - 2; hx < cursorX + tamW - 2; hx += 9) {
+      ctx.moveTo(hx, baseY + 8);
+      ctx.lineTo(hx + 10, baseY - 28);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = crimsonText;
+    ctx.fillText(tamper.tampered, cursorX + 4, baseY);
+    ctx.strokeStyle = crimson;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cursorX, baseY - 10);
+    ctx.lineTo(cursorX + tamW - 6, baseY - 10);
+    ctx.stroke();
+    cursorX += tamW;
+
+    ctx.fillStyle = ink;
+    ctx.fillText(`${tamper.after}"`, cursorX, baseY);
+  } else {
+    ctx.fillStyle = ink;
+    const claimLines = wrapCanvasText(ctx, `"${receipt.claim.quote}"`, 1070, 2);
+    claimLines.forEach((line, idx) => {
+      ctx.fillText(line, 64, 218 + idx * 38);
+    });
+  }
+
+  // Center 1px Optical Refractive Split Seam with Prism Icon
+  const seamY = 294;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(64, seamY);
+  ctx.lineTo(576, seamY);
+  ctx.moveTo(624, seamY);
+  ctx.lineTo(1136, seamY);
+  ctx.stroke();
+  drawPrismMarkOnCanvas(ctx, 590, seamY - 11, 22, ink);
+
+  // Lower Primary Truth Section
+  ctx.fillStyle = jadeText;
+  ctx.font = '600 13px "JetBrains Mono", ui-monospace, monospace';
+  const sourceHeader = receipt.sourceProof
+    ? `OFFICIAL PRIMARY SOURCE · ${receipt.sourceProof.domain.toUpperCase()} (${receipt.sourceProof.fetchedVia})`
+    : "PRIMARY SOURCE · NONE FOUND (FAIL-CLOSED)";
+  ctx.fillText(sourceHeader, 64, 336);
+
+  const summaryDiff = extractPrimarySummaryDiff(receipt.fieldDiffs);
+  ctx.fillStyle = isPaper ? "#FFFFFF" : "#090A0D";
+  ctx.fillRect(64, 352, 1072, 166);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(64, 352, 1072, 166);
+
+  const clause = receipt.sourceProof
+    ? `"${receipt.sourceProof.decisiveClause}"`
+    : "No allowlisted official primary announcement matched this claim. Fails closed to UNVERIFIED.";
+  ctx.fillStyle = ink;
+  ctx.font = '500 21px "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif';
+  const clauseLines = wrapCanvasText(ctx, clause, 1020, 3);
+  clauseLines.forEach((line, idx) => {
+    ctx.fillText(line, 86, 392 + idx * 30);
+  });
+
+  ctx.font = '500 14px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillStyle = muted;
+  ctx.fillText("CLAIMED:", 86, 496);
+  ctx.fillStyle = receipt.verdict === "REFUTED" ? crimsonText : ink;
+  ctx.fillText(summaryDiff.claimedSummary.slice(0, 34), 168, 496);
+
+  ctx.fillStyle = muted;
+  ctx.fillText("OFFICIAL:", 610, 496);
+  ctx.fillStyle = jadeText;
+  ctx.fillText(summaryDiff.officialSummary.slice(0, 36), 698, 496);
+
+  // Perforated Receipt Stub + Notches
+  const stubY = 548;
+  ctx.save();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(46, stubY);
+  ctx.lineTo(1154, stubY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Semicircular ticket notches
+  for (const nx of [28, 1172]) {
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(nx, stubY, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = muted;
+  ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+  const traceStr = receipt.subnetTrace
+    .map((t) => (t.netUid ? `SN${t.netUid}:${t.status}` : t.name.includes("Rule") ? `RULE:${t.status}` : `FEED:${t.status}`))
+    .slice(0, 5)
+    .join(" · ");
+  ctx.fillText(traceStr, 64, 586);
+  ctx.fillText(
+    `SHA-256 ${receipt.receiptHash.slice(0, 26)}...  ·  ${receipt.generatedAtUtc.slice(0, 19)}Z`,
+    64,
+    614
+  );
+
+  // Scannable QR Code + clean link
+  drawQrOnCanvas(
+    ctx,
+    qrTargetUrl,
+    1066,
+    562,
+    68,
+    isPaper ? "#121417" : "#F3F2EE",
+    isPaper ? "#FFFFFF" : "#090A0D"
+  );
+  ctx.fillStyle = muted;
+  ctx.textAlign = "right";
+  ctx.fillText("SCAN TO VERIFY", 1052, 586);
+  ctx.fillStyle = ink;
+  ctx.fillText(qrTargetUrl.replace(/^https?:\/\//, "").slice(0, 34), 1052, 612);
+  ctx.textAlign = "left";
+}
+
 export function ProofCardModal({
   open,
   onClose,
@@ -66,15 +314,32 @@ export function ProofCardModal({
 }: ProofCardModalProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
+  const [skin, setSkin] = useState<CardSkin>("obsidian");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedImg, setCopiedImg] = useState(false);
   const [publishing, setPublishing] = useState(false);
+
+  const meta = SNAPSHOT_SCENARIO_META.find((m) => m.id === activeScenarioId);
+  const fallbackShareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`
+      : `https://refract-dusky.vercel.app/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`;
+  const effectiveShareUrl = shareProofUrl || fallbackShareUrl;
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
 
-    const rafId = window.requestAnimationFrame(() => {
+    const render = async () => {
+      try {
+        if (document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+      } catch {
+        // Proceed with fallback fonts
+      }
       if (cancelled) return;
+
       const canvas = document.createElement("canvas");
       canvas.width = 1200;
       canvas.height = 675;
@@ -84,180 +349,24 @@ export function ProofCardModal({
         return;
       }
 
-      const palette = VERDICT_PALETTE[receipt.verdict];
-
-      // Background
-      ctx.fillStyle = "#090b0f";
-      ctx.fillRect(0, 0, 1200, 675);
-
-      // Outer frame
-      ctx.strokeStyle = "#242834";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(28, 28, 1144, 619);
-
-      // Top bar
-      ctx.fillStyle = "#101218";
-      ctx.fillRect(29, 29, 1142, 76);
-
-      ctx.fillStyle = "#f4f4f5";
-      ctx.font = "700 24px ui-sans-serif, system-ui, sans-serif";
-      ctx.fillText("REFRACT", 58, 75);
-
-      ctx.fillStyle = "#d4d4d8";
-      ctx.font = "500 18px ui-sans-serif, system-ui, sans-serif";
-      ctx.fillText("Primary-Source Proof Receipt on Bittensor", 178, 75);
-
-      if (receipt.finneyAnchor) {
-        ctx.fillStyle = "#064e3b";
-        ctx.fillRect(680, 48, 224, 38);
-        ctx.strokeStyle = "#059669";
-        ctx.strokeRect(680, 48, 224, 38);
-        ctx.fillStyle = "#6ee7b7";
-        ctx.font = "600 14px ui-monospace, SFMono-Regular, monospace";
-        ctx.fillText(`FINNEY #${receipt.finneyAnchor.blockNumber}`, 698, 72);
-      }
-
-      // Mode pill on right
-      const modeText = receipt.mode === "LIVE" ? "LIVE VERIFICATION" : "SNAPSHOT REPLAY";
-      ctx.fillStyle = "#18181b";
-      ctx.fillRect(920, 48, 224, 38);
-      ctx.strokeStyle = "#2e313a";
-      ctx.strokeRect(920, 48, 224, 38);
-      ctx.fillStyle = "#e4e4e7";
-      ctx.font = "600 14px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText(modeText, 942, 72);
-
-      // Verdict pill
-      ctx.fillStyle = palette.badgeBg;
-      ctx.fillRect(58, 134, 240, 52);
-      ctx.strokeStyle = palette.border;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(58, 134, 240, 52);
-      ctx.fillStyle = palette.accent;
-      ctx.font = "700 26px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText(receipt.verdict, 82, 169);
-
-      // Claim target summary
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "500 18px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText(
-        `CLAIM: ${receipt.claim.exchange} · ${receipt.claim.asset} · ${receipt.claim.action} · ${receipt.claim.scope}`,
-        324,
-        166
-      );
-
-      // Verdict Reason
-      ctx.fillStyle = "#f4f4f5";
-      ctx.font = "600 22px ui-sans-serif, system-ui, sans-serif";
-      const reasonLines = wrapCanvasText(ctx, receipt.verdictReason, 1084, 3);
-      reasonLines.forEach((line, idx) => {
-        ctx.fillText(line, 58, 230 + idx * 32);
-      });
-
-      // Field diffs box
-      ctx.fillStyle = "#111216";
-      ctx.fillRect(58, 336, 525, 196);
-      ctx.strokeStyle = "#23252c";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(58, 336, 525, 196);
-
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "700 14px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText("DETERMINISTIC FIELD DIFF (CLAIMED vs OFFICIAL)", 78, 366);
-
-      const statusWeight = (s: ProofReceipt["fieldDiffs"][number]["status"]) =>
-        s === "MISMATCH" ? 0 : s === "MISSING" ? 1 : 2;
-      const visibleDiffs = [...receipt.fieldDiffs]
-        .sort((a, b) => statusWeight(a.status) - statusWeight(b.status))
-        .slice(0, 6);
-      visibleDiffs.forEach((diff, i) => {
-        const y = 394 + i * 23;
-        const statusColor =
-          diff.status === "MATCH"
-            ? "#10b981"
-            : diff.status === "MISMATCH"
-              ? "#f43f5e"
-              : "#f59e0b";
-        ctx.fillStyle = statusColor;
-        ctx.font = "700 13px ui-monospace, SFMono-Regular, monospace";
-        ctx.fillText(diff.status.padEnd(8, " "), 78, y);
-
-        ctx.fillStyle = "#d4d4d8";
-        ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
-        const line = `${diff.field}: ${diff.claimedValue ?? "null"} -> ${diff.officialValue ?? "null"}`;
-        ctx.fillText(line.slice(0, 48), 162, y);
-      });
-
-      // Primary clause box
-      ctx.fillStyle = "#111216";
-      ctx.fillRect(606, 336, 536, 196);
-      ctx.strokeStyle = "#23252c";
-      ctx.strokeRect(606, 336, 536, 196);
-
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "700 14px ui-monospace, SFMono-Regular, monospace";
-      const srcLabel = receipt.sourceProof
-        ? `PRIMARY SOURCE: ${receipt.sourceProof.domain.toUpperCase()} (${receipt.sourceProof.fetchedVia})`
-        : "PRIMARY SOURCE: NONE FOUND (FAIL-CLOSED)";
-      ctx.fillText(srcLabel, 626, 366);
-
-      const clauseText = receipt.sourceProof
-        ? `"${receipt.sourceProof.decisiveClause}"`
-        : "No allowlisted official primary announcement matched this claim. Marked UNVERIFIED fail-closed.";
-      ctx.fillStyle = "#e4e4e7";
-      ctx.font = "400 17px ui-sans-serif, system-ui, sans-serif";
-      const clauseLines = wrapCanvasText(ctx, clauseText, 496, 4);
-      clauseLines.forEach((line, idx) => {
-        ctx.fillText(line, 626, 404 + idx * 28);
-      });
-
-      // Subnet pills strip
-      const traceSummary = receipt.subnetTrace
-        .map((t) => {
-          if (t.netUid) return `SN${t.netUid}:${t.status}`;
-          if (t.name.includes("Rule Engine")) return `RULE:${t.status}`;
-          return `SRC:${t.status}`;
-        })
-        .join("   |   ");
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText(traceSummary, 58, 578);
-
-      // Footer hash & timestamp
-      ctx.fillStyle = "#71717a";
-      ctx.font = "500 13px ui-monospace, SFMono-Regular, monospace";
-      ctx.fillText(
-        `SHA-256 ${receipt.receiptHash.slice(0, 24)}...   ·   ${receipt.generatedAtUtc}`,
-        58,
-        614
-      );
-      ctx.fillStyle = "#10b981";
-      ctx.fillText(
-        shareProofUrl ? shareProofUrl : "refract · fail-closed proof receipt",
-        shareProofUrl ? 760 : 890,
-        614
-      );
-
+      drawReceiptCard(ctx, receipt, skin, effectiveShareUrl);
       if (!cancelled) {
         setImgError(false);
         setDataUrl(canvas.toDataURL("image/png"));
       }
+    };
+
+    const rafId = window.requestAnimationFrame(() => {
+      void render();
     });
 
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [open, receipt, shareProofUrl]);
+  }, [open, receipt, skin, effectiveShareUrl]);
 
   if (!open) return null;
-
-  const meta = SNAPSHOT_SCENARIO_META.find((m) => m.id === activeScenarioId);
-  const fallbackShareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`
-      : `/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`;
-  const effectiveShareUrl = shareProofUrl || fallbackShareUrl;
 
   const handleCopyShareLink = async () => {
     try {
@@ -276,6 +385,25 @@ export function ProofCardModal({
     }
   };
 
+  const handleCopyPng = async () => {
+    if (!dataUrl) return;
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setCopiedImg(true);
+      setTimeout(() => setCopiedImg(false), 1800);
+    } catch {
+      setCopiedImg(false);
+    }
+  };
+
+  const xIntentHref = `https://x.com/intent/tweet?text=${encodeURIComponent(
+    receipt.verdict === "REFUTED"
+      ? `Refract flagged a crypto screenshot claim against official ${receipt.sourceProof?.domain ?? "primary"} records (${receipt.claim.asset}). Verify live proof: ${effectiveShareUrl}`
+      : `Primary-source check via Refract (${receipt.verdict}): ${receipt.claim.asset} on ${receipt.claim.exchange}. ${effectiveShareUrl}`
+  )}`;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
@@ -283,26 +411,46 @@ export function ProofCardModal({
       aria-modal="true"
       aria-label="Shareable Proof Card"
     >
-      <div className="w-full max-w-4xl rounded-xl border border-[#23252c] bg-[#111216] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#23252c] px-5 py-3.5">
+      <div className="w-full max-w-4xl rounded-md border border-white/[0.14] bg-[#101216]">
+        <div className="prism-seam" />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.09] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <Share2 className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">
+            <Share2 className="h-4 w-4 text-[#F3F2EE]" />
+            <h2 className="text-sm font-semibold text-[#F3F2EE]">
               Shareable Proof Card (1200×675 PNG)
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-            aria-label="Close proof card modal"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          <div className="flex items-center gap-3">
+            <div className="inline-flex rounded border border-white/[0.12] bg-[#090A0D] p-0.5 text-xs">
+              {(["obsidian", "paper"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setSkin(option)}
+                  className={`rounded px-2.5 py-1 font-medium capitalize ${
+                    skin === option
+                      ? "bg-[#F3F2EE] text-[#090A0D]"
+                      : "text-[#8E939E] hover:text-[#F3F2EE]"
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded p-1.5 text-[#8E939E] hover:bg-white/[0.06] hover:text-[#F3F2EE]"
+              aria-label="Close proof card modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5">
-          <div className="overflow-hidden rounded-lg border border-[#23252c] bg-black">
+          <div className="overflow-hidden rounded border border-white/[0.12] bg-[#090A0D]">
             {dataUrl && !imgError ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -312,27 +460,27 @@ export function ProofCardModal({
                 onError={() => setImgError(true)}
               />
             ) : (
-              <div className="flex h-56 items-center justify-center px-4 text-center text-sm text-zinc-400">
-                Proof card preview unavailable in this browser context. You can still copy the receipt link or download JSON.
+              <div className="flex h-56 items-center justify-center px-4 text-center text-sm text-[#8E939E]">
+                Proof card preview unavailable in this browser context. You can still copy the receipt link or JSON.
               </div>
             )}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-xs text-zinc-400 break-all">
+            <p className="font-mono text-xs text-[#8E939E] break-all">
               Receipt: {receipt.receiptHash.slice(0, 20)}... · {receipt.mode}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#2e313a] bg-[#181920] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded border border-white/[0.14] bg-[#090A0D] px-3 py-2 text-xs font-medium text-[#D7D9DF] hover:border-white/[0.3]"
               >
-                {publishing
-                  ? "Publishing..."
-                  : copiedLink ? (
+                {publishing ? (
+                  "Publishing..."
+                ) : copiedLink ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-[#2EA06F]" />
                     {shareProofUrl ? "Proof Link Copied" : "Link Copied"}
                   </>
                 ) : (
@@ -343,15 +491,33 @@ export function ProofCardModal({
                 )}
               </button>
               {dataUrl && !imgError && (
-                <a
-                  href={dataUrl}
-                  download={`refract-proof-${receipt.verdict.toLowerCase()}-${receipt.receiptHash.slice(0, 8)}.png`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download PNG
-                </a>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleCopyPng}
+                    className="inline-flex items-center gap-1.5 rounded border border-white/[0.14] bg-[#090A0D] px-3 py-2 text-xs font-medium text-[#D7D9DF] hover:border-white/[0.3]"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedImg ? "Copied PNG" : "Copy PNG"}
+                  </button>
+                  <a
+                    href={dataUrl}
+                    download={`refract-proof-${receipt.verdict.toLowerCase()}-${receipt.receiptHash.slice(0, 8)}.png`}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#F3F2EE] px-3.5 py-2 text-xs font-semibold text-[#090A0D] hover:bg-white"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download PNG
+                  </a>
+                </>
               )}
+              <a
+                href={xIntentHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded border border-white/[0.14] bg-[#090A0D] px-3 py-2 text-xs font-medium text-[#F3F2EE] hover:border-white/[0.3]"
+              >
+                Post to X -&gt;
+              </a>
             </div>
           </div>
         </div>

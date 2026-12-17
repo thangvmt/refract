@@ -92,70 +92,70 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-lg border border-[#242834] bg-[#101218] p-5 lg:col-span-6">
+        <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-emerald-400" />
-              <h2 className="text-base font-semibold text-white">
+              <Terminal className="h-4 w-4 text-[#F3F2EE]" />
+              <h2 className="text-base font-semibold text-[#F3F2EE]">
                 Telegram Moderator Bot Webhook
               </h2>
             </div>
-            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+            <span className="rounded border border-white/[0.14] bg-[#090A0D] px-2 py-0.5 font-mono text-xs text-[#D7D9DF]">
               POST /api/telegram/webhook
             </span>
           </div>
 
-          <p className="mt-2 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">
-            Group moderators type <code className="font-mono text-zinc-100">/verify &lt;claim&gt;</code> or attach an exchange screenshot with <code className="font-mono text-zinc-100">/verify</code> to receive an HTML proof card anchored to allowlisted primary sources.
+          <p className="mt-2 max-w-[54ch] text-sm text-[#8E939E] [text-wrap:pretty]">
+            Group moderators type <code className="font-mono text-[#F3F2EE]">/verify &lt;claim&gt;</code> or attach an exchange screenshot with <code className="font-mono text-[#F3F2EE]">/verify</code> to receive an HTML proof card anchored to allowlisted primary sources.
           </p>
 
-          <dl className="mt-4 space-y-2 border-t border-[#242834] pt-3 text-xs">
+          <dl className="mt-4 space-y-2 border-t border-white/[0.08] pt-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-zinc-400">Auth Header</dt>
-              <dd className="font-mono text-zinc-200">X-Telegram-Bot-Api-Secret-Token (timingSafeEqual)</dd>
+              <dt className="text-[#8E939E]">Auth Header</dt>
+              <dd className="font-mono text-[#D7D9DF]">X-Telegram-Bot-Api-Secret-Token (timingSafeEqual)</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-zinc-400">Budget Guard</dt>
-              <dd className="font-mono text-zinc-200">PUBLIC pool only · $8 Judge Reserve isolated</dd>
+              <dt className="text-[#8E939E]">Budget Guard</dt>
+              <dd className="font-mono text-[#D7D9DF]">PUBLIC pool only · $8 Judge Reserve isolated</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-zinc-400">/start &amp; /help</dt>
-              <dd className="font-mono text-emerald-300">$0.00 (no subnet calls)</dd>
+              <dt className="text-[#8E939E]">/start &amp; /help</dt>
+              <dd className="font-mono text-[#6EE7B7]">$0.00 (no subnet calls)</dd>
             </div>
           </dl>
 
-          <div className="mt-4 border-t border-[#242834] pt-3">
-            <div className="mb-1.5 text-xs font-medium text-zinc-300">
+          <div className="mt-4 border-t border-white/[0.08] pt-3">
+            <div className="mb-1.5 text-xs font-medium text-[#A1A5B0]">
               Live Formatted Reply Preview (Current Receipt)
             </div>
-            <pre className="max-h-64 overflow-auto border border-[#242834] bg-[#090b0f] p-3 font-mono text-xs leading-relaxed text-zinc-200 whitespace-pre-wrap">
+            <pre className="max-h-64 overflow-auto border border-white/[0.09] bg-[#090A0D] p-3 font-mono text-xs leading-relaxed text-[#D7D9DF] whitespace-pre-wrap">
               {telegramPreview}
             </pre>
           </div>
         </section>
 
-        <section className="rounded-lg border border-[#242834] bg-[#101218] p-5 lg:col-span-6">
+        <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Send className="h-4 w-4 text-sky-400" />
-              <h2 className="text-base font-semibold text-white">
+              <Send className="h-4 w-4 text-[#F3F2EE]" />
+              <h2 className="text-base font-semibold text-[#F3F2EE]">
                 SSRF-Safe Discord Alert Webhook Tester
               </h2>
             </div>
-            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
+            <span className="rounded border border-white/[0.14] bg-[#090A0D] px-2 py-0.5 font-mono text-xs text-[#D7D9DF]">
               $0 SNAPSHOT DISPATCH
             </span>
           </div>
 
-          <p className="mt-2 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">
-            Test formatted Rich Embed proof alerts into any community moderator Discord channel. Restricted strictly to HTTPS <code className="font-mono text-zinc-100">discord.com/api/webhooks/...</code> URLs (10 tests/IP/day).
+          <p className="mt-2 max-w-[54ch] text-sm text-[#8E939E] [text-wrap:pretty]">
+            Test formatted Rich Embed proof alerts into any community moderator Discord channel. Restricted strictly to HTTPS <code className="font-mono text-[#F3F2EE]">discord.com/api/webhooks/...</code> URLs (10 tests/IP/day).
           </p>
 
           <form onSubmit={handleSendDiscordTest} className="mt-4 space-y-3">
             <div>
               <label
                 htmlFor="discord-preset-select"
-                className="mb-1 block text-xs font-medium text-zinc-300"
+                className="mb-1 block text-xs font-medium text-[#A1A5B0]"
               >
                 Snapshot Proof Case
               </label>
@@ -163,7 +163,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
                 id="discord-preset-select"
                 value={selectedPreset}
                 onChange={(e) => setSelectedPreset(e.target.value as SnapshotScenarioId)}
-                className="w-full rounded border border-[#2c313f] bg-[#090b0f] px-3 py-2 text-base sm:text-sm font-mono text-zinc-100"
+                className="w-full rounded border border-white/[0.14] bg-[#090A0D] px-3 py-2 text-base sm:text-sm font-mono text-[#F3F2EE]"
               >
                 {SNAPSHOT_SCENARIO_META.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -176,7 +176,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
             <div>
               <label
                 htmlFor="discord-webhook-input"
-                className="mb-1 block text-xs font-medium text-zinc-300"
+                className="mb-1 block text-xs font-medium text-[#A1A5B0]"
               >
                 Discord Webhook URL
               </label>
@@ -187,14 +187,14 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder="https://discord.com/api/webhooks/123456789012345678/..."
-                className="w-full rounded border border-[#2c313f] bg-[#090b0f] px-3 py-2 text-base sm:text-sm font-mono text-zinc-100 placeholder:text-zinc-400"
+                className="w-full rounded border border-white/[0.14] bg-[#090A0D] px-3 py-2 text-base sm:text-sm font-mono text-[#F3F2EE] placeholder:text-[#8E939E]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSending}
-              className="inline-flex items-center gap-2 rounded bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded bg-[#F3F2EE] px-4 py-2 text-xs font-semibold text-[#090A0D] hover:bg-white disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {isSending ? "Sending Proof Embed..." : "Send Test Proof Alert ($0)"}
@@ -206,20 +206,20 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
               role="status"
               className={`mt-4 border p-3 text-xs ${
                 sendResult.ok
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+                  ? "border-[#2EA06F]/45 bg-[#2EA06F]/10 text-[#6EE7B7]"
+                  : "border-[#E5484D]/45 bg-[#E5484D]/10 text-[#FCA5A5]"
               }`}
             >
               <div className="flex items-center gap-2 font-medium">
                 {sendResult.ok ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 text-[#2EA06F]" />
                 ) : (
-                  <AlertTriangle className="h-4 w-4 text-rose-400" />
+                  <AlertTriangle className="h-4 w-4 text-[#E5484D]" />
                 )}
                 <span>{sendResult.message}</span>
               </div>
               {Boolean(sendResult.embedPreview) && (
-                <pre className="mt-2 max-h-40 overflow-auto border border-[#242834] bg-[#090b0f] p-2 font-mono text-xs text-zinc-200">
+                <pre className="mt-2 max-h-40 overflow-auto border border-white/[0.09] bg-[#090A0D] p-2 font-mono text-xs text-[#D7D9DF]">
                   {JSON.stringify(sendResult.embedPreview, null, 2)}
                 </pre>
               )}
@@ -228,19 +228,19 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
         </section>
       </div>
 
-      <section className="border-t border-[#242834] pt-5">
+      <section className="border-t border-white/[0.09] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-amber-300" />
-            <h2 className="text-base font-semibold text-white">
+            <Lock className="h-4 w-4 text-[#F3F2EE]" />
+            <h2 className="text-base font-semibold text-[#F3F2EE]">
               Self-Prove Roadmap: Live DKIM (.eml) Active · Phase 2 zkTLS (Web Dashboards)
             </h2>
           </div>
-          <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+          <span className="rounded border border-white/[0.14] bg-[#101216] px-2.5 py-0.5 font-mono text-xs text-[#D7D9DF]">
             DKIM LIVE IN &ldquo;PROVE MY PAYOUT&rdquo; TAB · ZKTLS ROADMAP
           </span>
         </div>
-        <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
+        <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-[#8E939E] [text-wrap:pretty]">
           Cryptographic RFC 6376 DKIM email verification for X Revenue Share, Stripe, and exchange payouts is live today in the Prove My Payout tab ($0, PII-redacted). Phase 2 adds TLSNotary / Reclaim zkTLS sessions for live dashboards without email receipts.
         </p>
       </section>

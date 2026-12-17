@@ -58,11 +58,12 @@ export function ReceiptApiModal({
       aria-modal="true"
       aria-label="Proof Receipt JSON and API"
     >
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded-xl border border-[#23252c] bg-[#111216] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#23252c] px-5 py-3.5">
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-md border border-white/[0.14] bg-[#101216]">
+        <div className="prism-seam" />
+        <div className="flex items-center justify-between border-b border-white/[0.09] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <Code2 className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">
+            <Code2 className="h-4 w-4 text-[#F3F2EE]" />
+            <h2 className="text-sm font-semibold text-[#F3F2EE]">
               Machine-Readable Proof Receipt &amp; POST /api/verify
             </h2>
           </div>
@@ -100,7 +101,7 @@ export function ReceiptApiModal({
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-lg border border-[#23252c] bg-black/70 p-3 font-mono text-xs text-emerald-300">
+            <pre className="overflow-x-auto rounded border border-white/[0.1] bg-[#090A0D] p-3 font-mono text-xs text-[#6EE7B7]">
               {snapshotCurl}
             </pre>
           </div>
@@ -128,7 +129,7 @@ export function ReceiptApiModal({
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto rounded-lg border border-[#23252c] bg-black/70 p-3 font-mono text-xs text-zinc-300">
+            <pre className="overflow-x-auto rounded border border-white/[0.1] bg-[#090A0D] p-3 font-mono text-xs text-[#D7D9DF]">
               {liveCurl}
             </pre>
           </div>
@@ -156,7 +157,7 @@ export function ReceiptApiModal({
                 )}
               </button>
             </div>
-            <pre className="max-h-72 overflow-auto rounded-lg border border-[#23252c] bg-black/70 p-3 font-mono text-xs text-zinc-300">
+            <pre className="max-h-72 overflow-auto rounded border border-white/[0.1] bg-[#090A0D] p-3 font-mono text-xs text-[#D7D9DF]">
               {formattedJson}
             </pre>
           </div>

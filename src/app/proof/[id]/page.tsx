@@ -13,6 +13,13 @@ import {
 import type { EmailProofReceipt } from "@/lib/dkim-verify";
 import { getStoredProof } from "@/lib/proof-store";
 import type { ProofReceipt } from "@/lib/schemas";
+import {
+  QrCodeSvg,
+  RefractPrismMark,
+  extractPrimarySummaryDiff,
+  humanizeFieldLabel,
+  splitClaimForTamper,
+} from "@/components/RefractBrand";
 
 export const dynamic = "force-dynamic";
 
@@ -34,64 +41,76 @@ function ClaimReceiptView({
   const verdictMeta =
     receipt.verdict === "VERIFIED"
       ? {
-          pill: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-          panel: "border-emerald-500/40 bg-emerald-500/[0.04]",
+          seal: "border-[#2EA06F]/55 bg-[#2EA06F]/10 text-[#6EE7B7]",
           label: "VERIFIED BY PRIMARY SOURCE",
           Icon: ShieldCheck,
         }
       : receipt.verdict === "REFUTED"
         ? {
-            pill: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-            panel: "border-rose-500/40 bg-rose-500/[0.04]",
+            seal: "border-[#E5484D]/55 bg-[#E5484D]/10 text-[#FCA5A5]",
             label: "REFUTED BY PRIMARY SOURCE",
             Icon: ShieldAlert,
           }
         : {
-            pill: "border-slate-500/50 bg-slate-500/15 text-slate-200",
-            panel: "border-slate-500/40 bg-slate-500/[0.04]",
+            seal: "border-white/20 bg-white/[0.04] text-[#C5C7CE]",
             label: "UNVERIFIED (FAIL-CLOSED)",
             Icon: ShieldQuestion,
           };
 
   const VerdictIcon = verdictMeta.Icon;
+  const claimTamper = splitClaimForTamper(receipt);
+  const summaryDiff = extractPrimarySummaryDiff(receipt.fieldDiffs);
+  const proofUrl = `https://refract-dusky.vercel.app/proof/${id}`;
 
   return (
     <div className="space-y-6">
-      <section className={`rounded-xl border p-6 ${verdictMeta.panel}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-sm font-bold ${verdictMeta.pill}`}
-            >
-              <VerdictIcon className="h-4 w-4" />
-              {receipt.verdict}
-            </span>
-            <span className="font-mono text-xs font-medium text-zinc-200">
-              {verdictMeta.label}
-            </span>
-            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">
-              {receipt.mode === "LIVE" ? "LIVE BITTENSOR" : "SNAPSHOT REPLAY"}
-            </span>
-            {receipt.finneyAnchor && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-                Finney #{receipt.finneyAnchor.blockNumber}
+      <section className="overflow-hidden rounded-md border border-white/[0.11] bg-[#101216]">
+        <div className="prism-seam" />
+        <div className="p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-xs font-semibold ${verdictMeta.seal}`}
+              >
+                <VerdictIcon className="h-3.5 w-3.5" />
+                {receipt.verdict}
               </span>
-            )}
+              <span className="font-mono text-xs text-[#A1A5B0]">{verdictMeta.label}</span>
+              <span className="rounded border border-white/[0.12] bg-[#090A0D] px-2.5 py-0.5 font-mono text-xs text-[#D7D9DF]">
+                {receipt.mode === "LIVE" ? "LIVE BITTENSOR" : "SNAPSHOT REPLAY"}
+              </span>
+              {receipt.finneyAnchor && (
+                <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-0.5 font-mono text-xs text-[#6EE7B7] tabular-nums">
+                  Finney #{receipt.finneyAnchor.blockNumber}
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-xs text-[#8E939E]">Proof ID: {id}</span>
           </div>
-          <span className="font-mono text-xs text-zinc-400">Proof ID: {id}</span>
-        </div>
 
-        <h1 className="mt-4 max-w-[56ch] text-lg font-semibold leading-relaxed text-white [text-wrap:pretty]">
-          {receipt.verdictReason}
-        </h1>
-        <p className="mt-2 max-w-[56ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300 [text-wrap:pretty]">
-          <span className="font-semibold text-zinc-400">Checked claim: </span>
-          &ldquo;{receipt.claim.quote}&rdquo;
-        </p>
+          <h1 className="mt-5 max-w-[46ch] text-xl font-medium leading-snug tracking-[-0.015em] text-[#F3F2EE] [text-wrap:pretty] sm:text-2xl">
+            &ldquo;{claimTamper.before}
+            {claimTamper.tampered && (
+              <span className="f12-hatch">{claimTamper.tampered}</span>
+            )}
+            {claimTamper.after}&rdquo;
+          </h1>
 
-        <div className="mt-5 border-t border-white/[0.08] pt-4">
+          <p className="mt-2.5 max-w-[56ch] text-sm leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
+            {receipt.verdictReason}
+          </p>
+
+          {/* Center Optical Split Seam */}
+          <div className="my-5 flex items-center">
+            <div className="prism-seam" />
+            <span className="mx-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/[0.15] bg-[#090A0D]">
+              <RefractPrismMark className="h-3.5 w-3.5" stroke="#F3F2EE" />
+            </span>
+            <div className="prism-seam" />
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-[#F3F2EE]">
               Claim vs. Official Primary Source
             </h2>
             {receipt.sourceProof ? (
@@ -99,51 +118,93 @@ function ClaimReceiptView({
                 href={receipt.sourceProof.officialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-xs font-medium text-emerald-300 hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#6EE7B7] hover:underline"
               >
                 {receipt.sourceProof.domain}
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : (
-              <span className="rounded border border-slate-500/40 bg-slate-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-slate-200">
+              <span className="rounded border border-white/[0.12] bg-[#090A0D] px-2 py-0.5 font-mono text-xs text-[#C5C7CE]">
                 NO ALLOWLISTED SOURCE FOUND
               </span>
             )}
           </div>
 
-          <div className="mt-3 overflow-x-auto border-y border-[#242834]">
+          {receipt.sourceProof && (
+            <div className="mt-3 border-t border-white/[0.09] pt-3">
+              <div className="font-mono text-xs text-[#8E939E]">
+                OFFICIAL DECISIVE CLAUSE ({receipt.sourceProof.domain})
+              </div>
+              <p className="mt-1.5 max-w-[56ch] text-sm leading-relaxed text-[#F3F2EE] [text-wrap:pretty]">
+                &ldquo;{receipt.sourceProof.decisiveClause}&rdquo;
+              </p>
+              <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-2.5 text-xs sm:grid-cols-2">
+                <div>
+                  <span className="text-[#8E939E]">Claimed: </span>
+                  <span
+                    className={
+                      receipt.verdict === "REFUTED"
+                        ? "font-medium text-[#FCA5A5]"
+                        : "font-medium text-[#F3F2EE]"
+                    }
+                  >
+                    {summaryDiff.claimedSummary}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#8E939E]">Official: </span>
+                  <span className="font-medium text-[#6EE7B7]">
+                    {summaryDiff.officialSummary}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 overflow-x-auto border-y border-white/[0.09]">
             <table className="w-full min-w-[460px] border-collapse text-left text-xs">
-              <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
+              <thead className="border-b border-white/[0.09] bg-[#090A0D] text-[#8E939E]">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Field</th>
-                  <th className="px-3 py-2 font-semibold">Claimed Value</th>
-                  <th className="px-3 py-2 font-semibold">Official Value</th>
-                  <th className="px-3 py-2 font-semibold">Status</th>
+                  <th className="px-3 py-2 font-medium">Field</th>
+                  <th className="px-3 py-2 font-medium">Claimed Value</th>
+                  <th className="px-3 py-2 font-medium">Official Value</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#242834]">
+              <tbody className="divide-y divide-white/[0.06]">
                 {receipt.fieldDiffs.map((diff, idx) => (
                   <tr
                     key={`${diff.field}-${idx}`}
                     className={
                       diff.status === "MISMATCH"
-                        ? "bg-rose-500/10"
+                        ? "bg-[#E5484D]/[0.08]"
                         : diff.status === "MISSING"
-                          ? "bg-amber-500/[0.06]"
-                          : "bg-[#101218]"
+                          ? "bg-amber-500/[0.05]"
+                          : "bg-[#101216]"
                     }
                   >
-                    <td className="px-3 py-2 font-mono font-semibold text-zinc-200">
-                      {diff.field}
+                    <td className="px-3 py-2 text-[#D7D9DF]">
+                      {humanizeFieldLabel(diff.field)}{" "}
+                      <span className="font-mono text-[#8E939E]">({diff.field})</span>
                     </td>
-                    <td className="px-3 py-2 font-mono text-zinc-100">
+                    <td className="px-3 py-2 font-mono text-[#F3F2EE]">
                       {diff.claimedValue ?? "null"}
                     </td>
-                    <td className="px-3 py-2 font-mono text-zinc-100">
+                    <td className="px-3 py-2 font-mono text-[#F3F2EE]">
                       {diff.officialValue ?? "null"}
                     </td>
-                    <td className="px-3 py-2 font-mono font-bold text-zinc-200">
-                      {diff.status}
+                    <td className="px-3 py-2 font-mono font-semibold">
+                      <span
+                        className={
+                          diff.status === "MATCH"
+                            ? "text-[#6EE7B7]"
+                            : diff.status === "MISMATCH"
+                              ? "text-[#FCA5A5]"
+                              : "text-amber-200"
+                        }
+                      >
+                        {diff.status}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -151,66 +212,66 @@ function ClaimReceiptView({
             </table>
           </div>
 
-          {receipt.sourceProof && (
-            <div className="mt-4 border-t border-white/[0.08] pt-3">
-              <div className="font-mono text-xs font-semibold text-zinc-400">
-                OFFICIAL DECISIVE CLAUSE ({receipt.sourceProof.domain})
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
+            <div className="space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
+              <div>SHA-256: {receipt.receiptHash}</div>
+              <div>
+                Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
+                {isBuiltinSnapshot
+                  ? " · Permanent Preset"
+                  : expiresAtUtc
+                    ? ` · Expires: ${expiresAtUtc.slice(0, 10)}`
+                    : ""}
               </div>
-              <p className="mt-1 max-w-[56ch] text-sm leading-relaxed text-zinc-100 [text-wrap:pretty]">
-                &ldquo;{receipt.sourceProof.decisiveClause}&rdquo;
-              </p>
             </div>
-          )}
+            <QrCodeSvg
+              value={proofUrl}
+              size={54}
+              fgColor="#F3F2EE"
+              bgColor="#090A0D"
+              label={`QR code for proof ${id}`}
+            />
+          </div>
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#242834] bg-[#0d1017] p-6">
-        <h2 className="text-sm font-semibold text-white">Bittensor Subnet &amp; Rule Execution Trace</h2>
-        <div className="mt-3 overflow-x-auto border-y border-[#242834]">
+      <section className="rounded-md border border-white/[0.1] bg-[#101216] p-6">
+        <h2 className="text-sm font-semibold text-[#F3F2EE]">
+          Bittensor Subnet &amp; Rule Execution Trace
+        </h2>
+        <div className="mt-3 overflow-x-auto border-y border-white/[0.09]">
           <table className="w-full min-w-[520px] border-collapse text-left text-xs">
-            <thead className="border-b border-[#242834] bg-[#090b0f] text-zinc-300">
+            <thead className="border-b border-white/[0.09] bg-[#090A0D] text-[#8E939E]">
               <tr>
-                <th className="px-3 py-2 font-semibold">Component</th>
-                <th className="px-3 py-2 font-semibold">Status</th>
-                <th className="px-3 py-2 font-semibold">HTTP</th>
-                <th className="px-3 py-2 font-semibold">Latency</th>
-                <th className="px-3 py-2 font-semibold">Cost</th>
-                <th className="px-3 py-2 font-semibold">Role</th>
+                <th className="px-3 py-2 font-medium">Component</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">HTTP</th>
+                <th className="px-3 py-2 font-medium">Latency</th>
+                <th className="px-3 py-2 font-medium">Cost</th>
+                <th className="px-3 py-2 font-medium">Role</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242834]">
+            <tbody className="divide-y divide-white/[0.06]">
               {receipt.subnetTrace.map((t, idx) => (
-                <tr key={`${t.name}-${idx}`} className="bg-[#101218]">
-                  <td className="px-3 py-2 font-mono font-semibold text-zinc-100">
+                <tr key={`${t.name}-${idx}`} className="bg-[#101216]">
+                  <td className="px-3 py-2 font-mono font-semibold text-[#F3F2EE]">
                     {t.netUid ? `SN${t.netUid} ${t.name}` : t.name}
                   </td>
-                  <td className="px-3 py-2 font-mono text-zinc-200">{t.status}</td>
-                  <td className="px-3 py-2 font-mono text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2 font-mono text-[#D7D9DF]">{t.status}</td>
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">
                     {t.httpStatus ?? "-"}
                   </td>
-                  <td className="px-3 py-2 font-mono text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">
                     {t.latencyMs} ms
                   </td>
-                  <td className="px-3 py-2 font-mono text-zinc-300 tabular-nums">
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">
                     {t.actualCostUsd === null ? "$0.00" : `$${t.actualCostUsd.toFixed(6)}`}
                   </td>
-                  <td className="px-3 py-2 text-zinc-300">{t.role}</td>
+                  <td className="px-3 py-2 text-[#A1A5B0]">{t.role}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-mono text-xs text-zinc-400 tabular-nums">
-          <span>SHA-256: {receipt.receiptHash}</span>
-          <span>
-            Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
-            {isBuiltinSnapshot
-              ? " · Permanent Preset"
-              : expiresAtUtc
-                ? ` · Expires: ${expiresAtUtc.slice(0, 10)}`
-                : ""}
-          </span>
         </div>
       </section>
     </div>
@@ -228,16 +289,11 @@ function EmailReceiptView({
 }) {
   const isVerified = receipt.verdict === "VERIFIED";
   const isRefuted = receipt.verdict === "REFUTED";
-  const panelStyle = isVerified
-    ? "border-emerald-500/45 bg-emerald-500/[0.05]"
-    : isRefuted
-      ? "border-rose-500/45 bg-rose-500/[0.05]"
-      : "border-slate-500/45 bg-slate-500/[0.05]";
   const badgeStyle = isVerified
-    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+    ? "border-[#2EA06F]/55 bg-[#2EA06F]/10 text-[#6EE7B7]"
     : isRefuted
-      ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
-      : "border-slate-500/50 bg-slate-500/15 text-slate-200";
+      ? "border-[#E5484D]/55 bg-[#E5484D]/10 text-[#FCA5A5]"
+      : "border-white/20 bg-white/[0.05] text-[#C5C7CE]";
 
   const checkItems: Array<[string, boolean]> = [
     ["Trusted Payout Allowlist", receipt.checks.trustedIssuer],
@@ -248,92 +304,100 @@ function EmailReceiptView({
     ["No Partial Body Length (no l=)", receipt.checks.noBodyLengthTag],
   ];
 
+  const proofUrl = `https://refract-dusky.vercel.app/proof/${id}`;
+
   return (
-    <div className="space-y-6">
-      <section className={`rounded-xl border p-6 ${panelStyle}`}>
+    <section className="overflow-hidden rounded-md border border-white/[0.11] bg-[#101216]">
+      <div className="prism-seam" />
+      <div className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-sm font-bold ${badgeStyle}`}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-xs font-semibold ${badgeStyle}`}
             >
-              <MailCheck className="h-4 w-4" />
+              <MailCheck className="h-3.5 w-3.5" />
               DKIM {receipt.verdict}
             </span>
-            <span className="rounded border border-zinc-600 bg-zinc-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-zinc-200">
+            <span className="rounded border border-white/[0.12] bg-[#090A0D] px-2.5 py-0.5 font-mono text-xs text-[#D7D9DF]">
               {receipt.verificationOrigin === "DEMO_CRYPTO_KEY"
                 ? "INTERACTIVE DEMO KEY"
                 : "LIVE DNS DKIM RECORD"}
             </span>
             {receipt.finneyAnchor && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
+              <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-0.5 font-mono text-xs text-[#6EE7B7] tabular-nums">
                 Finney #{receipt.finneyAnchor.blockNumber}
               </span>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-xs text-emerald-300">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-[#6EE7B7]">
             <Lock className="h-3.5 w-3.5" />
             Recipient PII Redacted · Proof ID: {id}
           </span>
         </div>
 
-        <h1 className="mt-4 text-xl font-bold text-white">{receipt.humanHeadline}</h1>
-        <p className="mt-1.5 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">{receipt.humanExplanation}</p>
+        {receipt.extracted.detectedAmount && (
+          <div className="mt-5 font-mono text-4xl font-semibold tracking-[-0.03em] tabular-nums text-[#F3F2EE] sm:text-5xl">
+            {isRefuted ? (
+              <span className="f12-hatch">{receipt.extracted.detectedAmount}</span>
+            ) : (
+              receipt.extracted.detectedAmount
+            )}
+          </div>
+        )}
 
-        <div className="mt-5 grid gap-6 border-t border-white/[0.08] pt-5 lg:grid-cols-2">
+        <h1 className="mt-3 text-lg font-semibold text-[#F3F2EE]">{receipt.humanHeadline}</h1>
+        <p className="mt-1.5 max-w-[54ch] text-sm text-[#A1A5B0] [text-wrap:pretty]">
+          {receipt.humanExplanation}
+        </p>
+
+        <div className="mt-6 grid gap-6 border-t border-white/[0.08] pt-5 lg:grid-cols-2">
           <div className="space-y-3">
-            <div className="font-mono text-xs font-semibold text-zinc-400">
+            <div className="font-mono text-xs text-[#8E939E]">
               REDACTED PAYOUT SUMMARY (NO RAW EMAIL STORED)
             </div>
-            {receipt.extracted.detectedAmount && (
-              <div className="font-mono text-3xl font-bold text-emerald-300 tabular-nums">
-                {receipt.extracted.detectedAmount}
-              </div>
-            )}
             <dl className="space-y-1.5 text-xs">
-              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1">
-                <dt className="text-zinc-400">Issuer</dt>
-                <dd className="font-mono text-zinc-100">
+              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1.5">
+                <dt className="text-[#8E939E]">Issuer</dt>
+                <dd className="font-mono text-[#F3F2EE]">
                   {receipt.issuerLabel ?? receipt.issuerDomain ?? "Unknown"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1">
-                <dt className="text-zinc-400">Selector / Alg</dt>
-                <dd className="font-mono text-zinc-100">
+              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1.5">
+                <dt className="text-[#8E939E]">Selector / Alg</dt>
+                <dd className="font-mono text-[#F3F2EE]">
                   {receipt.selector ?? "-"} · {receipt.algorithm ?? "-"}
                 </dd>
               </div>
-              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1">
-                <dt className="text-zinc-400">Subject</dt>
-                <dd className="text-right text-zinc-100">{receipt.extracted.subject ?? "-"}</dd>
+              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1.5">
+                <dt className="text-[#8E939E]">Subject</dt>
+                <dd className="text-right text-[#F3F2EE]">{receipt.extracted.subject ?? "-"}</dd>
               </div>
-              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1">
-                <dt className="text-zinc-400">Sent Timestamp (UTC)</dt>
-                <dd className="font-mono text-zinc-100">
+              <div className="flex justify-between gap-4 border-b border-white/[0.06] py-1.5">
+                <dt className="text-[#8E939E]">Sent Timestamp (UTC)</dt>
+                <dd className="font-mono text-[#F3F2EE]">
                   {receipt.extracted.sentDateUtc ?? "Unspecified"}
                 </dd>
               </div>
             </dl>
             {receipt.extracted.redactedExcerpt && (
-              <p className="border-l-2 border-emerald-500/40 bg-[#090b0f]/60 px-3 py-2 font-mono text-xs text-zinc-300">
+              <p className="border-y border-white/[0.09] py-2.5 font-mono text-xs text-[#D7D9DF]">
                 {receipt.extracted.redactedExcerpt}
               </p>
             )}
           </div>
 
           <div className="space-y-3">
-            <div className="font-mono text-xs font-semibold text-zinc-400">
-              CRYPTOGRAPHIC RFC 6376 CHECKS
-            </div>
+            <div className="font-mono text-xs text-[#8E939E]">CRYPTOGRAPHIC RFC 6376 CHECKS</div>
             <ul className="space-y-2 text-xs">
               {checkItems.map(([label, pass]) => (
                 <li
                   key={label}
                   className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-1.5"
                 >
-                  <span className="text-zinc-200">{label}</span>
+                  <span className="text-[#D7D9DF]">{label}</span>
                   <span
                     className={`inline-flex items-center gap-1 font-mono font-semibold ${
-                      pass ? "text-emerald-300" : "text-rose-300"
+                      pass ? "text-[#6EE7B7]" : "text-[#FCA5A5]"
                     }`}
                   >
                     {pass ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
@@ -342,16 +406,25 @@ function EmailReceiptView({
                 </li>
               ))}
             </ul>
-            <div className="space-y-1 pt-2 font-mono text-xs text-zinc-400 break-all">
-              <div>Signed bh=: {receipt.hashes.claimedBodyHash ?? "none"}</div>
-              <div>Actual bh=: {receipt.hashes.computedBodyHash ?? "none"}</div>
-              <div>Receipt SHA-256: {receipt.hashes.receiptHash}</div>
-              {expiresAtUtc && <div>Proof expires: {expiresAtUtc.slice(0, 10)}</div>}
+            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-dashed border-white/[0.12] pt-3">
+              <div className="space-y-1 font-mono text-xs text-[#8E939E] break-all">
+                <div>Signed bh=: {receipt.hashes.claimedBodyHash ?? "none"}</div>
+                <div>Actual bh=: {receipt.hashes.computedBodyHash ?? "none"}</div>
+                <div>Receipt SHA-256: {receipt.hashes.receiptHash.slice(0, 28)}...</div>
+                {expiresAtUtc && <div>Proof expires: {expiresAtUtc.slice(0, 10)}</div>}
+              </div>
+              <QrCodeSvg
+                value={proofUrl}
+                size={54}
+                fgColor="#F3F2EE"
+                bgColor="#090A0D"
+                label={`QR code for DKIM proof ${id}`}
+              />
             </div>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }
 
@@ -360,20 +433,18 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
   const record = await getStoredProof(id);
 
   return (
-    <div className="min-h-screen bg-[#07090d] text-zinc-100">
-      <header className="border-b border-[#1d222e] bg-[#090b0f]">
+    <div className="min-h-screen bg-[#090A0D] obsidian-grid text-[#F3F2EE]">
+      <header className="border-b border-white/[0.09] bg-[#090A0D]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link href="/?source=snapshot" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded border border-emerald-500/50 bg-emerald-500/15 font-mono text-sm font-bold text-emerald-300">
-              R
-            </div>
-            <span className="text-sm font-bold tracking-tight text-white">
+            <RefractPrismMark className="h-5 w-5" stroke="#F3F2EE" />
+            <span className="text-xs font-semibold tracking-[0.14em] text-[#F3F2EE]">
               REFRACT PUBLIC PROOF
             </span>
           </Link>
           <Link
             href="/?source=snapshot"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex items-center gap-1.5 rounded bg-[#F3F2EE] px-3.5 py-2 text-xs font-semibold text-[#090A0D] hover:bg-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Verify Your Own Screenshot or Payout
@@ -381,20 +452,20 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
         {!record ? (
-          <section className="rounded-xl border border-[#242834] bg-[#0d1017] p-8 text-center">
-            <ShieldQuestion className="mx-auto h-10 w-10 text-zinc-400" />
-            <h1 className="mt-4 text-lg font-bold text-white">
+          <section className="rounded-md border border-white/[0.11] bg-[#101216] p-8 text-center">
+            <ShieldQuestion className="mx-auto h-10 w-10 text-[#8E939E]" />
+            <h1 className="mt-4 text-lg font-semibold text-[#F3F2EE]">
               Proof Record Not Found or Expired
             </h1>
-            <p className="mx-auto mt-2 max-w-[60ch] text-sm text-zinc-300">
+            <p className="mx-auto mt-2 max-w-[54ch] text-sm text-[#8E939E]">
               Public Refract proofs are stored redacted for 30 days. Raw emails and recipient
               addresses are never retained on the server.
             </p>
             <Link
               href="/?source=snapshot"
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="mt-5 inline-flex items-center gap-1.5 rounded bg-[#F3F2EE] px-4 py-2 text-xs font-semibold text-[#090A0D] hover:bg-white"
             >
               Open Refract Proof Engine
             </Link>

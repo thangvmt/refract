@@ -308,8 +308,10 @@ export function BenchmarkLabTab() {
 
   return (
     <div className="space-y-6">
-      {/* Headline Summary Banner */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      {/* Header band with prism seam */}
+      <section className="overflow-hidden rounded-md border border-white/[0.11] bg-[#101216]">
+        <div className="prism-seam" />
+        <div className="p-5 sm:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -362,10 +364,11 @@ export function BenchmarkLabTab() {
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       {/* Study E Zero-Amendment Fresh Multi-Source Holdout v3.3 */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -411,7 +414,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Study D Zero-Amendment Fresh Direct-Feed Holdout v3.2 */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -457,7 +460,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Study C Disjoint Direct-Feed v3.1 Results */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -503,7 +506,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Prospective v2 Results */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -549,7 +552,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Frozen v1 Preregistered Results */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <h2 className="text-base font-semibold text-white">
           Study A: Frozen Preregistered Benchmark v1 (40 Real + 20 Controls · Engine e00fc9f)
         </h2>
@@ -588,7 +591,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Subnet Report Card */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -636,7 +639,7 @@ export function BenchmarkLabTab() {
       </section>
 
       {/* Failure Disclosure */}
-      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+      <section className="rounded-md border border-white/[0.11] bg-[#101216] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">

@@ -13,25 +13,19 @@ import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
-  BarChart3,
-  Bot,
   Check,
   ChevronDown,
   ChevronUp,
   Code2,
   Copy,
   ExternalLink,
-  FileSearch,
-  ImagePlus,
   KeyRound,
-  MailCheck,
   RotateCcw,
   Share2,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
   Sliders,
-  Sparkles,
   Trash2,
   UploadCloud,
 } from "lucide-react";
@@ -47,6 +41,12 @@ import { BenchmarkLabTab } from "./BenchmarkLabTab";
 import { ModBotTab } from "./ModBotTab";
 import { ProofCardModal } from "./ProofCardModal";
 import { ReceiptApiModal } from "./ReceiptApiModal";
+import {
+  RefractPrismMark,
+  extractPrimarySummaryDiff,
+  humanizeFieldLabel,
+  splitClaimForTamper,
+} from "./RefractBrand";
 import { SelfProveTab } from "./SelfProveTab";
 import { SubnetTraceDrawer } from "./SubnetTraceDrawer";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -83,51 +83,46 @@ const QUERY_TO_TAB: Record<string, WorkspaceTab> = {
   bots: "BOTS",
 };
 
-const VERDICT_STYLES: Record<
+const VERDICT_META: Record<
   Verdict,
   {
-    pill: string;
-    border: string;
-    surface: string;
+    seal: string;
     label: string;
+    headline: string;
   }
 > = {
   VERIFIED: {
-    pill: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-    border: "border-emerald-500/40",
-    surface: "bg-emerald-500/[0.04]",
+    seal: "border-[#2EA06F]/55 bg-[#2EA06F]/10 text-[#6EE7B7]",
     label: "VERIFIED BY PRIMARY SOURCE",
+    headline: "Claimed issuer, asset, pairs, scope, and effective date all match the official announcement.",
   },
   REFUTED: {
-    pill: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-    border: "border-rose-500/40",
-    surface: "bg-rose-500/[0.04]",
+    seal: "border-[#E5484D]/55 bg-[#E5484D]/10 text-[#FCA5A5]",
     label: "REFUTED BY PRIMARY SOURCE",
+    headline: "Direct contradiction found between screenshot claim and official primary notice.",
   },
   DISPUTED: {
-    pill: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-    border: "border-amber-500/40",
-    surface: "bg-amber-500/[0.04]",
+    seal: "border-amber-500/50 bg-amber-500/10 text-amber-200",
     label: "DISPUTED",
+    headline: "Official sources conflict or are inconclusive under strict deterministic matching.",
   },
   UNVERIFIED: {
-    pill: "border-slate-500/50 bg-slate-500/15 text-slate-200",
-    border: "border-slate-500/40",
-    surface: "bg-slate-500/[0.04]",
+    seal: "border-white/20 bg-white/[0.04] text-[#C5C7CE]",
     label: "UNVERIFIED (FAIL-CLOSED)",
+    headline: "No matching allowlisted primary-source notice could be confirmed.",
   },
 };
 
 function subnetStatusBadge(status: SubnetStatus): string {
   switch (status) {
     case "LIVE_SUBNET":
-      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+      return "border-[#2EA06F]/45 bg-[#2EA06F]/10 text-[#6EE7B7]";
     case "SNAPSHOT_REPLAY":
-      return "border-sky-500/40 bg-sky-500/10 text-sky-300";
+      return "border-white/20 bg-white/[0.05] text-[#D7D9DF]";
     case "LOCAL_RULE":
-      return "border-zinc-600 bg-zinc-800/80 text-zinc-200";
+      return "border-white/15 bg-[#090A0D] text-[#A1A5B0]";
     case "UNAVAILABLE":
-      return "border-rose-500/40 bg-rose-500/10 text-rose-300";
+      return "border-[#E5484D]/45 bg-[#E5484D]/10 text-[#FCA5A5]";
   }
 }
 
@@ -154,7 +149,9 @@ function renderHighlightedClause(clause: string, receipt: ProofReceipt) {
   if (receipt.claim.effectiveDate) tokens.add(receipt.claim.effectiveDate);
   if (receipt.officialClaim?.effectiveDate) tokens.add(receipt.officialClaim.effectiveDate);
 
-  const list = Array.from(tokens).filter((t) => t.trim().length >= 2);
+  const list = Array.from(tokens)
+    .filter((t) => t.trim().length >= 2)
+    .sort((a, b) => b.length - a.length);
   if (list.length === 0) {
     return <span>{clause}</span>;
   }
@@ -169,7 +166,7 @@ function renderHighlightedClause(clause: string, receipt: ProofReceipt) {
         lowerSet.has(part.toLowerCase()) ? (
           <mark
             key={`${part}-${idx}`}
-            className="rounded bg-emerald-500/20 px-1 py-0.5 font-mono text-emerald-200"
+            className="rounded bg-[#2EA06F]/20 px-0.5 font-mono text-[#6EE7B7]"
           >
             {part}
           </mark>
@@ -536,7 +533,6 @@ export function RefractApp({
   };
 
   const handleQuickDecisionFlip = async () => {
-    // When on the built-in F12 inflation preset and unedited, flip straight to the verified CHR/BTC preset (and vice versa)
     if (!isLiveMode && activeScenarioId === "binance_chr_all_spot_refuted" && !isClaimEdited) {
       await handleSelectScenario("binance_chr_btc_verified");
       return;
@@ -781,7 +777,13 @@ export function RefractApp({
     }
   };
 
-  const verdictStyle = VERDICT_STYLES[receipt.verdict];
+  const verdictMeta = VERDICT_META[receipt.verdict];
+  const claimTamper = useMemo(() => splitClaimForTamper(receipt), [receipt]);
+  const primaryDiff = useMemo(
+    () => extractPrimarySummaryDiff(receipt.fieldDiffs),
+    [receipt.fieldDiffs]
+  );
+
   const poolBadgeText = useMemo(() => {
     if (activePool === "SNAPSHOT") return "SNAPSHOT · $0.00";
     if (activePool === "JUDGE") return "LIVE · JUDGE ($8 POOL)";
@@ -851,71 +853,106 @@ export function RefractApp({
           : "Simulate F12 Scope Tamper ($0)";
 
   return (
-    <div className="min-h-screen bg-[#07090d] text-zinc-100" onPaste={handlePasteScreenshot}>
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#07090d]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-emerald-500/50 bg-emerald-500/15 font-mono text-sm font-bold text-emerald-300">
-              R
-            </div>
-            <div>
-              <span className="text-sm font-bold tracking-tight text-white">REFRACT</span>
-              <span className="ml-2 hidden font-mono text-xs text-zinc-400 sm:inline">
-                PROOF ENGINE
+    <div
+      className="min-h-screen bg-[#090A0D] obsidian-grid text-[#F3F2EE]"
+      onPaste={handlePasteScreenshot}
+    >
+      {/* Full-bleed architectural top bar */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.09] bg-[#090A0D]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
+          <div className="flex h-14 items-center gap-6">
+            <button
+              type="button"
+              onClick={() => handleSelectTab("VERIFY")}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <RefractPrismMark className="h-5 w-5" stroke="#F3F2EE" />
+              <span className="text-sm font-semibold tracking-[0.16em] text-[#F3F2EE]">
+                REFRACT
               </span>
-            </div>
+            </button>
+
+            <nav aria-label="Workspace Sections" className="hidden items-center gap-6 md:flex">
+              {(
+                [
+                  { id: "VERIFY", label: "Verify Screenshot" },
+                  { id: "SELF_PROVE", label: "Prove My Payout" },
+                  { id: "BENCHMARK", label: "Benchmarks" },
+                  { id: "BOTS", label: "Bots & API" },
+                ] as const
+              ).map(({ id, label }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleSelectTab(id)}
+                    className={`flex h-14 items-center border-b-[1.5px] text-xs font-medium tracking-wide transition-colors ${
+                      active
+                        ? "border-[#F3F2EE] text-[#F3F2EE]"
+                        : "border-transparent text-[#8E939E] hover:text-[#F3F2EE]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav aria-label="Workspace Sections" className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: "VERIFY", label: "Check Screenshot", Icon: ShieldCheck },
-                { id: "SELF_PROVE", label: "Prove My Payout", Icon: MailCheck },
-                { id: "BENCHMARK", label: "Benchmarks", Icon: BarChart3 },
-                { id: "BOTS", label: "Bots & API", Icon: Bot },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleSelectTab(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200"
-                      : "border-white/[0.08] bg-[#0d1118] text-zinc-300 hover:border-white/25 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
-                activePool === "SNAPSHOT"
-                  ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
-                  : activePool === "JUDGE"
-                    ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-300"
-                    : "border-amber-500/40 bg-amber-500/10 text-amber-300"
-              }`}
-            >
+          <div className="flex h-14 items-center gap-3">
+            <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
+              0/62 False-Verified
+            </span>
+            <span className="inline-flex items-center gap-2 rounded border border-white/[0.12] bg-[#101216] px-2.5 py-1 font-mono text-xs text-[#D7D9DF] tabular-nums">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  activePool === "SNAPSHOT" ? "bg-[#2EA06F]" : "bg-[#F3F2EE]"
+                }`}
+              />
               {poolBadgeText}
             </span>
             {hasJudgeToken && (
-              <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 font-mono text-xs font-medium text-emerald-300">
+              <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7]">
                 Judge Active
               </span>
             )}
           </div>
         </div>
+
+        {/* Mobile / tablet tab row */}
+        <nav
+          aria-label="Mobile Workspace Sections"
+          className="flex items-center gap-4 overflow-x-auto border-t border-white/[0.06] px-4 md:hidden"
+        >
+          {(
+            [
+              { id: "VERIFY", label: "Verify Screenshot" },
+              { id: "SELF_PROVE", label: "Prove My Payout" },
+              { id: "BENCHMARK", label: "Benchmarks" },
+              { id: "BOTS", label: "Bots & API" },
+            ] as const
+          ).map(({ id, label }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleSelectTab(id)}
+                className={`shrink-0 border-b-[1.5px] py-2.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-[#F3F2EE] text-[#F3F2EE]"
+                    : "border-transparent text-[#8E939E]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-8">
         {activeTab === "SELF_PROVE" ? (
           <SelfProveTab />
         ) : activeTab === "BENCHMARK" ? (
@@ -923,299 +960,224 @@ export function RefractApp({
         ) : activeTab === "BOTS" ? (
           <ModBotTab receipt={receipt} activeScenarioId={activeScenarioId} />
         ) : (
-          <>
-            {/* Compact Trust Telemetry Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 font-mono text-xs text-zinc-300">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="text-emerald-300 font-semibold">
-                  0% False-VERIFIED (0/62 across Studies A-E)
-                </span>
-                <span>SN64 + SN22 + SN13 Live Subnets</span>
-                <span>Fail-Closed Primary Diff</span>
-                <span>RFC 6376 DKIM Payout Proof</span>
-              </div>
-              <span className="text-zinc-400">Finney block reference</span>
-            </div>
+          <div className="space-y-8">
+            {/* Asymmetric 42 / 58 Optical Bench */}
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-0">
+              {/* LEFT COLUMN: Input Aperture */}
+              <div className="min-w-0 space-y-5 lg:col-span-5 lg:pr-9">
+                <div>
+                  <h1 className="max-w-[18ch] text-2xl font-semibold tracking-[-0.03em] leading-[1.12] text-[#F3F2EE] [text-wrap:balance] sm:text-[32px]">
+                    Verify the screenshot against the source.
+                  </h1>
+                  <p className="mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[#8E939E] [text-wrap:pretty]">
+                    Drop an exchange screenshot or paste a claim. Refract splits claimed text
+                    against official announcements and fails closed.
+                  </p>
+                </div>
 
-            {/* 2-Column Commercial Workspace: Left Rail (Input + Presets) | Right Panel (Above-the-Fold Verdict + Decision-Flip) */}
-            <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-              <div className="min-w-0 space-y-4 lg:col-span-5">
-                {/* 1. Unified Command Box */}
-                <section className="min-w-0 rounded-xl border border-white/[0.08] bg-[#0d1118] p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h1 className="text-lg font-bold tracking-tight text-white [text-wrap:balance] sm:text-xl">
-                        Check a crypto screenshot or claim against primary sources
-                      </h1>
-                      <p className="mt-1 max-w-[54ch] text-xs leading-relaxed text-zinc-300 [text-wrap:pretty]">
-                        Drop a screenshot or paste text. Refract compares claimed pairs, dates, and
-                        scope against official notices (fail-closed: unsure -&gt; UNVERIFIED).
-                      </p>
+                <form onSubmit={handleRunLiveVerify} className="space-y-3.5">
+                  <label
+                    htmlFor="screenshot-upload-input"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingImage(true);
+                    }}
+                    onDragLeave={() => setIsDraggingImage(false)}
+                    onDrop={handleImageDrop}
+                    className={`flex min-h-[104px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-4 text-center transition-colors ${
+                      isDraggingImage
+                        ? "border-[#F3F2EE] bg-white/[0.04]"
+                        : "border-white/[0.15] bg-[#101216] hover:border-white/[0.32]"
+                    }`}
+                  >
+                    <UploadCloud className="h-5 w-5 text-[#8E939E]" />
+                    <div className="text-xs font-medium text-[#D7D9DF]">
+                      {uploadedImageMeta
+                        ? uploadedImageMeta
+                        : "Drop PNG / JPG or press Ctrl+V"}
                     </div>
-                  </div>
-
-                  <form onSubmit={handleRunLiveVerify} className="mt-4 space-y-3.5">
-                    <div className="min-w-0">
-                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                          <ImagePlus className="h-4 w-4 shrink-0 text-emerald-400" />
-                          1. Drop, Browse, or Ctrl+V Screenshot
-                        </span>
-                        <span className="font-mono text-xs text-zinc-400">
-                          PNG/JPG/WebP &le; 2MB
-                        </span>
-                      </div>
-                      <label
-                        htmlFor="screenshot-upload-input"
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDraggingImage(true);
-                        }}
-                        onDragLeave={() => setIsDraggingImage(false)}
-                        onDrop={handleImageDrop}
-                        className={`flex min-h-[78px] w-full max-w-full min-w-0 cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-lg border border-dashed px-3.5 py-2.5 transition-colors ${
-                          isDraggingImage
-                            ? "border-emerald-400 bg-emerald-500/10"
-                            : "border-white/[0.14] bg-[#07090d] hover:border-emerald-500/50 hover:bg-[#0a0e16]"
-                        }`}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
-                            <UploadCloud className="h-4 w-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-xs font-medium text-zinc-100">
-                              {uploadedImageMeta
-                                ? uploadedImageMeta
-                                : "Drop screenshot or click to select"}
-                            </div>
-                            <div className="truncate font-mono text-xs text-zinc-400">
-                              Resize &le; 1280px · EXIF/C2PA checked
-                            </div>
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded border border-white/[0.12] bg-[#131823] px-2.5 py-1 font-mono text-xs font-semibold text-zinc-200">
-                          Browse
-                        </span>
-                        <input
-                          id="screenshot-upload-input"
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={handleImageUpload}
-                          className="sr-only text-base"
-                        />
-                      </label>
-
-                      {uploadedImageDataUrl && (
-                        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-2.5">
-                          {!uploadPreviewError && (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={uploadedImageDataUrl}
-                              alt="Uploaded verification screenshot preview"
-                              onError={() => setUploadPreviewError(true)}
-                              className="max-h-20 w-auto rounded border border-white/[0.1] object-contain"
-                            />
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleClearImage}
-                            className="inline-flex shrink-0 items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            Clear
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="min-w-0">
-                      <label
-                        htmlFor="claim-text-input"
-                        className="mb-1.5 block text-xs font-semibold text-zinc-200"
-                      >
-                        2. Or Paste Announcement Claim Text
-                      </label>
-                      <textarea
-                        id="claim-text-input"
-                        rows={2}
-                        value={claimTextInput}
-                        onChange={(e) => setClaimTextInput(e.target.value)}
-                        placeholder="e.g. Binance will remove and cease trading on spot pairs at 2025-12-12 03:00 (UTC): CHR/BTC."
-                        className="box-border min-h-[72px] w-full max-w-full min-w-0 rounded-lg border border-white/[0.12] bg-[#07090d] px-3 py-2 text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setAdvancedInputOpen((prev) => !prev)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white"
-                      >
-                        <KeyRound className="h-3.5 w-3.5 text-zinc-400" />
-                        {advancedInputOpen
-                          ? "Hide advanced options"
-                          : "Advanced options (URL hint · Judge token · BYOK)"}
-                        {advancedInputOpen ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-
-                      {advancedInputOpen && (
-                        <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
-                          <div className="min-w-0 sm:col-span-2">
-                            <label
-                              htmlFor="official-url-hint"
-                              className="mb-1 block text-xs text-zinc-300"
-                            >
-                              Optional Allowlisted Official URL Hint
-                            </label>
-                            <input
-                              id="official-url-hint"
-                              type="url"
-                              value={officialUrlHint}
-                              onChange={(e) => setOfficialUrlHint(e.target.value)}
-                              placeholder="https://www.binance.com/en/support/announcement/detail/..."
-                              className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                            />
-                          </div>
-                          <div className="min-w-0 sm:col-span-2">
-                            <label
-                              htmlFor="judge-token-input"
-                              className="mb-1 block text-xs text-zinc-300"
-                            >
-                              Optional Judge Access Token (activates $8 Judge Pool)
-                            </label>
-                            <input
-                              id="judge-token-input"
-                              type="password"
-                              value={judgeTokenInput}
-                              onChange={(e) => setJudgeTokenInput(e.target.value)}
-                              placeholder="Paste JUDGE_ACCESS_TOKEN (RAM only)"
-                              className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                            />
-                          </div>
-                          <input
-                            type="password"
-                            value={byokChutes}
-                            onChange={(e) => setByokChutes(e.target.value)}
-                            placeholder="BYOK CHUTES_API_KEY (SN64)"
-                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                          />
-                          <input
-                            type="password"
-                            value={byokDesearch}
-                            onChange={(e) => setByokDesearch(e.target.value)}
-                            placeholder="BYOK DESEARCH_API_KEY (SN22)"
-                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
-                          />
-                          <input
-                            type="password"
-                            value={byokMacrocosmos}
-                            onChange={(e) => setByokMacrocosmos(e.target.value)}
-                            placeholder="BYOK MACROCOSMOS_API_KEY (SN13)"
-                            className="box-border w-full max-w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:col-span-2 sm:text-sm"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <TurnstileWidget
-                      visible={showTurnstile}
-                      onToken={setTurnstileToken}
-                      onExpire={() => setTurnstileToken(null)}
+                    <span className="rounded border border-white/[0.14] bg-[#090A0D] px-2.5 py-0.5 font-mono text-xs text-[#C5C7CE]">
+                      Browse
+                    </span>
+                    <input
+                      id="screenshot-upload-input"
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleImageUpload}
+                      className="sr-only text-base"
                     />
-                    {showTurnstile && (
-                      <p className="max-w-[54ch] text-xs text-zinc-400 [text-wrap:pretty]">
-                        Production Public Live verification is gated by Cloudflare Turnstile. For
-                        localhost live tests, pass{" "}
-                        <code className="font-mono text-zinc-200">JUDGE_ACCESS_TOKEN</code> in
-                        Advanced options (or <code className="font-mono text-zinc-200">?judge=...</code>).
-                      </p>
-                    )}
+                  </label>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                      <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        {isLoading ? "Checking Subnets..." : "Check Against Official Source"}
-                      </button>
-
+                  {uploadedImageDataUrl && (
+                    <div className="flex items-center justify-between gap-3 rounded border border-white/[0.09] bg-[#101216] px-3 py-2">
+                      {!uploadPreviewError && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={uploadedImageDataUrl}
+                          alt="Uploaded verification screenshot preview"
+                          onError={() => setUploadPreviewError(true)}
+                          className="max-h-16 w-auto rounded border border-white/[0.1] object-contain"
+                        />
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleSelectTab("SELF_PROVE")}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                        onClick={handleClearImage}
+                        className="inline-flex shrink-0 items-center gap-1 rounded border border-[#E5484D]/40 bg-[#E5484D]/10 px-2.5 py-1 text-xs font-medium text-[#FCA5A5] hover:bg-[#E5484D]/20"
                       >
-                        <MailCheck className="h-3.5 w-3.5" />
-                        Prove X / Stripe Payout
+                        <Trash2 className="h-3 w-3" />
+                        Clear
                       </button>
                     </div>
+                  )}
 
-                    {isLoading && isLiveMode && (
-                      <div className="font-mono text-xs text-emerald-300">
-                        Running SN64 OCR + Direct Feeds + SN22 Search...
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <textarea
+                      id="claim-text-input"
+                      rows={2}
+                      value={claimTextInput}
+                      onChange={(e) => setClaimTextInput(e.target.value)}
+                      placeholder="Paste exchange or SEC claim text..."
+                      className="box-border min-h-[46px] w-full flex-1 rounded-md border border-white/[0.14] bg-[#101216] px-3 py-2 text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="shrink-0 rounded-md bg-[#F3F2EE] px-4 py-2.5 text-xs font-semibold text-[#090A0D] transition-colors hover:bg-white disabled:opacity-50"
+                    >
+                      {isLoading ? "Checking..." : "Verify Against Official Source"}
+                    </button>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedInputOpen((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 text-xs text-[#8E939E] hover:text-[#F3F2EE]"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      {advancedInputOpen
+                        ? "Hide advanced options"
+                        : "Advanced options (URL hint · Judge token · BYOK)"}
+                      {advancedInputOpen ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+
+                    {advancedInputOpen && (
+                      <div className="mt-3 grid gap-2.5 border-t border-white/[0.08] pt-3 sm:grid-cols-2">
+                        <div className="min-w-0 sm:col-span-2">
+                          <input
+                            id="official-url-hint"
+                            type="url"
+                            value={officialUrlHint}
+                            onChange={(e) => setOfficialUrlHint(e.target.value)}
+                            placeholder="Optional Allowlisted Official URL Hint (https://www.binance.com/...)"
+                            className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
+                          />
+                        </div>
+                        <div className="min-w-0 sm:col-span-2">
+                          <input
+                            id="judge-token-input"
+                            type="password"
+                            value={judgeTokenInput}
+                            onChange={(e) => setJudgeTokenInput(e.target.value)}
+                            placeholder="Optional Judge Access Token (activates $8 Judge Pool)"
+                            className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
+                          />
+                        </div>
+                        <input
+                          type="password"
+                          value={byokChutes}
+                          onChange={(e) => setByokChutes(e.target.value)}
+                          placeholder="BYOK CHUTES_API_KEY"
+                          className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
+                        />
+                        <input
+                          type="password"
+                          value={byokDesearch}
+                          onChange={(e) => setByokDesearch(e.target.value)}
+                          placeholder="BYOK DESEARCH_API_KEY"
+                          className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
+                        />
+                        <input
+                          type="password"
+                          value={byokMacrocosmos}
+                          onChange={(e) => setByokMacrocosmos(e.target.value)}
+                          placeholder="BYOK MACROCOSMOS_API_KEY"
+                          className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:col-span-2 sm:text-sm"
+                        />
                       </div>
                     )}
-                  </form>
-                </section>
-
-                {/* 5 Crisp Non-Truncated Offline Presets */}
-                <section className="min-w-0 rounded-xl border border-white/[0.08] bg-[#0d1118] p-4">
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-1.5 text-xs font-medium text-zinc-300">
-                    <span>Zero-key replay presets ($0 offline):</span>
-                    <span className="font-mono text-xs text-zinc-400">Reloads preserve choice</span>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+
+                  <TurnstileWidget
+                    visible={showTurnstile}
+                    onToken={setTurnstileToken}
+                    onExpire={() => setTurnstileToken(null)}
+                  />
+                  {showTurnstile && (
+                    <p className="max-w-[46ch] text-xs text-[#8E939E] [text-wrap:pretty]">
+                      Public Live mode uses Cloudflare Turnstile. For judge live calls, pass{" "}
+                      <code className="font-mono text-[#D7D9DF]">JUDGE_ACCESS_TOKEN</code> in
+                      Advanced options.
+                    </p>
+                  )}
+                </form>
+
+                {/* Quiet Offline Presets */}
+                <div className="border-t border-white/[0.08] pt-4">
+                  <div className="mb-2.5 flex items-center justify-between text-xs text-[#8E939E]">
+                    <span>Replay Presets ($0 offline)</span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab("SELF_PROVE")}
+                      className="text-xs font-medium text-[#D7D9DF] underline-offset-4 hover:text-white hover:underline"
+                    >
+                      Or prove X / Stripe payout -&gt;
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     {SNAPSHOT_SCENARIO_META.map((item) => {
                       const selected = !isLiveMode && activeScenarioId === item.id;
-                      const pillColor =
+                      const dotColor =
                         item.expectedVerdict === "VERIFIED"
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                          ? "bg-[#2EA06F]"
                           : item.expectedVerdict === "REFUTED"
-                            ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
-                            : "border-slate-500/40 bg-slate-500/10 text-slate-200";
+                            ? "bg-[#E5484D]"
+                            : "bg-[#8E939E]";
                       return (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => void handleSelectScenario(item.id)}
-                          className={`flex min-w-0 w-full flex-col items-start rounded-lg border p-2.5 text-left transition-colors ${
+                          title={item.summary}
+                          className={`inline-flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs transition-colors ${
                             selected
-                              ? "border-emerald-500/60 bg-[#151c27]"
-                              : "border-white/[0.08] bg-[#07090d] hover:border-white/25"
+                              ? "border-[#F3F2EE]/55 bg-[#15181F] font-semibold text-[#F3F2EE]"
+                              : "border-white/[0.09] bg-[#101216] text-[#A1A5B0] hover:border-white/[0.22] hover:text-[#F3F2EE]"
                           }`}
                         >
-                          <div className="flex w-full min-w-0 items-start justify-between gap-1.5">
-                            <span className="min-w-0 truncate text-xs font-semibold leading-snug text-zinc-100">
-                              {item.shortTitle}
-                            </span>
-                            <span
-                              className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-xs font-bold ${pillColor}`}
-                            >
-                              {item.expectedVerdict}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs leading-snug text-zinc-400">{item.summary}</p>
+                          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
+                          <span>{item.shortTitle}</span>
                         </button>
                       );
                     })}
                   </div>
-                </section>
+                </div>
               </div>
 
-              <div className="min-w-0 space-y-4 lg:col-span-7">
+              {/* RIGHT COLUMN: Refracted Proof Certificate */}
+              <div className="min-w-0 space-y-4 lg:col-span-7 lg:border-l lg:border-white/[0.09] lg:pl-9">
                 {errorBanner && (
                   <div
                     role="alert"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E5484D]/45 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#FCA5A5]"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
                       <span className="break-words">{errorBanner}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1224,7 +1186,7 @@ export function RefractApp({
                           type="button"
                           disabled={isLoading}
                           onClick={() => void runLiveVerifyNow()}
-                          className="rounded-md border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                          className="rounded border border-white/[0.2] bg-[#090A0D] px-3 py-1 font-semibold text-[#F3F2EE] hover:bg-white/[0.06] disabled:opacity-50"
                         >
                           Retry Live Check
                         </button>
@@ -1232,7 +1194,7 @@ export function RefractApp({
                       <button
                         type="button"
                         onClick={() => void handleSelectScenario(activeScenarioId)}
-                        className="rounded-md border border-rose-400/40 bg-[#07090d] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-zinc-900"
+                        className="rounded border border-[#E5484D]/45 bg-[#090A0D] px-3 py-1 font-semibold text-[#FCA5A5] hover:bg-[#E5484D]/15"
                       >
                         Open Offline Snapshot ($0)
                       </button>
@@ -1240,325 +1202,346 @@ export function RefractApp({
                   </div>
                 )}
 
-                {/* 2. Verdict & Exposed Above-the-Fold Inline Decision-Flip Panel */}
-                <section
-                  className={`min-w-0 rounded-xl border p-5 ${verdictStyle.border} ${verdictStyle.surface}`}
-                >
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1 font-mono text-sm font-bold ${verdictStyle.pill}`}
-                  >
-                    {receipt.verdict === "VERIFIED" ? (
-                      <ShieldCheck className="h-4 w-4" />
-                    ) : receipt.verdict === "REFUTED" ? (
-                      <ShieldAlert className="h-4 w-4" />
-                    ) : (
-                      <ShieldQuestion className="h-4 w-4" />
-                    )}
-                    {receipt.verdict}
-                  </span>
-                  <span className="font-mono text-xs font-medium text-zinc-300">
-                    {verdictStyle.label}
-                  </span>
-                  {receipt.finneyAnchor && (
-                    <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300 tabular-nums">
-                      Finney #{receipt.finneyAnchor.blockNumber}
-                    </span>
-                  )}
-                </div>
+                <section className="overflow-hidden rounded-md border border-white/[0.11] bg-[#101216]">
+                  <div className="prism-seam" />
 
-                <p className="max-w-[58ch] text-base font-semibold leading-relaxed text-white [text-wrap:pretty]">
-                  {receipt.verdictReason}
-                </p>
-                <p className="max-w-[58ch] border-l-2 border-zinc-600 pl-3 text-xs text-zinc-300 [text-wrap:pretty]">
-                  <span className="font-semibold text-zinc-400">Checked claim: </span>
-                  &ldquo;{receipt.claim.quote}&rdquo;
-                </p>
+                  {/* Upper Chamber: Incoming Screenshot Claim */}
+                  <div className="px-5 pb-4 pt-5 sm:px-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-mono text-xs font-semibold ${verdictMeta.seal}`}
+                        >
+                          {receipt.verdict === "VERIFIED" ? (
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          ) : receipt.verdict === "REFUTED" ? (
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                          ) : (
+                            <ShieldQuestion className="h-3.5 w-3.5" />
+                          )}
+                          {receipt.verdict}
+                        </span>
+                        <span className="font-mono text-xs tracking-wide text-[#8E939E]">
+                          {verdictMeta.label}
+                        </span>
+                      </div>
 
-                {/* Primary Share, /proof/[id] Publish, Trace & API */}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={isPublishingProof}
-                    onClick={() => void handlePublishProofLink()}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#0d1118] px-3 py-2 text-xs font-semibold text-zinc-100 hover:border-emerald-500/50 disabled:opacity-50"
-                  >
-                    {copiedProofUrl ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Copied /proof Link
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-emerald-400" />
-                        {isPublishingProof ? "Publishing..." : "Publish /proof Link"}
-                      </>
-                    )}
-                  </button>
-                  {publishedProofUrl && (
-                    <a
-                      href={publishedProofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-3 py-2 font-mono text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
-                    >
-                      Open {publishedProofUrl}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setProofCardOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    Proof Card
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTraceDrawerOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#0d1118] px-3 py-2 text-xs font-medium text-zinc-200 hover:border-white/25"
-                  >
-                    <Activity className="h-3.5 w-3.5 text-sky-400" />
-                    Subnet Trace
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setApiModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#0d1118] px-3 py-2 text-xs font-medium text-zinc-200 hover:border-white/25"
-                  >
-                    <Code2 className="h-3.5 w-3.5 text-zinc-300" />
-                    JSON / curl
-                  </button>
-                </div>
-              </div>
-
-              {/* ALWAYS-VISIBLE INLINE DECISION-FLIP BAR */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                    Decision-Flip Controls:
-                  </span>
-                  {canQuickFlip && (
-                    <button
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => void handleQuickDecisionFlip()}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                        receipt.verdict === "VERIFIED"
-                          ? "border-rose-500/45 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
-                          : "border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                      }`}
-                    >
-                      {quickFlipLabel}
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    { netUid: 64, label: "SN64 OCR", role: "verdict" },
-                    { netUid: 22, label: "SN22 Search", role: "verdict" },
-                    { netUid: 13, label: "SN13 Spread", role: "context" },
-                  ].map((s) => {
-                    const enabled = !disabledSubnets.includes(s.netUid);
-                    return (
-                      <button
-                        key={s.netUid}
-                        type="button"
-                        disabled={isLoading}
-                        aria-pressed={enabled}
-                        onClick={() => void handleToggleAblation(s.netUid)}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          enabled
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
-                            : "border-rose-500/45 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
-                        }`}
-                      >
-                        <span>{s.label}:</span>
-                        <span>{enabled ? "ON" : "OFF"}</span>
-                      </button>
-                    );
-                  })}
-                  {disabledSubnets.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => void handleResetOcrEdits()}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300 hover:underline"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Reset Subnets
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Screenshot Claim vs Official Diff Table */}
-              <div className="mt-5 border-t border-white/[0.08] pt-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <FileSearch className="h-4 w-4 text-emerald-400" />
-                    <h2 className="text-sm font-semibold text-white">
-                      Screenshot Claim vs. Official Announcement
-                    </h2>
-                  </div>
-                  {receipt.sourceProof ? (
-                    <a
-                      href={receipt.sourceProof.officialUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-xs font-medium text-emerald-300 hover:underline"
-                    >
-                      Open Official Source ({receipt.sourceProof.domain})
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ) : (
-                    <span className="rounded border border-slate-500/40 bg-slate-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-slate-200">
-                      NO OFFICIAL SOURCE FOUND
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-3 overflow-x-auto border-y border-white/[0.08]">
-                  <table className="w-full min-w-[460px] border-collapse text-left text-xs">
-                    <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
-                      <tr>
-                        <th className="px-3 py-2 font-semibold">Field</th>
-                        <th className="px-3 py-2 font-semibold">Screenshot Says</th>
-                        <th className="px-3 py-2 font-semibold">Official Source Says</th>
-                        <th className="px-3 py-2 font-semibold">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
-                      {receipt.fieldDiffs.map((diff, idx) => {
-                        const rowBg =
-                          diff.status === "MISMATCH"
-                            ? "bg-rose-500/10"
-                            : diff.status === "MISSING"
-                              ? "bg-amber-500/[0.06]"
-                              : "bg-[#0d1118]";
-                        const badge =
-                          diff.status === "MATCH"
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                            : diff.status === "MISMATCH"
-                              ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                              : "border-amber-500/40 bg-amber-500/10 text-amber-300";
-                        return (
-                          <tr key={`${diff.field}-${idx}`} className={rowBg}>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-zinc-200">
-                              {diff.field}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono text-zinc-100">
-                              {diff.claimedValue ?? <span className="text-zinc-400">null</span>}
-                            </td>
-                            <td className="px-3 py-2.5 font-mono text-zinc-100">
-                              {diff.officialValue ?? <span className="text-zinc-400">null</span>}
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <span
-                                className={`inline-block rounded border px-2 py-0.5 font-mono text-xs font-bold ${badge}`}
-                              >
-                                {diff.status}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {receipt.sourceProof ? (
-                  <div className="mt-4 border-t border-white/[0.08] pt-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-semibold text-zinc-300">
-                        OFFICIAL ANNOUNCEMENT QUOTE ({receipt.sourceProof.domain})
-                      </span>
-                      {receipt.sourceProof.publishedUtc && (
-                        <span className="font-mono text-zinc-400">
-                          Published: {receipt.sourceProof.publishedUtc}
+                      {receipt.finneyAnchor && (
+                        <span className="rounded border border-white/[0.12] bg-[#090A0D] px-2.5 py-0.5 font-mono text-xs text-[#C5C7CE] tabular-nums">
+                          Finney #{receipt.finneyAnchor.blockNumber}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-zinc-100 [text-wrap:pretty]">
-                      &ldquo;{renderHighlightedClause(receipt.sourceProof.decisiveClause, receipt)}&rdquo;
-                    </p>
-                  </div>
-                ) : (
-                  <p className="mt-3.5 max-w-[58ch] text-xs text-slate-200 [text-wrap:pretty]">
-                    Fail-closed: No matching announcement was found on Binance, OKX, Bybit, Upbit,
-                    SEC, or CFTC. Refract never guesses or approves rumors without an official link.
-                  </p>
-                )}
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3 font-mono text-xs text-zinc-400 tabular-nums">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={handleCopyHash}
-                      className="inline-flex items-center gap-1 text-zinc-200 hover:text-emerald-300"
-                    >
-                      <span>Receipt SHA-256: {receipt.receiptHash.slice(0, 12)}...</span>
-                      {copiedHash ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
+                    <p className="mt-3.5 max-w-[44ch] text-lg font-medium leading-snug tracking-[-0.015em] text-[#F3F2EE] [text-wrap:pretty] sm:text-[21px]">
+                      &ldquo;{claimTamper.before}
+                      {claimTamper.tampered && (
+                        <span className="f12-hatch">{claimTamper.tampered}</span>
                       )}
-                    </button>
-                    <span>
-                      Media EXIF/C2PA:{" "}
-                      <strong className="text-zinc-200">{receipt.mediaSignals.status}</strong>
-                    </span>
-                  </div>
-                  <span>
-                    {activePool} · {cacheHit ? "REDIS_HIT ($0)" : `$${actualCostUsd.toFixed(6)}`}
-                  </span>
-                </div>
-              </div>
-            </section>
+                      {claimTamper.after}&rdquo;
+                    </p>
 
-            {/* 3. Expandable Advanced Inspector (Full 6-field OCR Editor + Pipeline + SN13 Spread) */}
-            <section className="rounded-xl border border-white/[0.08] bg-[#0d1118]">
+                    <p className="mt-2 max-w-[54ch] text-xs leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
+                      {receipt.verdictReason}
+                    </p>
+
+                    {/* Decision-Flip & Subnet Instrument Strip (high inside 1440x900 fold) */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canQuickFlip && (
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={() => void handleQuickDecisionFlip()}
+                            className={`rounded border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                              receipt.verdict === "VERIFIED"
+                                ? "border-[#E5484D]/55 bg-[#E5484D]/12 text-[#FCA5A5] hover:bg-[#E5484D]/22"
+                                : "border-[#2EA06F]/55 bg-[#2EA06F]/12 text-[#6EE7B7] hover:bg-[#2EA06F]/22"
+                            }`}
+                          >
+                            {quickFlipLabel}
+                          </button>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { netUid: 64, label: "SN64 OCR" },
+                            { netUid: 22, label: "SN22 Search" },
+                            { netUid: 13, label: "SN13 Spread" },
+                          ].map((s) => {
+                            const enabled = !disabledSubnets.includes(s.netUid);
+                            return (
+                              <button
+                                key={s.netUid}
+                                type="button"
+                                disabled={isLoading}
+                                aria-pressed={enabled}
+                                onClick={() => void handleToggleAblation(s.netUid)}
+                                className={`rounded border px-2 py-1 font-mono text-xs transition-colors disabled:opacity-50 ${
+                                  enabled
+                                    ? "border-white/[0.12] bg-[#090A0D] text-[#D7D9DF] hover:border-white/[0.25]"
+                                    : "border-[#E5484D]/45 bg-[#E5484D]/10 text-[#FCA5A5]"
+                                }`}
+                              >
+                                {s.label}: {enabled ? "ON" : "OFF"}
+                              </button>
+                            );
+                          })}
+                          {disabledSubnets.length > 0 && (
+                            <button
+                              type="button"
+                              disabled={isLoading}
+                              onClick={() => void handleResetOcrEdits()}
+                              className="inline-flex items-center gap-1 px-1.5 text-xs font-medium text-[#6EE7B7] hover:underline"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              Reset Subnets
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isPublishingProof}
+                          onClick={() => void handlePublishProofLink()}
+                          className="inline-flex items-center gap-1.5 rounded border border-white/[0.14] bg-[#090A0D] px-2.5 py-1.5 text-xs font-medium text-[#D7D9DF] hover:border-white/[0.28] disabled:opacity-50"
+                        >
+                          {copiedProofUrl ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[#2EA06F]" />
+                              Copied /proof Link
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              {isPublishingProof ? "Publishing..." : "Publish /proof Link"}
+                            </>
+                          )}
+                        </button>
+                        {publishedProofUrl && (
+                          <a
+                            href={publishedProofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-1.5 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
+                          >
+                            Open {publishedProofUrl}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setProofCardOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded bg-[#F3F2EE] px-3 py-1.5 text-xs font-semibold text-[#090A0D] hover:bg-white"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                          Proof Card
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Center Optical Refractive Split */}
+                  <div className="relative flex items-center">
+                    <div className="prism-seam" />
+                    <span className="mx-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/[0.15] bg-[#090A0D]">
+                      <RefractPrismMark className="h-3.5 w-3.5" stroke="#F3F2EE" />
+                    </span>
+                    <div className="prism-seam" />
+                  </div>
+
+                  {/* Lower Chamber: Primary Source Ground Truth */}
+                  <div className="px-5 pb-5 pt-4 sm:px-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold tracking-wider text-[#8E939E]">
+                        {receipt.sourceProof
+                          ? `PRIMARY SOURCE · ${receipt.sourceProof.domain.toUpperCase()}`
+                          : "PRIMARY SOURCE · NONE MATCHED"}
+                      </span>
+                      {receipt.sourceProof && (
+                        <a
+                          href={receipt.sourceProof.officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[#6EE7B7] hover:underline"
+                        >
+                          Open Official Source ({receipt.sourceProof.domain})
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    {receipt.sourceProof ? (
+                      <div className="mt-2.5 border-y border-white/[0.08] py-3">
+                        <p className="max-w-[54ch] text-sm leading-relaxed text-[#F3F2EE] [text-wrap:pretty]">
+                          &ldquo;{renderHighlightedClause(receipt.sourceProof.decisiveClause, receipt)}&rdquo;
+                        </p>
+                        <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-2.5 text-xs sm:grid-cols-2">
+                          <div>
+                            <span className="text-[#8E939E]">Screenshot says: </span>
+                            <span
+                              className={
+                                receipt.verdict === "REFUTED"
+                                  ? "font-medium text-[#FCA5A5]"
+                                  : "font-medium text-[#F3F2EE]"
+                              }
+                            >
+                              {primaryDiff.claimedSummary}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[#8E939E]">Official source says: </span>
+                            <span className="font-medium text-[#6EE7B7]">
+                              {primaryDiff.officialSummary}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2.5 max-w-[54ch] border-y border-white/[0.08] py-3 text-xs leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
+                        Fail-closed: No matching official announcement was found on Binance, OKX,
+                        Bybit, Upbit, SEC, or CFTC. Refract never approves claims without a verified
+                        primary link.
+                      </p>
+                    )}
+
+                    {/* Compact Provenance Footer */}
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8E939E] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-3 font-mono">
+                        <button
+                          type="button"
+                          onClick={handleCopyHash}
+                          className="inline-flex items-center gap-1 hover:text-[#F3F2EE]"
+                        >
+                          <span>SHA-256: {receipt.receiptHash.slice(0, 12)}...</span>
+                          {copiedHash ? (
+                            <Check className="h-3 w-3 text-[#2EA06F]" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                        <span>
+                          {activePool} · {cacheHit ? "REDIS_HIT" : `$${actualCostUsd.toFixed(6)}`}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTraceDrawerOpen(true)}
+                          className="inline-flex items-center gap-1 rounded border border-white/[0.11] bg-[#090A0D] px-2.5 py-1 text-xs text-[#D7D9DF] hover:border-white/[0.25]"
+                        >
+                          <Activity className="h-3 w-3" />
+                          Subnet Trace
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setApiModalOpen(true)}
+                          className="inline-flex items-center gap-1 rounded border border-white/[0.11] bg-[#090A0D] px-2.5 py-1 text-xs text-[#D7D9DF] hover:border-white/[0.25]"
+                        >
+                          <Code2 className="h-3 w-3" />
+                          JSON / curl
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            {/* Expandable Forensic Inspector (Field Diff Table · Subnet Ablation · 6-Field OCR Editor · SN13) */}
+            <section className="rounded-md border border-white/[0.09] bg-[#101216]">
               <button
                 type="button"
                 onClick={() => setInspectorOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-[#121823]"
+                className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-white/[0.02]"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Sliders className="h-4 w-4 text-sky-400" />
-                  <span className="text-sm font-semibold text-white">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Sliders className="h-4 w-4 text-[#8E939E]" />
+                  <span className="text-xs font-semibold tracking-wide text-[#F3F2EE]">
                     {inspectorOpen
                       ? "Hide Advanced Bittensor Inspector"
-                      : "Open Advanced Bittensor Inspector (6-Field OCR Editor · 5-Step Pipeline · SN13 Spread)"}
-                  </span>
-                  <span className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-sky-300">
-                    FOR JUDGES &amp; DEVS
+                      : "Open Advanced Bittensor Inspector (Field Diff · 6-Field OCR Editor · SN13 Spread)"}
                   </span>
                 </div>
                 {inspectorOpen ? (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" />
+                  <ChevronUp className="h-4 w-4 shrink-0 text-[#8E939E]" />
                 ) : (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#8E939E]" />
                 )}
               </button>
 
               {inspectorOpen && (
-                <div className="space-y-5 border-t border-white/[0.08] p-5">
+                <div className="space-y-6 border-t border-white/[0.08] p-5 sm:p-6">
+                  {/* Deterministic Field Diff Table */}
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#F3F2EE]">
+                      Deterministic Field-by-Field Diff
+                    </h2>
+                    <div className="mt-2.5 overflow-x-auto border-y border-white/[0.08]">
+                      <table className="w-full min-w-[460px] border-collapse text-left text-xs">
+                        <thead className="border-b border-white/[0.08] bg-[#090A0D] text-[#8E939E]">
+                          <tr>
+                            <th className="px-3 py-2 font-medium">Field</th>
+                            <th className="px-3 py-2 font-medium">Screenshot Says</th>
+                            <th className="px-3 py-2 font-medium">Official Source Says</th>
+                            <th className="px-3 py-2 font-medium">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06]">
+                          {receipt.fieldDiffs.map((diff, idx) => (
+                            <tr
+                              key={`${diff.field}-${idx}`}
+                              className={
+                                diff.status === "MISMATCH"
+                                  ? "bg-[#E5484D]/[0.08]"
+                                  : "bg-[#101216]"
+                              }
+                            >
+                              <td className="px-3 py-2 text-[#D7D9DF]">
+                                {humanizeFieldLabel(diff.field)}{" "}
+                                <span className="font-mono text-[#8E939E]">({diff.field})</span>
+                              </td>
+                              <td className="px-3 py-2 font-mono text-[#F3F2EE]">
+                                {diff.claimedValue ?? <span className="text-[#8E939E]">null</span>}
+                              </td>
+                              <td className="px-3 py-2 font-mono text-[#F3F2EE]">
+                                {diff.officialValue ?? <span className="text-[#8E939E]">null</span>}
+                              </td>
+                              <td className="px-3 py-2 font-mono font-semibold">
+                                <span
+                                  className={
+                                    diff.status === "MATCH"
+                                      ? "text-[#6EE7B7]"
+                                      : diff.status === "MISMATCH"
+                                        ? "text-[#FCA5A5]"
+                                        : "text-amber-200"
+                                  }
+                                >
+                                  {diff.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 5-step telemetry strip */}
                   <div className="grid grid-cols-2 gap-3 border-b border-white/[0.08] pb-4 sm:grid-cols-5">
                     {pipelineSteps.map((s) => (
                       <div key={s.step} className="min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-medium text-zinc-200">{s.step}</span>
+                          <span className="text-xs font-medium text-[#D7D9DF]">{s.step}</span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${subnetStatusBadge(s.status)}`}
+                            className={`rounded border px-1.5 py-0.5 font-mono text-xs ${subnetStatusBadge(s.status)}`}
                           >
                             {statusBadgeLabel(s.status)}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate font-mono text-xs text-zinc-400 tabular-nums">
+                        <div className="mt-0.5 truncate font-mono text-xs text-[#8E939E] tabular-nums">
                           {s.meta}
                         </div>
                       </div>
@@ -1568,24 +1551,21 @@ export function RefractApp({
                   <div className="grid gap-6 lg:grid-cols-12">
                     <div className="lg:col-span-6">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Sliders className="h-4 w-4 text-sky-400" />
-                          <h3 className="text-sm font-semibold text-white">
-                            Toggle Subnet Ablation (Judge Proof)
-                          </h3>
-                        </div>
+                        <h3 className="text-sm font-semibold text-[#F3F2EE]">
+                          Toggle Subnet Ablation (Judge Proof)
+                        </h3>
                         {disabledSubnets.length > 0 && (
                           <button
                             type="button"
                             onClick={() => void handleResetOcrEdits()}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#6EE7B7] hover:underline"
                           >
                             <RotateCcw className="h-3 w-3" />
                             Enable All
                           </button>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-zinc-300">
+                      <p className="mt-1 max-w-[48ch] text-xs text-[#8E939E]">
                         Turn off any Bittensor subnet to inspect fail-closed verdict degradation.
                       </p>
 
@@ -1618,25 +1598,25 @@ export function RefractApp({
                             >
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-xs font-semibold text-zinc-100">
+                                  <span className="text-xs font-semibold text-[#F3F2EE]">
                                     {subnet.title}
                                   </span>
                                   {subnet.trace && (
                                     <span
-                                      className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${subnetStatusBadge(subnet.trace.status)}`}
+                                      className={`rounded border px-1.5 py-0.5 font-mono text-xs ${subnetStatusBadge(subnet.trace.status)}`}
                                     >
                                       {statusBadgeLabel(subnet.trace.status)}
                                     </span>
                                   )}
                                 </div>
-                                <p className="mt-0.5 text-xs text-zinc-400">{subnet.impact}</p>
+                                <p className="mt-0.5 text-xs text-[#8E939E]">{subnet.impact}</p>
                               </div>
                               <input
                                 type="checkbox"
                                 checked={enabled}
                                 onChange={() => void handleToggleAblation(subnet.netUid)}
                                 disabled={isLoading}
-                                className="mt-1 h-4 w-4 shrink-0 accent-emerald-500"
+                                className="mt-1 h-4 w-4 shrink-0 accent-[#F3F2EE]"
                               />
                             </label>
                           );
@@ -1644,45 +1624,42 @@ export function RefractApp({
                       </div>
                     </div>
 
-                    <div className="border-t border-white/[0.08] pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 lg:col-span-6">
+                    <div className="border-t border-white/[0.08] pt-5 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4 text-amber-300" />
-                          <h3 className="text-sm font-semibold text-white">
-                            Zero-Call OCR Field Editor
-                          </h3>
-                        </div>
-                        <span className="font-mono text-xs text-zinc-300">$0.00 / eval</span>
+                        <h3 className="text-sm font-semibold text-[#F3F2EE]">
+                          Zero-Call OCR Field Editor
+                        </h3>
+                        <span className="font-mono text-xs text-[#8E939E]">$0.00 / eval</span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-300">
+                      <p className="mt-1 max-w-[48ch] text-xs text-[#8E939E]">
                         Mutate extracted claim fields locally to test deterministic fail-closed logic live.
                       </p>
 
                       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">Exchange</label>
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">Exchange</label>
                           <input
                             type="text"
                             value={claimDraft.exchange}
                             onChange={(e) =>
                               setClaimDraft({ ...claimDraft, exchange: e.target.value })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] sm:text-sm"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">Asset</label>
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">Asset</label>
                           <input
                             type="text"
                             value={claimDraft.asset}
                             onChange={(e) =>
                               setClaimDraft({ ...claimDraft, asset: e.target.value })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] sm:text-sm"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">Action</label>
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">Action</label>
                           <select
                             value={claimDraft.action}
                             onChange={(e) =>
@@ -1691,7 +1668,7 @@ export function RefractApp({
                                 action: e.target.value as ClaimFields["action"],
                               })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] sm:text-sm"
                           >
                             {CLAIM_ACTION_OPTIONS.map((opt) => (
                               <option key={opt} value={opt}>
@@ -1701,7 +1678,7 @@ export function RefractApp({
                           </select>
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">Scope</label>
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">Scope</label>
                           <select
                             value={claimDraft.scope}
                             onChange={(e) =>
@@ -1710,7 +1687,7 @@ export function RefractApp({
                                 scope: e.target.value as ClaimFields["scope"],
                               })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] sm:text-sm"
                           >
                             {CLAIM_SCOPE_OPTIONS.map((opt) => (
                               <option key={opt} value={opt}>
@@ -1720,7 +1697,7 @@ export function RefractApp({
                           </select>
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">
                             Pair(s) (comma-separated)
                           </label>
                           <input
@@ -1733,11 +1710,11 @@ export function RefractApp({
                                 pair: e.target.value.trim() ? e.target.value : null,
                               })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-zinc-300">
+                          <label className="mb-1 block text-xs text-[#A1A5B0]">
                             Effective Date (YYYY-MM-DD)
                           </label>
                           <input
@@ -1750,7 +1727,7 @@ export function RefractApp({
                                 effectiveDate: e.target.value.trim() ? e.target.value : null,
                               })
                             }
-                            className="w-full rounded-md border border-white/[0.12] bg-[#07090d] px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-400 sm:text-sm"
+                            className="w-full rounded border border-white/[0.12] bg-[#090A0D] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
                           />
                         </div>
                       </div>
@@ -1760,7 +1737,7 @@ export function RefractApp({
                           type="button"
                           onClick={() => void handleApplyOcrOverride()}
                           disabled={isLoading}
-                          className="rounded-md bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+                          className="rounded bg-[#F3F2EE] px-3.5 py-2 text-xs font-semibold text-[#090A0D] hover:bg-white disabled:opacity-50"
                         >
                           Re-evaluate Rule Engine ($0)
                         </button>
@@ -1768,7 +1745,7 @@ export function RefractApp({
                           type="button"
                           onClick={() => void handleResetOcrEdits()}
                           disabled={isLoading}
-                          className="rounded-md border border-white/[0.12] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                          className="rounded border border-white/[0.12] px-3 py-2 text-xs font-medium text-[#D7D9DF] hover:bg-white/[0.04] disabled:opacity-50"
                         >
                           Reset Edits
                         </button>
@@ -1776,18 +1753,19 @@ export function RefractApp({
                     </div>
                   </div>
 
+                  {/* SN13 Social Spread Context */}
                   <div className="border-t border-white/[0.08] pt-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-semibold text-white">
-                          3. Social Spread Context (SN13 Data Universe)
+                        <h3 className="text-sm font-semibold text-[#F3F2EE]">
+                          Social Spread Context (SN13 Data Universe)
                         </h3>
-                        <p className="text-xs text-zinc-400">
-                          Social Context Only: Never Alters Primary-Source Verdict
+                        <p className="text-xs text-[#8E939E]">
+                          Social context only: never alters primary-source verdict.
                         </p>
                       </div>
                       <span
-                        className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${subnetStatusBadge(
+                        className={`rounded border px-2 py-0.5 font-mono text-xs ${subnetStatusBadge(
                           isSpreadLoading ? "LIVE_SUBNET" : receipt.spread.status
                         )}`}
                       >
@@ -1797,13 +1775,16 @@ export function RefractApp({
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex flex-wrap gap-6 border-y border-white/[0.08] py-2 font-mono text-xs text-zinc-200 tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap gap-6 border-y border-white/[0.08] py-2 font-mono text-xs text-[#D7D9DF] tabular-nums">
                       <div>
-                        Sample Size: <span className="font-bold text-white">n = {receipt.spread.sampleSizeN}</span>
+                        Sample Size:{" "}
+                        <span className="font-semibold text-[#F3F2EE]">
+                          n = {receipt.spread.sampleSizeN}
+                        </span>
                       </div>
                       <div>
                         First Seen UTC:{" "}
-                        <span className="text-zinc-100">
+                        <span className="text-[#F3F2EE]">
                           {receipt.spread.firstSeenUtc ?? "None observed"}
                         </span>
                       </div>
@@ -1814,17 +1795,17 @@ export function RefractApp({
                         {receipt.spread.earliestPosts.map((post, idx) => (
                           <li key={`${post.url}-${idx}`} className="py-2 text-xs">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono font-semibold text-zinc-200">
+                              <span className="font-mono font-semibold text-[#D7D9DF]">
                                 {post.platform} · @{post.author}
                               </span>
-                              <span className="font-mono text-zinc-400">{post.timestampUtc}</span>
+                              <span className="font-mono text-[#8E939E]">{post.timestampUtc}</span>
                             </div>
-                            <p className="mt-1 max-w-[70ch] text-zinc-300">{post.snippet}</p>
+                            <p className="mt-1 max-w-[56ch] text-[#A1A5B0]">{post.snippet}</p>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-2.5 text-xs text-zinc-400">
+                      <p className="mt-2.5 max-w-[56ch] text-xs text-[#8E939E]">
                         {isSpreadLoading
                           ? "Querying SN13 Data Universe asynchronously..."
                           : "No X spread posts retrieved in current view (offline snapshots omit live tweets; SN13 hydrates asynchronously in live mode)."}
@@ -1834,9 +1815,7 @@ export function RefractApp({
                 </div>
               )}
             </section>
-              </div>
-            </div>
-          </>
+          </div>
         )}
       </main>
 
