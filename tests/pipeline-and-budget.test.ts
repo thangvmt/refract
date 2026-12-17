@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   createMemoryBudgetStore,
@@ -526,5 +528,133 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(calls).toBe(2);
     expect(res.claim.asset).toBe("PNUT");
     expect(res.trace.role).toContain("retried");
+  });
+
+  it("verifies all 12 Study E archived primary sources 12/12 in isolation and rejects OKX FAQ pages", async () => {
+    const manifestPath = path.resolve(
+      process.cwd(),
+      "fixtures/benchmark/study-e-manifest.json"
+    );
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+      events?: Array<{
+        event_id: string;
+        official_url: string;
+        canonical_fields: Record<string, unknown>;
+      }>;
+    };
+    const realEvents = (manifest.events ?? []).filter(
+      (ev) => !ev.event_id.startsWith("ctrl_")
+    );
+    expect(realEvents).toHaveLength(12);
+
+    const results: Array<{ id: string; verdict: string; reason: string }> = [];
+    for (const ev of realEvents) {
+      const fixturePath = path.resolve(
+        process.cwd(),
+        `fixtures/benchmark/sources-v5/${ev.event_id}.json`
+      );
+      const src = JSON.parse(fs.readFileSync(fixturePath, "utf8")) as {
+        official_url: string;
+        domain: string;
+        published_utc: string | null;
+        title: string;
+        body_text: string;
+      };
+      const outcome = await runVerificationPipeline({
+        mode: "LIVE",
+        officialUrlHint: ev.official_url,
+        claimOverride: ev.canonical_fields as never,
+        deferSpread: true,
+        finneyAnchorFn: async () => ({
+          network: "finney-mainnet",
+          blockNumber: 9738804,
+          blockHash: "0x" + "0".repeat(64),
+          anchoredAtUtc: "2026-12-17T00:00:00.000Z",
+          endpoint: "mock://finney",
+        }),
+        sourceFetchFn: async () => ({
+          officialUrl: src.official_url,
+          domain: src.domain,
+          publishedUtc: src.published_utc,
+          title: src.title,
+          bodyText: src.body_text,
+          fetchedVia: src.domain.includes("bybit") ? "NEXT_DATA_JSON" : "NEXT_DATA_JSON",
+          httpStatus: 200,
+          byteLength: src.body_text.length,
+        }),
+      });
+      results.push({
+        id: ev.event_id,
+        verdict: outcome.receipt.verdict,
+        reason: outcome.receipt.verdictReason,
+      });
+    }
+
+    const failed = results.filter((r) => r.verdict !== "VERIFIED");
+    expect(failed).toEqual([]);
+    expect(results).toHaveLength(12);
+
+    // Reject OKX FAQ pages even when returned by search
+    const faqRejected = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "OKX",
+        asset: "XKO",
+        pair: "XKO/USDC",
+        pairs: ["XKO/USDC"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-09",
+        quote: "OKX will list XKO/USDC on Dec 9, 2026.",
+      },
+      directFeedsFn: async () => ({
+        urls: ["https://www.okx.com/help/x-layer-faq"],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 2,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock feed with FAQ link",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [
+          {
+            title: "X Layer FAQ",
+            link: "https://www.okx.com/help/x-layer-faq",
+            snippet: "XKO prefix faq",
+          },
+        ],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 10,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: async (url) => ({
+        officialUrl: url,
+        domain: "www.okx.com",
+        title: "X Layer FAQ",
+        publishedUtc: "2026-12-09T00:00:00Z",
+        bodyText: "Switch address prefix between XKO and 0x.",
+        fetchedVia: "DIRECT_HTML",
+        httpStatus: 200,
+        byteLength: 42,
+      }),
+    });
+    expect(faqRejected.receipt.verdict).toBe("UNVERIFIED");
+    expect(faqRejected.receipt.sourceProof).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const ruleEnginePath = path.resolve(process.cwd(), "src/lib/rule-engine.ts");
+const pipelinePath = path.resolve(process.cwd(), "src/lib/pipeline.ts");
 const proofStorePath = path.resolve(process.cwd(), "src/lib/proof-store.ts");
 
 const MUTANTS = [
@@ -105,6 +106,26 @@ const MUTANTS = [
     description: "Accept unsigned or forged proofs in /api/proof store",
     target: "  if (!verifyProofSignature(payload, proofSignature)) {",
     replacement: "  if (false && !verifyProofSignature(payload, proofSignature)) {",
+  },
+  {
+    id: "M13_BREAK_ASSET_MATCHER_IN_PIPELINE",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Revert pipeline candidate asset matcher to case-sensitive word-boundary regex",
+    target:
+      "          ? textMatchesAnyClaimAsset(\n              `${rec.title} ${rec.bodyText}`,\n              effectiveAssetTokens,\n              claimedPairList\n            )",
+    replacement:
+      '          ? new RegExp(`\\\\b(?:${effectiveAssetTokens.join("|")})\\\\b`).test(`${rec.title} ${rec.bodyText}`)',
+  },
+  {
+    id: "M14_RELAX_ONE_CHAR_OCR_TO_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Relax 1-char OCR ticker mismatch guard from UNVERIFIED to VERIFIED",
+    target:
+      '      return {\n        verdict: "UNVERIFIED",\n        verdictReason: `Fail-closed (OCR ambiguity, re-check ticker):',
+    replacement:
+      '      return {\n        verdict: "VERIFIED",\n        verdictReason: `Fail-closed (OCR ambiguity, re-check ticker):',
   },
 ];
 

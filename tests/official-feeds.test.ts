@@ -273,5 +273,83 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
       fetchImpl: failingFetch,
     });
     expect(errRes.urls).toEqual([]);
+
+    // Bybit expands to pages 3-4 when page 1-2 has no match, and matches camelCase OKX tickers (xKO)
+    const bybitPagesHit: number[] = [];
+    const deepBybitFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("api.bybit.com") && url.includes("type=new_crypto")) {
+        const pageMatch = url.match(/page=(\d+)/);
+        const pageNum = pageMatch ? Number(pageMatch[1]) : 1;
+        bybitPagesHit.push(pageNum);
+        if (pageNum === 4) {
+          return new Response(
+            JSON.stringify({
+              result: {
+                list: [
+                  {
+                    title: "New Listing: BILIUSDT Perpetual Contract",
+                    url: "https://announcements.bybit.com/en-US/article/new-listing-biliusdt-perpetual-contract--art99112233/",
+                    dateTimestamp: Date.parse("2026-11-28T08:00:00Z"),
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ result: { list: [] } }), { status: 200 });
+      }
+      if (url.includes("okx.com") && url.includes("announcements-new-listings")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                details: [
+                  {
+                    title: "OKX to list xKO/USDC spot trading pair",
+                    url: "https://www.okx.com/help/okx-to-list-xko-usdc-spot-pair",
+                    pTime: String(Date.parse("2026-12-09T08:00:00Z")),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ result: { list: [] }, data: [] }), { status: 200 });
+    };
+
+    const bybitPage4 = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "BYBIT",
+        asset: "BILI",
+        pair: "BILI/USDT",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-11-28",
+        quote: "Bybit will list BILIUSDT on 2026-11-28.",
+      },
+      fetchImpl: deepBybitFetch,
+    });
+    expect(bybitPagesHit).toEqual([1, 2, 3, 4]);
+    expect(bybitPage4.urls).toContain(
+      "https://announcements.bybit.com/en/article/new-listing-biliusdt-perpetual-contract--art99112233/"
+    );
+
+    const okxCamel = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "XKO",
+        pair: "XKO/USDC",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-09",
+        quote: "OKX will list xKO/USDC on 2026-12-09.",
+      },
+      fetchImpl: deepBybitFetch,
+    });
+    expect(okxCamel.urls).toContain("https://www.okx.com/help/okx-to-list-xko-usdc-spot-pair");
   });
 });

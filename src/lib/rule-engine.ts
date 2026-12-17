@@ -86,6 +86,94 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const SLASHLESS_QUOTE_STOP = new Set([
+  "USD",
+  "USDT",
+  "USDC",
+  "BTC",
+  "ETH",
+  "BNB",
+  "TRY",
+  "SPOT",
+  "COPY",
+]);
+
+export function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 99;
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = dp[j];
+      dp[j] =
+        a[i - 1] === b[j - 1]
+          ? prev
+          : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = temp;
+    }
+  }
+  return dp[b.length];
+}
+
+export function textMatchesAssetToken(text: string, rawAsset: string): boolean {
+  const token = normalizeAsset(rawAsset).replace(/[^A-Z0-9]/g, "");
+  if (token.length < 2 || token === "UNKNOWN" || token === "CRYPTO") {
+    return false;
+  }
+
+  // 1. Exact uppercase word boundary (prevents lowercase English words like "on", "in", "for", "all" matching tickers)
+  if (new RegExp(`\\b${escapeRegex(token)}\\b`).test(text)) {
+    return true;
+  }
+
+  // 2. OKX camelCase tokenized equity prefix (e.g. xKO <-> XKO, xBRKB <-> XBRKB; rejects KO or substrings)
+  if (token.startsWith("X") && token.length >= 3) {
+    if (new RegExp(`\\bx${escapeRegex(token.slice(1))}\\b`).test(text)) {
+      return true;
+    }
+  }
+
+  // 3. Concatenated pair base asset (e.g. BILIUSDT <-> BILI, xKOUSDC <-> XKO; rejects USDT as base)
+  const concatMatches =
+    text.match(/\b([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
+  for (const raw of concatMatches) {
+    const m = raw.match(/^([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)$/);
+    if (!m) continue;
+    const baseUpper = m[1].toUpperCase();
+    if (SLASHLESS_QUOTE_STOP.has(baseUpper) || /PERP$/i.test(baseUpper)) {
+      continue;
+    }
+    if (baseUpper === token) {
+      return true;
+    }
+  }
+
+  // 4. Slashed pair base asset (handles spaced pairs like "TENCENT /USDT" and "xKO/USDC")
+  const pairs = extractPairsFromText(text);
+  return pairs.some((p) => p.split("/")[0] === token);
+}
+
+export function textMatchesAnyClaimAsset(
+  text: string,
+  claimedAssets: string[],
+  claimedPairs: string[] = []
+): boolean {
+  for (const raw of claimedAssets) {
+    if (textMatchesAssetToken(text, raw)) {
+      return true;
+    }
+  }
+  for (const pair of claimedPairs) {
+    const base = pair.split("/")[0];
+    if (base && textMatchesAssetToken(text, base)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function normalizePair(raw: string | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim().toUpperCase();
@@ -409,20 +497,22 @@ export function extractOfficialFieldsFromText(
   const scope = detectScopeFromOfficialText(source.title, source.bodyText, action, detectedPairs);
   const effectiveDate = extractDateFromText(source.title, source.bodyText);
 
-  // Extract slashless pairs like PTBUSDT (futures) or A8USDT,ZKJUSDT (spot trading pairs lists)
+  // Extract slashless pairs like PTBUSDT (futures) or A8USDT,ZKJUSDT,xKOUSDC (spot trading pairs lists)
   const slashlessPairs: string[] = [];
   if (scope === "ALL_FUTURES" || /\btrading pairs?\b|\bpair\(s\)\b/i.test(combined)) {
     const contractMatches =
-      combined.match(/\b([A-Z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
+      combined.match(/\b([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
     for (const tok of contractMatches) {
-      const m = tok.match(/^([A-Z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)$/);
+      const m = tok.match(/^([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)$/);
+      const baseUpper = m?.[1]?.toUpperCase() ?? "";
       if (
         m &&
-        !["USD", "USDT", "USDC", "BTC", "ETH", "BNB", "TRY", "SPOT", "COPY"].includes(m[1]) &&
-        !/PERP$/i.test(m[1])
+        baseUpper.length >= 2 &&
+        !["USD", "USDT", "USDC", "BTC", "ETH", "BNB", "TRY", "SPOT", "COPY"].includes(baseUpper) &&
+        !/PERP$/i.test(baseUpper)
       ) {
         const quote = m[2];
-        const synthPair = `${m[1]}/${quote}`;
+        const synthPair = `${baseUpper}/${quote}`;
         if (!slashlessPairs.includes(synthPair)) {
           slashlessPairs.push(synthPair);
         }
@@ -449,7 +539,7 @@ export function extractOfficialFieldsFromText(
     } else if (
       targetAsset &&
       targetAsset !== "UNKNOWN" &&
-      new RegExp(`\\b${escapeRegex(targetAsset)}\\b`).test(combined)
+      textMatchesAssetToken(combined, targetAsset)
     ) {
       asset = targetAsset;
       matchedPair = effectivePairs[0];
@@ -471,7 +561,7 @@ export function extractOfficialFieldsFromText(
     const targetAsset = normalizeAsset(hintedAsset);
     if (
       targetAsset !== "UNKNOWN" &&
-      new RegExp(`\\b${escapeRegex(targetAsset)}\\b`).test(combined)
+      textMatchesAssetToken(combined, targetAsset)
     ) {
       asset = targetAsset;
     }
@@ -736,6 +826,28 @@ function actionContradiction(claimed: ClaimAction, official: ClaimAction): {
   }
   // Opposite directions (e.g. LISTING vs DELISTING/PAIR_REMOVAL/TRADING_HALT)
   return { match: false, contradictory: true };
+}
+
+function findSingleCharAmbiguousOfficialPairs(
+  missingPairs: string[],
+  officialPairs: Set<string>
+): Array<{ claimed: string; candidate: string }> {
+  const out: Array<{ claimed: string; candidate: string }> = [];
+  for (const mp of missingPairs) {
+    const [cBase, cQuote] = mp.split("/");
+    if (!cBase || !cQuote || cBase.length < 3) continue;
+    for (const op of officialPairs) {
+      const [oBase, oQuote] = op.split("/");
+      if (!oBase || !oQuote || oQuote !== cQuote || oBase === cBase || oBase.length < 3) {
+        continue;
+      }
+      if (levenshteinDistance(cBase, oBase) === 1) {
+        out.push({ claimed: mp, candidate: op });
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -1025,9 +1137,17 @@ export function evaluateClaim(
 
   // Target asset absent from official text -> UNVERIFIED
   if (!assetMatches) {
+    const nearbyOfficialAsset =
+      claimedAsset.length >= 3
+        ? Array.from(new Set([officialClaim.asset, ...officialBaseAssets])).find(
+            (cand) => cand.length >= 3 && cand !== claimedAsset && levenshteinDistance(claimedAsset, cand) === 1
+          )
+        : undefined;
     return {
       verdict: "UNVERIFIED",
-      verdictReason: `Fail-closed: target asset ${claimedAsset} could not be confirmed in the retrieved primary notice.`,
+      verdictReason: nearbyOfficialAsset
+        ? `Fail-closed (OCR ambiguity, re-check ticker): claimed asset ${claimedAsset} differs by 1 character from official asset ${nearbyOfficialAsset}.`
+        : `Fail-closed: target asset ${claimedAsset} could not be confirmed in the retrieved primary notice.`,
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -1044,6 +1164,26 @@ export function evaluateClaim(
       fieldDiffs,
       sourceProof,
     };
+  }
+
+  // 1-char OCR ambiguity guard: never emit VERIFIED or false REFUTED when the sole mismatch is a 1-char ticker edit
+  const allMissingPairs = Array.from(new Set([...missingFromOfficial, ...quoteMissingFromOfficial]));
+  if (
+    (!scopeCheck.contradictory || missingFromOfficial.length > 0) &&
+    allMissingPairs.length > 0 &&
+    !actionCheck.contradictory &&
+    !dateContradiction
+  ) {
+    const ambiguousPairs = findSingleCharAmbiguousOfficialPairs(allMissingPairs, officialPairs);
+    if (ambiguousPairs.length === allMissingPairs.length) {
+      return {
+        verdict: "UNVERIFIED",
+        verdictReason: `Fail-closed (OCR ambiguity, re-check ticker): claimed pair(s) ${ambiguousPairs.map((a) => a.claimed).join(", ")} differ by 1 character from official pair(s) (${ambiguousPairs.map((a) => a.candidate).join(", ")}); never relaxed to VERIFIED.`,
+        officialClaim,
+        fieldDiffs,
+        sourceProof,
+      };
+    }
   }
 
   // Same exchange & asset, decisive field falsified -> REFUTED

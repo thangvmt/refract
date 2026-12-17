@@ -1,5 +1,11 @@
 import { isAllowlistedUrl, isPrimaryAnnouncementPath } from "./allowlist";
-import { normalizeAsset, normalizeExchange, parseClaimAssets } from "./rule-engine";
+import {
+  levenshteinDistance,
+  normalizeAsset,
+  normalizeExchange,
+  parseClaimAssets,
+  textMatchesAssetToken,
+} from "./rule-engine";
 import type { ClaimFields, SubnetTraceEntry } from "./schemas";
 
 export interface DirectFeedCandidate {
@@ -122,10 +128,11 @@ async function fetchBinanceCatalogFeed(
 async function fetchBybitAnnouncementsFeed(
   type: "new_crypto" | "delistings",
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  claim?: ClaimFields
 ): Promise<DirectFeedCandidate[]> {
   const candidates: DirectFeedCandidate[] = [];
-  for (const page of [1, 2]) {
+  const fetchPage = async (page: number) => {
     try {
       const data = (await fetchJsonSafe(
         `https://api.bybit.com/v5/announcements/index?locale=en-US&type=${type}&limit=20&page=${page}`,
@@ -158,6 +165,16 @@ async function fetchBybitAnnouncementsFeed(
     } catch {
       // Ignore transient page failure cleanly
     }
+  };
+
+  for (const page of [1, 2]) {
+    await fetchPage(page);
+  }
+  if (claim && candidates.some((c) => scoreFeedCandidate(c, claim) >= 10)) {
+    return candidates;
+  }
+  for (const page of [3, 4]) {
+    await fetchPage(page);
   }
   return candidates;
 }
@@ -278,25 +295,6 @@ async function fetchUpbitTradeNotices(
   }
 }
 
-function levenshteinDistance(a: string, b: string): number {
-  if (a === b) return 0;
-  if (Math.abs(a.length - b.length) > 1) return 99;
-  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = dp[0];
-    dp[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const temp = dp[j];
-      dp[j] =
-        a[i - 1] === b[j - 1]
-          ? prev
-          : 1 + Math.min(prev, dp[j], dp[j - 1]);
-      prev = temp;
-    }
-  }
-  return dp[b.length];
-}
-
 function extractTitleTickers(title: string): string[] {
   const raw = title.match(/\b[A-Z0-9]{4,14}\b/g) ?? [];
   const out = new Set<string>();
@@ -328,7 +326,7 @@ export function scoreFeedCandidate(
   let assetScore = 0;
   for (const sym of candidateAssets) {
     const cleanSym = sym.replace(/[^A-Z0-9]/gi, "").toUpperCase();
-    if (cleanSym.length >= 2 && new RegExp(`\\b${cleanSym}\\b`, "i").test(candidate.title)) {
+    if (cleanSym.length >= 2 && textMatchesAssetToken(candidate.title, cleanSym)) {
       assetScore = Math.min(16, assetScore === 0 ? 12 : assetScore + 4);
     }
   }
@@ -443,8 +441,8 @@ export async function queryDirectOfficialFeeds(params: {
     tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs));
   }
   if (exchange === "BYBIT" || exchange === "UNKNOWN") {
-    tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs));
-    tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs));
+    tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs, params.claim));
+    tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs, params.claim));
   }
   if (exchange === "OKX" || exchange === "UNKNOWN") {
     tasks.push(fetchOkxAnnouncementsFeed("announcements-new-listings", fetchImpl, timeoutMs));

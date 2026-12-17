@@ -3,7 +3,14 @@ import { fetchOfficialSource, isAllowlistedUrl, isPrimaryAnnouncementPath } from
 import { fetchFinneyBlockAnchor } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
 import { queryDirectOfficialFeeds } from "./official-feeds";
-import { computeReceiptHash, evaluateClaim, parseClaimAssets, type SourceVerificationInput } from "./rule-engine";
+import {
+  computeReceiptHash,
+  evaluateClaim,
+  parseClaimAssets,
+  parseClaimPairs,
+  textMatchesAnyClaimAsset,
+  type SourceVerificationInput,
+} from "./rule-engine";
 import {
   ProofReceiptSchema,
   type ClaimFields,
@@ -306,10 +313,7 @@ export async function runVerificationPipeline(
             fallbackAssetToken.toUpperCase() !== "CRYPTO"
           ? [fallbackAssetToken]
           : [];
-    const assetMatcher =
-      effectiveAssetTokens.length > 0
-        ? new RegExp(`\\b(?:${effectiveAssetTokens.join("|")})\\b`)
-        : null;
+    const claimedPairList = parseClaimPairs(claim.pair, claim.pairs).validPairs;
     const pairSymbol = claim.pair ? claim.pair.replace("/", "") : null;
     const quoteTerms = (claim.quote.match(/\b[A-Za-z0-9-]{4,20}\b/g) ?? [])
       .map((t) => t.toLowerCase())
@@ -340,9 +344,14 @@ export async function runVerificationPipeline(
     ): { score: number; penalized: boolean; matchesAsset: boolean } => {
       const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
       const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
-      const matchesAsset = assetMatcher
-        ? assetMatcher.test(`${rec.title} ${rec.bodyText}`)
-        : true;
+      const matchesAsset =
+        effectiveAssetTokens.length > 0
+          ? textMatchesAnyClaimAsset(
+              `${rec.title} ${rec.bodyText}`,
+              effectiveAssetTokens,
+              claimedPairList
+            )
+          : true;
       const hasActionNoticeVerb = /\b(?:list|listing|delist|delisting|removal of spot|remove and cease)\b/i.test(
         rec.title
       );
@@ -361,7 +370,7 @@ export async function runVerificationPipeline(
           !/\b(?:risk limit|funding rate|tick size|collateral|maintenance|upgrade)\b/i.test(claim.quote));
 
       let score = 0;
-      if (assetMatcher && matchesAsset) {
+      if (effectiveAssetTokens.length > 0 && matchesAsset) {
         score += 10;
       }
       if (pairSymbol && hay.includes(pairSymbol.toLowerCase())) {

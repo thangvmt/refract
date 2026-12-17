@@ -24,7 +24,7 @@
       "id": "direct-official-feeds-parallel-discovery",
       "claim": "Direct Official Feeds queries Binance CMS, OKX Announcements, Bybit Announcements, Upbit Notices, and SEC RSS in parallel with SN22 Desearch under strict allowlist validation.",
       "file": "src/lib/official-feeds.ts",
-      "lineRange": [310, 509],
+      "lineRange": [290, 507],
       "verifier": "tests/official-feeds.test.ts"
     },
     {
@@ -38,14 +38,14 @@
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted/UNKNOWN-action sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1171],
+      "lineRange": [350, 1310],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
       "id": "ssrf-allowlist-and-binance-cms-waf",
       "claim": "Allowlist enforces HTTPS, blocks IP literals/redirects, caps fetched bodies at 200 KB, and routes Binance URLs through the Binance CMS Detail API.",
       "file": "src/lib/allowlist.ts",
-      "lineRange": [407, 663],
+      "lineRange": [407, 664],
       "verifier": "tests/allowlist.test.ts"
     },
     {

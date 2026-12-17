@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { isPrimaryAnnouncementPathOnAllowlistedHost } from "../src/lib/allowlist";
 import {
   computeReceiptHash,
   evaluateClaim,
   extractOfficialFieldsFromText,
   normalizePair,
   parseClaimPairs,
+  textMatchesAssetToken,
   type SourceVerificationInput,
 } from "../src/lib/rule-engine";
 import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
@@ -778,5 +780,101 @@ describe("deterministic rule engine", () => {
       fetchedVia: "DIRECT_HTML",
     });
     expect(secPressWithListingWord.officialClaim.action).toBe("REGULATORY_ACTION");
+  });
+
+  it("matches OKX camelCase equity tickers and concatenated pair bases while rejecting FAQ hubs and English prose collisions", () => {
+    expect(isPrimaryAnnouncementPathOnAllowlistedHost("https://www.okx.com/help/x-layer-faq")).toBe(false);
+    expect(isPrimaryAnnouncementPathOnAllowlistedHost("https://www.okx.com/en-us/help/wallet-faq/overview")).toBe(false);
+    expect(
+      isPrimaryAnnouncementPathOnAllowlistedHost(
+        "https://www.okx.com/help/okx-to-list-perpetual-futures-for-xko-xpltr-and-xcsco"
+      )
+    ).toBe(true);
+
+    expect(textMatchesAssetToken("OKX will list xKO/USDC perpetual futures.", "XKO")).toBe(true);
+    expect(textMatchesAssetToken("OKX will list xBRKB perpetual futures.", "XBRKB")).toBe(true);
+    expect(textMatchesAssetToken("OKX will list xKO/USDC perpetual futures.", "KO")).toBe(false);
+    expect(textMatchesAssetToken("OKX will list KO/USDC perpetual futures.", "XKO")).toBe(false);
+    expect(textMatchesAssetToken("Bybit will list BILIUSDT and YINNUSDT.", "BILI")).toBe(true);
+    expect(textMatchesAssetToken("Bybit will list BILIUSDT and YINNUSDT.", "USDT")).toBe(false);
+    expect(textMatchesAssetToken("Published on Nov 25, 2026 in general update.", "ON")).toBe(false);
+    expect(textMatchesAssetToken("OKX will list ALLO/USDT perpetual futures.", "ALL")).toBe(false);
+  });
+
+  it("fails closed to UNVERIFIED on 1-char OCR ambiguity (BILL/BILI) without relaxing to VERIFIED, while keeping forged pairs REFUTED", () => {
+    const okxBiliSource: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ilmn-dis-bili-and-li",
+      domain: "www.okx.com",
+      publishedUtc: "2026-11-30T07:00:13.848Z",
+      title: "OKX to list TradFi perpetual futures for ILMN, DIS, BILI and LI",
+      bodyText:
+        "OKX will enable ILMN /USDT, DIS /USDT, BILI /USDT, and LI /USDT perpetual futures from 09:30 UTC on Nov 30, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+
+    const ocrSlipOutcome = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ILMN",
+        pair: "ILMN/USDT",
+        pairs: ["ILMN/USDT", "DIS/USDT", "BILL/USDT", "LI/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-11-30",
+        quote: "OKX to list ILMN/USDT, DIS/USDT, BILL/USDT, LI/USDT on 2026-11-30.",
+      },
+      okxBiliSource
+    );
+    expect(ocrSlipOutcome.verdict).toBe("UNVERIFIED");
+    expect(ocrSlipOutcome.verdictReason).toContain("OCR ambiguity");
+
+    // Single-asset 1-char edit tamper must NEVER yield VERIFIED
+    const singleCharTamper = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "BILL",
+        pair: "BILL/USDT",
+        pairs: ["BILL/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-11-30",
+        quote: "OKX to list BILL/USDT on 2026-11-30.",
+      },
+      okxBiliSource
+    );
+    expect(singleCharTamper.verdict).toBe("UNVERIFIED");
+    expect(singleCharTamper.verdict).not.toBe("VERIFIED");
+
+    // Multi-char non-existent pair remains REFUTED
+    const forgedPair = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ILMN",
+        pair: "ILMN/USDT",
+        pairs: ["ILMN/USDT", "DOGE/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-11-30",
+        quote: "OKX to list ILMN/USDT, DOGE/USDT on 2026-11-30.",
+      },
+      okxBiliSource
+    );
+    expect(forgedPair.verdict).toBe("REFUTED");
+
+    // Scope inflation remains REFUTED
+    const scopeInflation = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "CHR",
+        pair: null,
+        scope: "ALL_SPOT",
+        action: "DELISTING",
+        effectiveDate: "2025-12-12",
+        quote: "Binance will delist CHR from all spot pairs on 2025-12-12.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(scopeInflation.verdict).toBe("REFUTED");
   });
 });
