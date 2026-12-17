@@ -1,0 +1,10 @@
+{
+  "event_id": "ev_v5_08_bybit",
+  "freshness_tier": "BACKFILL_45D",
+  "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-8-2026--art7c320dbcaa90/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-11-30T10:18:27.000Z",
+  "title": "Bybit to Delist 2 Token(s) on Dec 8, 2026",
+  "archived_excerpt": "BYBIT will delist GAIB/USDT, MAJOR/USDT (trading) effective 2026-12-08. Reference notice: Bybit to Delist 2 Token(s) on Dec 8, 2026",
+  "body_text": "Bybit is committed to maintaining a secure and reliable trading environment for our community. In line with the [Bybit Token Management Rules](https://www.bybit.com/en/help-center/article/Bybit-Token-Management-Rules), we conduct regular reviews of all listed tokens and projects to make sure they meet our performance and compliance standards. Following our latest review, we will delist and end trading for the following tokens. Delisted tokens: GAIB,MAJOR Delisted trading pairs: GAIBUSDT,MAJORUSDT Delisting timeline Spot : Trading of GAIBUSDT,MAJORUSDT pairs on Bybit’s Spot platform will end after Dec 8, 2026, 8:00AM UTC, and all open orders will be automatically removed. Convert : GAIB,MAJOR tokens will be removed from Bybit Convert after Dec 8, 2026, 8:00AM UTC. Deposits : Deposits for GAIB,MAJOR will close after Dec 7, 2026, 8:00AM UTC . DCA Bot & Spot Grid Bot : If you have active Spot Grid Bots or DCA Bots on GAIBUSDT,MAJORUSDT pairs, please close them beforeDec 8, 2026, 8:00AM UTC . Otherwise, they will be automatically terminated by the system. Withdrawals: You can continue to withdraw your assets after the GAIB,MAJOR trading pairs are closed, but we recommend doing so early to manage your assets effectively. If you have any questions, please contact our Customer Support. Thank you for your continued support."
+}
