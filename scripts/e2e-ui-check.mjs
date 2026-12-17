@@ -4,14 +4,19 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const EDGE_PATHS = [
+const CHROMIUM_CANDIDATE_PATHS = [
+  process.env.PLAYWRIGHT_CHROMIUM?.trim(),
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-];
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].filter(Boolean);
 
 function findBrowserExecutable() {
-  for (const p of EDGE_PATHS) {
+  for (const p of CHROMIUM_CANDIDATE_PATHS) {
     if (fs.existsSync(p)) return p;
   }
   return undefined;
@@ -28,13 +33,21 @@ async function waitForServer(baseUrl) {
   throw new Error(`Server at ${baseUrl} did not respond to /api/health`);
 }
 
-function killTreeWin(pid) {
+function killServerTree(pid) {
   if (!pid) return;
   try {
-    spawn("taskkill", ["/pid", String(pid), "/t", "/f"], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
+    if (process.platform === "win32") {
+      spawn("taskkill", ["/pid", String(pid), "/t", "/f"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    } else {
+      try {
+        process.kill(-pid, "SIGTERM");
+      } catch {
+        process.kill(pid, "SIGTERM");
+      }
+    }
   } catch {}
 }
 
@@ -47,6 +60,7 @@ async function main() {
     serverProc = spawn("npx next start -H 127.0.0.1 -p 3098", {
       cwd: process.cwd(),
       shell: true,
+      detached: process.platform !== "win32",
       env: {
         ...process.env,
         PROOF_SIGNING_SECRET:
@@ -280,6 +294,8 @@ async function main() {
       page.getByRole("button", { name: /Simulate F12 Hack/i }).click(),
     ]);
     await page.getByText("DKIM_BODY_HASH_MISMATCH").waitFor({ timeout: 5000 });
+    const dkimBodyText = await page.locator("body").innerText();
+    assert.ok(!dkimBodyText.includes("\u2014"), "DKIM view must not emit em-dash characters");
 
     // Screenshot 4: DKIM Self-Prove Tamper Refutation
     await page.screenshot({ path: path.join(shotsDir, "desktop-dkim.png"), fullPage: false });
@@ -484,7 +500,7 @@ async function main() {
     );
   } finally {
     await browser.close();
-    if (serverProc?.pid) killTreeWin(serverProc.pid);
+    if (serverProc?.pid) killServerTree(serverProc.pid);
   }
 }
 

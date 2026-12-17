@@ -103,7 +103,9 @@ export function isPrimaryAnnouncementPathOnAllowlistedHost(rawUrl: string): bool
     case "www.binance.com":
       return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?support\/announcement\/.+/i.test(pathname);
     case "www.okx.com":
-      return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?help\/.+/i.test(pathname);
+      return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?help\/(?!section(?:\/|$)|category(?:\/|$)|search(?:\/|$)|home(?:\/|$)).+/i.test(
+        pathname
+      );
     case "announcements.bybit.com":
       return /\/article\/.+/i.test(pathname);
     case "upbit.com":

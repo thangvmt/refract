@@ -14,6 +14,7 @@ import {
   type SubnetTraceEntry,
 } from "@/lib/schemas";
 import { buildSn13Keywords, fetchSpreadWithSn13 } from "@/lib/subnets/sn13-macrocosmos";
+import { parseClaimAssets } from "@/lib/rule-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,7 +93,12 @@ export async function POST(request: NextRequest) {
   if (!gate.ok) return gate.response;
 
   const { pool, config, store, ipHash, dayKey } = gate.context;
-  const keywords = buildSn13Keywords(reqData.exchange, reqData.asset, reqData.pair);
+  const boundClaim = reqData.receipt?.claim;
+  const boundExchange = boundClaim ? boundClaim.exchange : reqData.exchange;
+  const boundAssetRaw = boundClaim ? boundClaim.asset : reqData.asset;
+  const boundAsset = parseClaimAssets(boundAssetRaw)[0] ?? boundAssetRaw;
+  const boundPair = boundClaim ? boundClaim.pair : reqData.pair;
+  const keywords = buildSn13Keywords(boundExchange, boundAsset, boundPair);
   const cacheKey = `refract:cache:spread:${createHash("sha256")
     .update(JSON.stringify({ keywords }))
     .digest("hex")}`;

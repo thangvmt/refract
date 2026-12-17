@@ -159,7 +159,11 @@ async function postChutesChatCompletion(params: {
   }
 
   if (!res.ok) {
-    throw new Error(`SN64 Chutes HTTP ${res.status}: ${rawBody.slice(0, 180)}`);
+    const err = new Error(`SN64 Chutes HTTP ${res.status}: ${rawBody.slice(0, 180)}`) as Error & {
+      httpStatus?: number;
+    };
+    err.httpStatus = res.status;
+    throw err;
   }
 
   const parsedResp = JSON.parse(rawBody) as {
@@ -185,6 +189,19 @@ async function postChutesChatCompletion(params: {
     finishReason,
     costUsd: computeUsageCostUsd(params.model, parsedResp.usage),
   };
+}
+
+function isRetryableSn64Error(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const status = (err as Error & { httpStatus?: number }).httpStatus;
+  if (typeof status === "number") {
+    return status === 429 || status >= 500;
+  }
+  return (
+    err.name === "TimeoutError" ||
+    err.name === "AbortError" ||
+    /timeout|aborted|network|fetch failed|econnreset/i.test(err.message)
+  );
 }
 
 export async function extractClaimWithSn64(params: {
@@ -230,27 +247,38 @@ export async function extractClaimWithSn64(params: {
   const fetchFn = params.fetchImpl ?? fetch;
   const fallbackQuote = params.claimText?.trim() || "Extracted from screenshot";
 
-  const first = await postChutesChatCompletion({
-    apiKey,
-    model,
-    messages: [
-      {
-        role: "system",
-        content:
-          "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (exact base token/ticker claimed to be listed, delisted, or affected by the headline/body; NEVER silently replace a claimed quote currency with a pair's base token; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN; use SPECIFIC_PAIR whenever explicit slash pairs like CHR/BTC or CELO/TRY are named; use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without slash pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or listing/delisting line, ignoring deposit/withdrawal dates, else null), quote (headline plus decisive sentence). /no_think",
-      },
-      {
-        role: "user",
-        content: params.imageDataUrl
-          ? userParts
-          : (userParts[0] as { type: "text"; text: string }).text,
-      },
-    ],
-    maxTokens: 1800,
-    useJsonObject: false,
-    timeoutMs: 28_000,
-    fetchImpl: fetchFn,
-  });
+  const runPrimaryOcr = (timeoutMs: number) =>
+    postChutesChatCompletion({
+      apiKey,
+      model,
+      messages: [
+        {
+          role: "system",
+          content:
+            "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Copy uppercase ticker symbols character-for-character from the headline and body (e.g. PNUT, SOXX, ADX); verify spelling before outputting. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (exact base token/ticker claimed to be listed, delisted, or affected by the headline/body; NEVER silently replace a claimed quote currency with a pair's base token; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN; use SPECIFIC_PAIR whenever explicit slash pairs like CHR/BTC or CELO/TRY are named; use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without slash pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or listing/delisting line, ignoring deposit/withdrawal dates, else null), quote (headline plus decisive sentence). /no_think",
+        },
+        {
+          role: "user",
+          content: params.imageDataUrl
+            ? userParts
+            : (userParts[0] as { type: "text"; text: string }).text,
+        },
+      ],
+      maxTokens: 1800,
+      useJsonObject: false,
+      timeoutMs,
+      fetchImpl: fetchFn,
+    });
+
+  let first: ChutesCompletionResult;
+  let retried = false;
+  try {
+    first = await runPrimaryOcr(38_000);
+  } catch (err) {
+    if (!isRetryableSn64Error(err)) throw err;
+    retried = true;
+    first = await runPrimaryOcr(22_000);
+  }
 
   let claim: ClaimFields;
   let totalCostUsd = first.costUsd;
@@ -277,7 +305,7 @@ export async function extractClaimWithSn64(params: {
       ],
       maxTokens: 600,
       useJsonObject: false,
-      timeoutMs: 12_000,
+      timeoutMs: 8_000,
       fetchImpl: fetchFn,
     });
     totalCostUsd = Number((first.costUsd + repair.costUsd).toFixed(6));
@@ -314,8 +342,8 @@ export async function extractClaimWithSn64(params: {
       actualCostUsd: totalCostUsd,
       payloadSha256: sha256(lastRawBody),
       role: repaired
-        ? `OCR & structured claim extraction (${model}, json-repaired)`
-        : `OCR & structured claim extraction (${model})`,
+        ? `OCR & structured claim extraction (${model}, json-repaired${retried ? ", retried" : ""})`
+        : `OCR & structured claim extraction (${model}${retried ? ", retried" : ""})`,
     },
   };
 }

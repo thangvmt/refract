@@ -772,7 +772,7 @@ export async function verifyDkimEmail(
     return makeReceipt({
       verdict: "REFUTED",
       reasonCode: "DKIM_BODY_HASH_MISMATCH",
-      humanHeadline: "TAMPERED EMAIL — Body text does not match DKIM SHA-256 hash",
+      humanHeadline: "TAMPERED EMAIL: Body text does not match DKIM SHA-256 hash",
       humanExplanation: `Even a 1-character edit inside the payout amount or body breaks the cryptographic bh= hash sealed by ${domain}.`,
       verificationOrigin,
       issuerDomain: domain,
@@ -868,7 +868,7 @@ export async function verifyDkimEmail(
     return makeReceipt({
       verdict: "REFUTED",
       reasonCode: "DKIM_SIGNATURE_INVALID",
-      humanHeadline: `INVALID SIGNATURE — Claimed ${domain} email failed RSA verification`,
+      humanHeadline: `INVALID SIGNATURE: Claimed ${domain} email failed RSA verification`,
       humanExplanation:
         "The body hash matches itself, but headers (such as Subject, Date, or From) or the cryptographic b= signature do not verify against the domain's public key.",
       verificationOrigin,
@@ -896,8 +896,8 @@ export async function verifyDkimEmail(
     verdict: "VERIFIED",
     reasonCode: isDemo ? "DKIM_DEMO_VERIFIED" : "DKIM_VERIFIED_TRUSTED_ISSUER",
     humanHeadline: isDemo
-      ? "VERIFIED DEMO PAYOUT — Cryptographic RSA signature valid (Zero modifications)"
-      : `VERIFIED BY CRYPTOGRAPHIC DKIM — Authentic email from ${domain}`,
+      ? "VERIFIED DEMO PAYOUT: Cryptographic RSA signature valid (Zero modifications)"
+      : `VERIFIED BY CRYPTOGRAPHIC DKIM: Authentic email from ${domain}`,
     humanExplanation: isDemo
       ? "Signed with an interactive runtime RSA-2048 key so you can verify the intact payout and test how editing $1,240.00 -> $12,400.00 immediately breaks the DKIM hash."
       : `Every header (From, Subject, Date) and the exact body matched ${domain}'s live DNS public key (${selector}._domainkey.${domain}). Any 1-character F12 tamper would break this signature.`,

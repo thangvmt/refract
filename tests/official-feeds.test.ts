@@ -205,6 +205,58 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
       "https://www.sec.gov/newsroom/press-releases/2026-133-sec-crypto"
     );
 
+    const soxxFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("okx.com") && url.includes("announcements-new-listings")) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                details: [
+                  {
+                    title: "OKX to list SOXXUSD Equity X-Perps",
+                    url: "https://www.okx.com/help/okx-to-list-soxxusd-equity-x-perps",
+                    pTime: String(Date.parse("2026-12-09T08:00:00Z")),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    };
+    const fuzzySoxx = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "SOXXX",
+        pair: null,
+        scope: "ALL_FUTURES",
+        action: "LISTING",
+        effectiveDate: "2026-12-09",
+        quote: "OKX to list SOXXX Equity X-Perps.",
+      },
+      fetchImpl: soxxFetch,
+    });
+    expect(fuzzySoxx.urls).toContain(
+      "https://www.okx.com/help/okx-to-list-soxxusd-equity-x-perps"
+    );
+
+    const fakeTokenMiss = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "ORVEX",
+        pair: null,
+        scope: "ALL_FUTURES",
+        action: "LISTING",
+        effectiveDate: "2026-12-09",
+        quote: "OKX to list ORVEX.",
+      },
+      fetchImpl: soxxFetch,
+    });
+    expect(fakeTokenMiss.urls).toEqual([]);
+
     const failingFetch: typeof fetch = async () => {
       throw new Error("Network unreachable");
     };

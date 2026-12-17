@@ -236,7 +236,7 @@ export function SelfProveTab() {
               STEP 3 · PUBLISH SIGNED PROOF
             </div>
             <p className="mt-1 text-xs text-zinc-300">
-              Publish a server-signed <span className="font-mono text-zinc-100">/proof/&lt;id&gt;</span> link (Finney block timestamped) or export a 1200x675 PNG.
+              Publish a server-signed <span className="font-mono text-zinc-100">/proof/&lt;id&gt;</span> link (Finney block reference) or export a 1200x675 PNG.
             </p>
           </div>
         </div>

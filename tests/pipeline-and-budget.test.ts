@@ -8,7 +8,7 @@ import { runVerificationPipeline } from "../src/lib/pipeline";
 import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
-import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
+import { parseChutesClaimJson, extractClaimWithSn64 } from "../src/lib/subnets/sn64-chutes";
 
 describe("snapshot replay, toggle ablation, and T2 contracts", () => {
   it("validates all 3 snapshot scenarios against ProofReceiptSchema with honest SNAPSHOT_REPLAY labels", async () => {
@@ -340,5 +340,191 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     const sn13 = receipt.subnetTrace.find((t) => t.netUid === 13);
     expect(sn13?.status).toBe("UNAVAILABLE");
     expect(sn13?.role).toContain("Deferred to non-blocking async /api/spread");
+  });
+
+  it("rejects unrelated notice without claimed asset (P1-1 ADX vs CELO/TRY) and preserves Binance Margin listing/delisting scoring", async () => {
+    const adxMisfitOutcome = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "ADX",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "LISTING",
+        effectiveDate: "2026-12-18",
+        quote: "Binance Margin Will List ADX on 2026-12-18.",
+      },
+      directFeedsFn: async () => ({
+        urls: [],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock empty feed",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [
+          {
+            title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+            link: "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+            snippet: "Binance will remove CELO/TRY and OPEN/BNB",
+          },
+          {
+            title: "Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18",
+            link: "https://www.binance.com/en/support/announcement/detail/6c4e4c32a51e47b58d939aa3a2f94908",
+            snippet: "Binance Margin will delist ADX on 2026-12-18",
+          },
+        ],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 20,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: async (url) => {
+        if (url.includes("e0102fa4")) {
+          return {
+            officialUrl: url,
+            domain: "www.binance.com",
+            title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+            publishedUtc: "2026-12-16T05:00:00Z",
+            bodyText: "Binance will remove CELO/TRY and OPEN/BNB on 2026-12-18.",
+            fetchedVia: "BINANCE_CMS_API",
+            httpStatus: 200,
+            byteLength: 100,
+          };
+        }
+        return {
+          officialUrl: url,
+          domain: "www.binance.com",
+          title: "Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18",
+          publishedUtc: "2026-12-15T10:00:00Z",
+          bodyText: "Binance Margin will delist ADX, DCR, MBL, and SC on 2026-12-18.",
+          fetchedVia: "BINANCE_CMS_API",
+          httpStatus: 200,
+          byteLength: 120,
+        };
+      },
+    });
+    expect(adxMisfitOutcome.receipt.sourceProof?.officialUrl).toContain("6c4e4c32");
+    expect(adxMisfitOutcome.receipt.verdict).toBe("REFUTED");
+
+    const unrelatedOnlyOutcome = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "ZENTRA",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "LISTING",
+        effectiveDate: "2026-12-18",
+        quote: "Binance will list ZENTRA on 2026-12-18.",
+      },
+      directFeedsFn: async () => ({
+        urls: [],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock empty",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [
+          {
+            title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+            link: "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+            snippet: "Binance will remove CELO/TRY",
+          },
+        ],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 20,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: async (url) => ({
+        officialUrl: url,
+        domain: "www.binance.com",
+        title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+        publishedUtc: "2026-12-16T05:00:00Z",
+        bodyText: "Binance will remove CELO/TRY and OPEN/BNB on 2026-12-18.",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 100,
+      }),
+    });
+    expect(unrelatedOnlyOutcome.receipt.sourceProof).toBeNull();
+    expect(unrelatedOnlyOutcome.receipt.verdict).toBe("UNVERIFIED");
+  });
+
+  it("retries SN64 Chutes once on transient timeout/5xx and succeeds cleanly on attempt 2 (P1-2)", async () => {
+    let calls = 0;
+    const mockFetch: typeof fetch = async () => {
+      calls++;
+      if (calls === 1) {
+        const timeoutErr = new Error("The operation was aborted due to timeout");
+        timeoutErr.name = "TimeoutError";
+        throw timeoutErr;
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  exchange: "BINANCE",
+                  asset: "PNUT",
+                  pair: null,
+                  pairs: [],
+                  scope: "FULL_ASSET",
+                  action: "DELISTING",
+                  effectiveDate: "2026-12-16",
+                  quote: "Binance Margin will delist PNUT on 2026-12-16.",
+                }),
+              },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 40 },
+        }),
+        { status: 200 }
+      );
+    };
+    const res = await extractClaimWithSn64({
+      claimText: "Binance Margin will delist PNUT on 2026-12-16.",
+      apiKey: "test-chutes-key",
+      fetchImpl: mockFetch,
+    });
+    expect(calls).toBe(2);
+    expect(res.claim.asset).toBe("PNUT");
+    expect(res.trace.role).toContain("retried");
   });
 });

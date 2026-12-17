@@ -693,8 +693,7 @@ export function RefractApp({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleRunLiveVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runLiveVerifyNow = async () => {
     if (!claimTextInput.trim() && !uploadedImageDataUrl) {
       setErrorBanner(
         "Upload a screenshot or paste an exchange/SEC announcement claim first."
@@ -729,6 +728,11 @@ export function RefractApp({
         blockedSubnets: disabledSubnets,
       }
     );
+  };
+
+  const handleRunLiveVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runLiveVerifyNow();
   };
 
   const handleCopyHash = async () => {
@@ -941,11 +945,11 @@ export function RefractApp({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h1 className="text-lg font-bold tracking-tight text-white [text-wrap:balance] sm:text-xl">
-                        Verify any crypto screenshot or claim against primary sources
+                        Check a crypto screenshot or claim against primary sources
                       </h1>
                       <p className="mt-1 max-w-[54ch] text-xs leading-relaxed text-zinc-300 [text-wrap:pretty]">
                         Drop a screenshot or paste text. Refract compares claimed pairs, dates, and
-                        scope against official exchange and regulator notices.
+                        scope against official notices (fail-closed: unsure -&gt; UNVERIFIED).
                       </p>
                     </div>
                   </div>
@@ -1214,13 +1218,25 @@ export function RefractApp({
                       <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
                       <span className="break-words">{errorBanner}</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleSelectScenario(activeScenarioId)}
-                      className="rounded-md border border-rose-400/40 bg-[#07090d] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-zinc-900"
-                    >
-                      Reset to Example ($0)
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isLiveMode && (Boolean(claimTextInput.trim()) || Boolean(uploadedImageDataUrl)) && (
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => void runLiveVerifyNow()}
+                          className="rounded-md border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                        >
+                          Retry Live Check
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleSelectScenario(activeScenarioId)}
+                        className="rounded-md border border-rose-400/40 bg-[#07090d] px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-zinc-900"
+                      >
+                        Open Offline Snapshot ($0)
+                      </button>
+                    </div>
                   </div>
                 )}
 

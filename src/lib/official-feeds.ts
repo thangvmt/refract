@@ -85,7 +85,7 @@ async function fetchBinanceCatalogFeed(
 ): Promise<DirectFeedCandidate[]> {
   try {
     const data = (await fetchJsonSafe(
-      `https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=${catalogId}&pageNo=1&pageSize=20`,
+      `https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=${catalogId}&pageNo=1&pageSize=30`,
       fetchImpl,
       timeoutMs
     )) as {
@@ -278,6 +278,36 @@ async function fetchUpbitTradeNotices(
   }
 }
 
+function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 99;
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = dp[j];
+      dp[j] =
+        a[i - 1] === b[j - 1]
+          ? prev
+          : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = temp;
+    }
+  }
+  return dp[b.length];
+}
+
+function extractTitleTickers(title: string): string[] {
+  const raw = title.match(/\b[A-Z0-9]{4,14}\b/g) ?? [];
+  const out = new Set<string>();
+  for (const tok of raw) {
+    out.add(tok);
+    const base = tok.replace(/(USDT|USDC|USD|PERP)$/i, "");
+    if (base.length >= 4) out.add(base);
+  }
+  return Array.from(out);
+}
+
 export function scoreFeedCandidate(
   candidate: DirectFeedCandidate,
   claim: ClaimFields
@@ -297,9 +327,20 @@ export function scoreFeedCandidate(
 
   let assetScore = 0;
   for (const sym of candidateAssets) {
-    const cleanSym = sym.replace(/[^A-Z0-9]/gi, "");
+    const cleanSym = sym.replace(/[^A-Z0-9]/gi, "").toUpperCase();
     if (cleanSym.length >= 2 && new RegExp(`\\b${cleanSym}\\b`, "i").test(candidate.title)) {
       assetScore = Math.min(16, assetScore === 0 ? 12 : assetScore + 4);
+    }
+  }
+  if (assetScore === 0) {
+    const titleTickers = extractTitleTickers(candidate.title);
+    for (const sym of candidateAssets) {
+      const cleanSym = sym.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+      if (cleanSym.length < 4) continue;
+      if (titleTickers.some((tk) => tk.length >= 4 && levenshteinDistance(cleanSym, tk) <= 1)) {
+        assetScore = 8;
+        break;
+      }
     }
   }
   score += assetScore;
@@ -310,11 +351,40 @@ export function scoreFeedCandidate(
   ]
     .map((p) => p.replace(/[^A-Za-z0-9]/g, "").toLowerCase())
     .filter((p) => p.length >= 4);
+  let pairScore = 0;
   for (const sym of pairTokens) {
     if (titleLower.includes(sym)) {
-      score += 10;
+      pairScore = 10;
       break;
     }
+  }
+  score += pairScore;
+
+  let isGenericBasketMatch = false;
+  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs")
+  if (
+    assetScore === 0 &&
+    (claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
+    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs)\b/i.test(titleLower)
+  ) {
+    const sameExchange =
+      normalizeExchange(claim.exchange ?? "UNKNOWN") === "UNKNOWN" ||
+      candidate.sourceLabel.toUpperCase().includes(normalizeExchange(claim.exchange ?? ""));
+    const claimTs = claim.effectiveDate ? Date.parse(claim.effectiveDate) : Number.NaN;
+    const pubTs = candidate.publishedUtc ? Date.parse(candidate.publishedUtc) : Number.NaN;
+    const nearWindow =
+      Number.isFinite(claimTs) && Number.isFinite(pubTs)
+        ? Math.abs(claimTs - pubTs) <= 6 * 86_400_000
+        : false;
+    if (sameExchange && (nearWindow || /\b(?:margin|spot)\b/i.test(quoteClaim))) {
+      isGenericBasketMatch = true;
+      score += 4;
+    }
+  }
+
+  // Never emit unrelated-asset announcements merely because action/date words happen to overlap.
+  if (candidateAssets.length > 0 && assetScore === 0 && pairScore === 0 && !isGenericBasketMatch) {
+    return 0;
   }
 
   for (const dTok of dateSynonyms(claim.effectiveDate)) {
@@ -339,26 +409,6 @@ export function scoreFeedCandidate(
       /\b(?:sec|approves|proposes|charges|hosts|publishes|seeks)\b/i.test(titleLower))
   ) {
     score += 6;
-  }
-
-  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs")
-  if (
-    assetScore === 0 &&
-    (claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
-    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs)\b/i.test(titleLower)
-  ) {
-    const sameExchange =
-      normalizeExchange(claim.exchange ?? "UNKNOWN") === "UNKNOWN" ||
-      candidate.sourceLabel.toUpperCase().includes(normalizeExchange(claim.exchange ?? ""));
-    const claimTs = claim.effectiveDate ? Date.parse(claim.effectiveDate) : Number.NaN;
-    const pubTs = candidate.publishedUtc ? Date.parse(candidate.publishedUtc) : Number.NaN;
-    const nearWindow =
-      Number.isFinite(claimTs) && Number.isFinite(pubTs)
-        ? Math.abs(claimTs - pubTs) <= 6 * 86_400_000
-        : false;
-    if (sameExchange && (nearWindow || /\b(?:margin|spot)\b/i.test(quoteClaim))) {
-      score += 4;
-    }
   }
 
   const claimMentionsRiskOrPromo =

@@ -29,6 +29,18 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
       isPrimaryAnnouncementPath("https://www.okx.com/markets/index/meta-usd")
     ).toBe(false);
     expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/help/section/announcements-latest-announcements")
+    ).toBe(false);
+    expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/en/help/section/latest")
+    ).toBe(false);
+    expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/help/category/trading-rules")
+    ).toBe(false);
+    expect(
+      isPrimaryAnnouncementPath("https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-ibit-and-bito")
+    ).toBe(true);
+    expect(
       isPrimaryAnnouncementPath(
         "https://www.sec.gov/newsroom/press-releases/2026-100-sec-proposal-custody-crypto-assets"
       )

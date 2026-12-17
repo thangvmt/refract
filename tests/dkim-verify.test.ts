@@ -78,6 +78,7 @@ describe("DKIM Email Verification (RFC 6376)", () => {
     expect(validDemo.verdict).toBe("VERIFIED");
     expect(validDemo.reasonCode).toBe("DKIM_DEMO_VERIFIED");
     expect(validDemo.extracted.detectedAmount).toBe("$1,240.00");
+    expect(validDemo.humanHeadline).not.toContain("\u2014");
 
     const tampered = rawEml.replaceAll("$1,240.00", "$12,400.00");
 
@@ -90,6 +91,7 @@ describe("DKIM Email Verification (RFC 6376)", () => {
     expect(receipt.reasonCode).toBe("DKIM_BODY_HASH_MISMATCH");
     expect(receipt.extracted.detectedAmount).toBe("$12,400.00");
     expect(receipt.checks.bodyHashMatch).toBe(false);
+    expect(receipt.humanHeadline).not.toContain("\u2014");
   });
 
   it("4. refutes forged Subject header even when body hash is untouched", async () => {

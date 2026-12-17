@@ -27,6 +27,10 @@ export interface VerificationPipelineInput {
   disabledSubnets?: number[];
   deferSpread?: boolean;
   finneyAnchorFn?: typeof fetchFinneyBlockAnchor;
+  sn64ExtractFn?: typeof extractClaimWithSn64;
+  directFeedsFn?: typeof queryDirectOfficialFeeds;
+  sn22SearchFn?: typeof searchOfficialSourcesWithSn22;
+  sourceFetchFn?: typeof fetchOfficialSource;
   byokOnly?: boolean;
   byok?: {
     chutesApiKey?: string;
@@ -182,7 +186,7 @@ export async function runVerificationPipeline(
       role: "Using edited/pre-extracted OCR claim fields (0 live calls)",
     });
   } else {
-    const sn64Res = await extractClaimWithSn64({
+    const sn64Res = await (input.sn64ExtractFn ?? extractClaimWithSn64)({
       imageDataUrl,
       claimText: input.claimText,
       apiKey: input.byok?.chutesApiKey,
@@ -248,8 +252,8 @@ export async function runVerificationPipeline(
     });
   } else if (candidateUrls.length === 0) {
     const [directFeedRes, sn22Res] = await Promise.all([
-      queryDirectOfficialFeeds({ claim }).catch(() => null),
-      searchOfficialSourcesWithSn22({
+      (input.directFeedsFn ?? queryDirectOfficialFeeds)({ claim }).catch(() => null),
+      (input.sn22SearchFn ?? searchOfficialSourcesWithSn22)({
         claim,
         apiKey: input.byok?.desearchApiKey,
         allowServerEnvKey,
@@ -331,9 +335,17 @@ export async function runVerificationPipeline(
       )
       .slice(0, 6);
 
-    const scoreCandidate = (rec: SourceVerificationInput): { score: number; penalized: boolean } => {
+    const scoreCandidate = (
+      rec: SourceVerificationInput
+    ): { score: number; penalized: boolean; matchesAsset: boolean } => {
       const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
       const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
+      const matchesAsset = assetMatcher
+        ? assetMatcher.test(`${rec.title} ${rec.bodyText}`)
+        : true;
+      const hasActionNoticeVerb = /\b(?:list|listing|delist|delisting|removal of spot|remove and cease)\b/i.test(
+        rec.title
+      );
       const claimMentionsPromoOrMargin =
         /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan|margin)\b/i.test(
           claim.quote
@@ -342,14 +354,14 @@ export async function runVerificationPipeline(
         /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
           titleUrl
         ) ||
-        (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin) ||
+        (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin && !hasActionNoticeVerb) ||
         (/\b(?:risk limit|funding rate|tick size|collateral and lending|network upgrade|maintenance update)\b/i.test(
           titleUrl
         ) &&
           !/\b(?:risk limit|funding rate|tick size|collateral|maintenance|upgrade)\b/i.test(claim.quote));
 
       let score = 0;
-      if (assetMatcher && assetMatcher.test(`${rec.title} ${rec.bodyText}`)) {
+      if (assetMatcher && matchesAsset) {
         score += 10;
       }
       if (pairSymbol && hay.includes(pairSymbol.toLowerCase())) {
@@ -389,13 +401,15 @@ export async function runVerificationPipeline(
       if (rec.title.length > 15 && !rec.title.toLowerCase().includes("home")) {
         score += 1;
       }
-      return { score, penalized: isPromoOrMarginTitle };
+      return { score, penalized: isPromoOrMarginTitle, matchesAsset };
     };
 
+    const fetchOfficial = input.sourceFetchFn ?? fetchOfficialSource;
     let bestScore = -999;
     for (const url of candidateUrls) {
+      if (!isPrimaryAnnouncementPath(url)) continue;
       try {
-        const fetched = await fetchOfficialSource(url);
+        const fetched = await fetchOfficial(url);
         const rec: SourceVerificationInput = {
           officialUrl: fetched.officialUrl,
           domain: fetched.domain,
@@ -404,7 +418,11 @@ export async function runVerificationPipeline(
           bodyText: fetched.bodyText,
           fetchedVia: fetched.fetchedVia,
         };
-        const { score: sc, penalized } = scoreCandidate(rec);
+        const { score: sc, penalized, matchesAsset } = scoreCandidate(rec);
+        // Never bind an unrelated asset's notice as sourceProof; fail closed UNVERIFIED instead.
+        if (!matchesAsset) {
+          continue;
+        }
         if (!sourceRecord || sc > bestScore) {
           sourceRecord = rec;
           bestScore = sc;
