@@ -877,4 +877,60 @@ describe("deterministic rule engine", () => {
     );
     expect(scopeInflation.verdict).toBe("REFUTED");
   });
+
+  it("extracts effectiveDate from 'Spot trading opens:' phrasing beyond 600 chars while keeping undated notices UNVERIFIED", () => {
+    const padding = "Tokenized equity framework disclosures apply to eligible regions. ".repeat(12);
+    const okxSpotOpens: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xkuaishou-xbili-and-more-for-spot-trading",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-16T09:00:23.858Z",
+      title: "OKX to list Unified Tokenized Stocks xKUAISHOU, xBILI and more for spot trading",
+      bodyText: `OKX to list Unified Tokenized Stocks xKUAISHOU, xBILI and more for spot trading Published on Dec 16, 2026 6 min read This is a general update. ${padding} Listing timeline: xKUAISHOU/USDT Pre-open: 6:00 - 7:00 UTC, Dec 17, 2026 Spot trading opens: 7:00 UTC, Dec 17, 2026 Withdrawals open: 9:00 UTC, Dec 17, 2026.`,
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+
+    const verifiedOkx = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "XKUAISHOU",
+        pair: "XKUAISHOU/USDT",
+        pairs: ["XKUAISHOU/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-17",
+        quote: "OKX will open Spot trading for xKUAISHOU/USDT on Dec 17, 2026.",
+      },
+      okxSpotOpens
+    );
+    expect(verifiedOkx.officialClaim?.effectiveDate).toBe("2026-12-17");
+    expect(verifiedOkx.verdict).toBe("VERIFIED");
+
+    // M9 invariant preserved: notices without an effective date in body never fall back to publishedUtc
+    const undatedBybit: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/new-listing-xpdusdt-tradfi-perpetual-contract-with-up-to-100x-leverage--art53f2abe92016/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-15T12:39:30.000Z",
+      title: "New listing: XPDUSDT TradFi Perpetual Contract, with up to 100x leverage",
+      bodyText:
+        "Bybit has listed the XPDUSDT TradFi Perpetual Contract. Trading is now open with up to 100x leverage.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const undatedRes = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "XPD",
+        pair: "XPD/USDT",
+        pairs: ["XPD/USDT"],
+        scope: "ALL_FUTURES",
+        action: "LISTING",
+        effectiveDate: "2026-12-15",
+        quote: "Bybit listed XPDUSDT Perpetual Contract on Dec 15, 2026.",
+      },
+      undatedBybit
+    );
+    expect(undatedRes.officialClaim?.effectiveDate).toBeNull();
+    expect(undatedRes.verdict).toBe("UNVERIFIED");
+  });
 });

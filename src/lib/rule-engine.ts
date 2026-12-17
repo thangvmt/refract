@@ -431,7 +431,7 @@ function extractDateFromText(title: string, bodyText: string): string | null {
 
   const actionAnchored = cleanedBody.match(
     new RegExp(
-      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|listing times?|opens?\\s+trading|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
+      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|listing times?|opens?\\s+trading|trading\\s+opens?|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
       "i"
     )
   );
