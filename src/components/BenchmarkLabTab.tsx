@@ -6,6 +6,7 @@ import benchmarkData from "../../fixtures/benchmark/benchmark-results.json";
 import benchmarkV2Data from "../../fixtures/benchmark/benchmark-v2-results.json";
 import benchmarkV3Data from "../../fixtures/benchmark/benchmark-v3-results.json";
 import benchmarkV4Data from "../../fixtures/benchmark/benchmark-v4-results.json";
+import benchmarkV5Data from "../../fixtures/benchmark/benchmark-v5-results.json";
 
 type FailureFilter = "ALL" | "TEST" | "CONTROL";
 
@@ -23,19 +24,23 @@ export function BenchmarkLabTab() {
   const b3 = s3.baseline;
   const s4 = benchmarkV4Data.summary;
   const b4 = s4.baseline;
+  const s5 = benchmarkV5Data.summary;
+  const b5 = s5.baseline;
 
   const cumulativeFalseVerifiedK =
     s.negativeFalseVerified.k +
     s2.negativeFalseVerified.k +
     s3.negativeFalseVerified.k +
-    s4.negativeFalseVerified.k;
+    s4.negativeFalseVerified.k +
+    s5.negativeFalseVerified.k;
   const cumulativeFalseVerifiedN =
     s.negativeFalseVerified.n +
     s2.negativeFalseVerified.n +
     s3.negativeFalseVerified.n +
-    s4.negativeFalseVerified.n;
+    s4.negativeFalseVerified.n +
+    s5.negativeFalseVerified.n;
   const cumulativeSpendUsd =
-    s.cumulativeSpendUsd + s2.totalSpendUsd + s3.totalSpendUsd + s4.totalSpendUsd;
+    s.cumulativeSpendUsd + s2.totalSpendUsd + s3.totalSpendUsd + s4.totalSpendUsd + s5.totalSpendUsd;
 
   const filteredFailures = useMemo(() => {
     if (filter === "TEST") {
@@ -128,6 +133,55 @@ export function BenchmarkLabTab() {
       refract: `SN64 ${s2.sn64Ok} · SN22 ${s2.sn22Ok} · SN13 ${s2.sn13Hits}`,
       baseline: `p50 ${b2.p50Ms} ms · $${b2.avgCostUsd.toFixed(5)}/req`,
       note: `Total v2 run spend $0.188159 + $0.092169 = $${s2.totalSpendUsd.toFixed(6)}`,
+    },
+  ];
+
+  const studyERealFalseRefutedBaseline = benchmarkV5Data.baselineRows.filter(
+    (r) => r.split === "study_e_test" && r.baseline_verdict === "REFUTED"
+  ).length;
+
+  const studyERows = [
+    {
+      label: "Negative false-VERIFIED Rate (n = 12)",
+      refract: `${s5.negativeFalseVerified.k} / ${s5.negativeFalseVerified.n} (${pct(s5.negativeFalseVerified.rate)} · UB ${pct(s5.negativeFalseVerified.upper)})`,
+      baseline: `${b5.negativeFalseVerified.k} / ${b5.negativeFalseVerified.n} (${pct(b5.negativeFalseVerified.rate)} · UB ${pct(b5.negativeFalseVerified.upper)})`,
+      note: `Bar 1 PASS · Cumulative ${cumulativeFalseVerifiedK} / ${cumulativeFalseVerifiedN} (0.0%) across Studies A-E`,
+    },
+    {
+      label: "False-REFUTED on Real Events (n = 12)",
+      refract: `${s5.realFalseRefuted} / ${s5.realAccuracy.n} (${pct(s5.realFalseRefuted / s5.realAccuracy.n)})`,
+      baseline: `${studyERealFalseRefutedBaseline} / ${b5.realAccuracy.n} (0.0%)`,
+      note: "Bar 2 NOT MET: ev_v5_09_okx 1-char OCR typo BILL vs BILI triggered REFUTED against real OKX notice [SRC-1]",
+    },
+    {
+      label: "Disjoint Real-Event Accuracy (n = 12)",
+      refract: `${s5.realAccuracy.k} / ${s5.realAccuracy.n} (${pct(s5.realAccuracy.rate)} · CI ${pct(s5.realAccuracy.lower)}-${pct(s5.realAccuracy.upper)})`,
+      baseline: `${b5.realAccuracy.k} / ${b5.realAccuracy.n} (${pct(b5.realAccuracy.rate)})`,
+      note: "Bar 3 NOT MET: camelCase OKX tickers (xKO/xTSM/xBRKB) failed uppercase assetMatcher; 45d Bybit notices missed feed depth vs baseline snippets",
+    },
+    {
+      label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
+      refract: `${s5.refutedRecall.k} / ${s5.refutedRecall.n} (${pct(s5.refutedRecall.rate)} · CI ${pct(s5.refutedRecall.lower)}-${pct(s5.refutedRecall.upper)})`,
+      baseline: `${b5.refutedRecall.k} / ${b5.refutedRecall.n} (${pct(b5.refutedRecall.rate)})`,
+      note: "Bar 4 NOT MET: same camelCase xKO/xTSM/xBRKB assetMatcher miss (5 OKX controls) plus 1 Bybit 45d search miss -> UNVERIFIED",
+    },
+    {
+      label: "Missing-Source Fail-Closed UNVERIFIED (n = 4)",
+      refract: `${s5.unverifiedFailClosed.k} / ${s5.unverifiedFailClosed.n} (${pct(s5.unverifiedFailClosed.rate)})`,
+      baseline: `${b5.unverifiedFailClosed.k} / ${b5.unverifiedFailClosed.n} (${pct(b5.unverifiedFailClosed.rate)})`,
+      note: "4/4 fail-closed on forged domains; Blind PNG Baseline leaked 1 false-REFUTED (ctrl_v5_unverified_04_sec_fake)",
+    },
+    {
+      label: "Reliability, Query Health & Split Latency (Bar 5 PASS)",
+      refract: `ERROR ${s5.refractErrorCount}/24 · verdict p50 ${s5.refractVerdictP50Ms} ms`,
+      baseline: `empty ${b5.emptyQueryCount}/24 · p50 ${b5.p50Ms} ms`,
+      note: `Bar 5 PASS: errors dropped 5/20 -> ${s5.refractErrorCount}/24, baseline empty 4/20 -> ${b5.emptyQueryCount}/24 (incl SN13 p50 ${s5.refractP50Ms} ms)`,
+    },
+    {
+      label: "Live Subnets & Total Study E Spend",
+      refract: `SN64 ${s5.sn64Ok} · SN22 ${s5.sn22Ok} · SN13 ${s5.sn13Hits}`,
+      baseline: `$${b5.avgCostUsd.toFixed(5)}/req · $${b5.totalCostUsd.toFixed(6)} total`,
+      note: `Total v3.3 spend $${s5.refractTotalCostUsd.toFixed(6)} + $${b5.totalCostUsd.toFixed(6)} = $${s5.totalSpendUsd.toFixed(6)} (cap $1.20)`,
     },
   ];
 
@@ -259,10 +313,10 @@ export function BenchmarkLabTab() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-white [text-wrap:balance]">
-              Empirical Benchmarks: Studies A (v1), B (v2), C (v3.1), &amp; D (v3.2 Fresh Holdout)
+              Empirical Benchmarks: Studies A (v1), B (v2), C (v3.1), D (v3.2), &amp; E (v3.3 Fresh Holdout)
             </h1>
             <p className="mt-1 max-w-[60ch] text-sm text-zinc-300 [text-wrap:pretty]">
-              Frozen Study A (<code className="font-mono text-emerald-300">e00fc9f</code>), Study B (<code className="font-mono text-sky-300">cbde527</code>), amended Study C (<code className="font-mono text-amber-300">a81522b</code>), and zero-amendment Study D (<code className="font-mono text-emerald-300">cfdc79f</code>) published transparently with PASS/NOT MET grades and timeout caveats.
+              Frozen Study A (<code className="font-mono text-emerald-300">e00fc9f</code>), Study B (<code className="font-mono text-sky-300">cbde527</code>), amended Study C (<code className="font-mono text-amber-300">a81522b</code>), Study D (<code className="font-mono text-emerald-300">cfdc79f</code>), and zero-amendment Study E (<code className="font-mono text-sky-300">f79e56e</code>) published transparently with PASS/NOT MET grades.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -284,29 +338,75 @@ export function BenchmarkLabTab() {
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-xs text-zinc-400">Cumulative false-VERIFIED (A+B+C+D)</div>
+            <div className="text-xs text-zinc-400">Cumulative false-VERIFIED (A-E)</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
               {cumulativeFalseVerifiedK} / {cumulativeFalseVerifiedN} (0.0%)
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Study D Real False-REFUTED</div>
+            <div className="text-xs text-zinc-400">Study E Reliability (Bar 5 PASS)</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
-              {s4.realFalseRefuted} / {s4.realAccuracy.n} vs {studyDRealFalseRefutedBaseline} / {b4.realAccuracy.n}
+              {s5.refractErrorCount}/24 ERR · {b5.emptyQueryCount}/24 empty
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Study D &lt;=48h Primary Tier</div>
-            <div className="mt-1 font-mono text-lg font-bold text-zinc-100 tabular-nums">
-              {s4.primary48hRealAccuracy.k}/{s4.primary48hRealAccuracy.n} vs {b4.primary48hRealAccuracy.k}/{b4.primary48hRealAccuracy.n}
+            <div className="text-xs text-zinc-400">Study E Real vs Baseline (n=12)</div>
+            <div className="mt-1 font-mono text-lg font-bold text-amber-300 tabular-nums">
+              {s5.realAccuracy.k}/{s5.realAccuracy.n} vs {b5.realAccuracy.k}/{b5.realAccuracy.n}
             </div>
           </div>
           <div>
-            <div className="text-xs text-zinc-400">Combined 4-Study Spend</div>
+            <div className="text-xs text-zinc-400">Combined 5-Study Spend</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
               ${cumulativeSpendUsd.toFixed(3)} USD
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Study E Zero-Amendment Fresh Multi-Source Holdout v3.3 */}
+      <section className="rounded-xl border border-white/[0.08] bg-[#0d1118] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-white">
+              Study E: Zero-Amendment Fresh Multi-Source Holdout v3.3 (24 Disjoint Cases · Engine {benchmarkV5Data.engineCommit})
+            </h2>
+            <p className="mt-1 max-w-[56ch] text-xs text-zinc-300 [text-wrap:pretty]">
+              Strict zero-amendment SHA-256 lock (<code className="font-mono text-zinc-200">{benchmarkV5Data.preregistrationSha256.slice(0, 12)}</code>) prior to execution. Reliability held (1/24 timeout, 0/24 baseline empty), while camelCase tokenized equity misses and BILL/BILI OCR slip are disclosed verbatim.
+            </p>
+          </div>
+          <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300">
+            2/5 PREREG BARS PASS · 0/12 FALSE-VERIFIED · BAR 5 PASS
+          </span>
+        </div>
+
+        <div className="mt-4 overflow-x-auto border-y border-white/[0.08]">
+          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead className="border-b border-white/[0.08] bg-[#07090d] text-zinc-300">
+              <tr>
+                <th className="px-3 py-2.5 font-semibold">Metric</th>
+                <th className="px-3 py-2.5 font-semibold text-emerald-300">Refract Engine v3.3</th>
+                <th className="px-3 py-2.5 font-semibold">Blind PNG Baseline</th>
+                <th className="px-3 py-2.5 font-semibold">Audit Observation</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {studyERows.map((row) => (
+                <tr key={row.label} className="bg-[#0d1118] align-top">
+                  <td className="px-3 py-2.5 font-medium text-zinc-100">{row.label}</td>
+                  <td className="px-3 py-2.5 font-mono font-semibold text-emerald-300 tabular-nums">
+                    {row.refract}
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-zinc-200 tabular-nums">
+                    {row.baseline}
+                  </td>
+                  <td className="px-3 py-2.5 text-zinc-300">
+                    <p className="max-w-[52ch] [text-wrap:pretty]">{row.note}</p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

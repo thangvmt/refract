@@ -105,7 +105,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
             </span>
           </div>
 
-          <p className="mt-2 max-w-[70ch] text-sm text-zinc-300 [text-wrap:pretty]">
+          <p className="mt-2 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">
             Group moderators type <code className="font-mono text-zinc-100">/verify &lt;claim&gt;</code> or attach an exchange screenshot with <code className="font-mono text-zinc-100">/verify</code> to receive an HTML proof card anchored to allowlisted primary sources.
           </p>
 
@@ -147,7 +147,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
             </span>
           </div>
 
-          <p className="mt-2 max-w-[70ch] text-sm text-zinc-300 [text-wrap:pretty]">
+          <p className="mt-2 max-w-[56ch] text-sm text-zinc-300 [text-wrap:pretty]">
             Test formatted Rich Embed proof alerts into any community moderator Discord channel. Restricted strictly to HTTPS <code className="font-mono text-zinc-100">discord.com/api/webhooks/...</code> URLs (10 tests/IP/day).
           </p>
 
@@ -240,7 +240,7 @@ export function ModBotTab({ receipt, activeScenarioId }: ModBotTabProps) {
             DKIM LIVE IN &ldquo;PROVE MY PAYOUT&rdquo; TAB · ZKTLS ROADMAP
           </span>
         </div>
-        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
+        <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-zinc-300 [text-wrap:pretty]">
           Cryptographic RFC 6376 DKIM email verification for X Revenue Share, Stripe, and exchange payouts is live today in the Prove My Payout tab ($0, PII-redacted). Phase 2 adds TLSNotary / Reclaim zkTLS sessions for live dashboards without email receipts.
         </p>
       </section>

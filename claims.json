@@ -10,7 +10,7 @@
       "id": "sn64-chutes-ocr-and-summary",
       "claim": "SN64 Chutes performs multimodal OCR/claim extraction with bounded JSON repair and English citation-bound summary generation using Qwen/Qwen4-35B-A3B-TEE.",
       "file": "src/lib/subnets/sn64-chutes.ts",
-      "lineRange": [110, 380],
+      "lineRange": [110, 432],
       "verifier": "tests/sn64-sn22-v2.test.ts"
     },
     {
@@ -24,7 +24,7 @@
       "id": "direct-official-feeds-parallel-discovery",
       "claim": "Direct Official Feeds queries Binance CMS, OKX Announcements, Bybit Announcements, Upbit Notices, and SEC RSS in parallel with SN22 Desearch under strict allowlist validation.",
       "file": "src/lib/official-feeds.ts",
-      "lineRange": [310, 427],
+      "lineRange": [310, 509],
       "verifier": "tests/official-feeds.test.ts"
     },
     {
@@ -38,14 +38,14 @@
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted/UNKNOWN-action sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1160],
+      "lineRange": [350, 1171],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
       "id": "ssrf-allowlist-and-binance-cms-waf",
       "claim": "Allowlist enforces HTTPS, blocks IP literals/redirects, caps fetched bodies at 200 KB, and routes Binance URLs through the Binance CMS Detail API.",
       "file": "src/lib/allowlist.ts",
-      "lineRange": [407, 613],
+      "lineRange": [407, 663],
       "verifier": "tests/allowlist.test.ts"
     },
     {
@@ -80,7 +80,7 @@
       "id": "async-sn13-spread-endpoint",
       "claim": "Decoupled POST /api/spread executes SN13 Data Universe context lookup asynchronously so Verdict delivery stays unblocked.",
       "file": "src/app/api/spread/route.ts",
-      "lineRange": [31, 140],
+      "lineRange": [31, 206],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
@@ -101,7 +101,7 @@
       "id": "dkim-cryptographic-email-self-proof",
       "claim": "RFC 6376 DKIM verification ephemerally authenticates X/Stripe/exchange payout emails on /api/verify-email against live DNS _domainkey TXT records, rejects l= tags, refutes 1-char body/header tampers, and redacts personal recipient PII.",
       "file": "src/lib/dkim-verify.ts",
-      "lineRange": [432, 987],
+      "lineRange": [432, 1007],
       "verifier": "tests/dkim-verify.test.ts"
     },
     {
@@ -124,6 +124,13 @@
       "file": "fixtures/benchmark/benchmark-v4-results.json",
       "lineRange": [1, 136],
       "verifier": "scripts/benchmark-v4-study-d.mjs"
+    },
+    {
+      "id": "study-e-fresh-holdout-results",
+      "claim": "Zero-amendment Study E on locked Engine v3.3 (f79e56e) passed Bar 1 (0/12 false-VERIFIED; 0/62 cumulative A-E) and Bar 5 (1/24 Refract ERROR, 0/24 baseline empty queries, 4/4 UNVERIFIED fail-closed), while disclosing 2/12 vs 10/12 real accuracy (camelCase xKO/xTSM/xBRKB asset match & BACKFILL_45D Bybit pagination) and 1/12 BILL/BILI OCR false-REFUTED verbatim.",
+      "file": "fixtures/benchmark/benchmark-v5-results.json",
+      "lineRange": [1, 170],
+      "verifier": "scripts/benchmark-v5-study-e.mjs"
     },
     {
       "id": "public-shareable-proof-routes",

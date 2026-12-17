@@ -928,7 +928,7 @@ export function RefractApp({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3 font-mono text-xs text-zinc-300">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-emerald-300 font-semibold">
-                  0% False-VERIFIED (0/50 across Studies A-D)
+                  0% False-VERIFIED (0/62 across Studies A-E)
                 </span>
                 <span>SN64 + SN22 + SN13 Live Subnets</span>
                 <span>Fail-Closed Primary Diff</span>
