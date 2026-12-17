@@ -87,42 +87,51 @@ async function fetchJsonSafe(
 async function fetchBinanceCatalogFeed(
   catalogId: number,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  claim?: ClaimFields
 ): Promise<DirectFeedCandidate[]> {
-  try {
-    const data = (await fetchJsonSafe(
-      `https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=${catalogId}&pageNo=1&pageSize=30`,
-      fetchImpl,
-      timeoutMs
-    )) as {
-      data?: {
-        catalogs?: Array<{
-          articles?: Array<{ code?: string; title?: string; releaseDate?: number }>;
-        }>;
-      };
-    } | null;
+  const candidates: DirectFeedCandidate[] = [];
+  const fetchPage = async (pageNo: number) => {
+    try {
+      const data = (await fetchJsonSafe(
+        `https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&catalogId=${catalogId}&pageNo=${pageNo}&pageSize=20`,
+        fetchImpl,
+        timeoutMs
+      )) as {
+        data?: {
+          catalogs?: Array<{
+            articles?: Array<{ code?: string; title?: string; releaseDate?: number }>;
+          }>;
+        };
+      } | null;
 
-    const articles = data?.data?.catalogs?.[0]?.articles ?? [];
-    const candidates: DirectFeedCandidate[] = [];
-    for (const art of articles) {
-      if (!art?.code || !art?.title) continue;
-      const url = `https://www.binance.com/en/support/announcement/detail/${art.code.trim()}`;
-      if (!isAllowlistedUrl(url)) continue;
-      const publishedUtc =
-        typeof art.releaseDate === "number" && Number.isFinite(art.releaseDate)
-          ? new Date(art.releaseDate).toISOString()
-          : null;
-      candidates.push({
-        url,
-        title: art.title.trim(),
-        publishedUtc,
-        sourceLabel: `Binance CMS catalog ${catalogId}`,
-      });
+      const articles = data?.data?.catalogs?.[0]?.articles ?? [];
+      for (const art of articles) {
+        if (!art?.code || !art?.title) continue;
+        const url = `https://www.binance.com/en/support/announcement/detail/${art.code.trim()}`;
+        if (!isAllowlistedUrl(url)) continue;
+        const publishedUtc =
+          typeof art.releaseDate === "number" && Number.isFinite(art.releaseDate)
+            ? new Date(art.releaseDate).toISOString()
+            : null;
+        candidates.push({
+          url,
+          title: art.title.trim(),
+          publishedUtc,
+          sourceLabel: `Binance CMS catalog ${catalogId}`,
+        });
+      }
+    } catch {
+      // Ignore transient page failure cleanly
     }
+  };
+
+  await fetchPage(1);
+  if (claim && candidates.some((c) => scoreFeedCandidate(c, claim) >= 10)) {
     return candidates;
-  } catch {
-    return [];
   }
+  await fetchPage(2);
+  return candidates;
 }
 
 async function fetchBybitAnnouncementsFeed(
@@ -182,10 +191,11 @@ async function fetchBybitAnnouncementsFeed(
 async function fetchOkxAnnouncementsFeed(
   annType: "announcements-new-listings" | "announcements-delistings",
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  claim?: ClaimFields
 ): Promise<DirectFeedCandidate[]> {
   const candidates: DirectFeedCandidate[] = [];
-  for (const page of [1, 2]) {
+  const fetchPage = async (page: number) => {
     try {
       const data = (await fetchJsonSafe(
         `https://www.okx.com/api/v5/support/announcements?annType=${annType}&page=${page}`,
@@ -215,6 +225,16 @@ async function fetchOkxAnnouncementsFeed(
     } catch {
       // Ignore transient page failure cleanly
     }
+  };
+
+  for (const page of [1, 2]) {
+    await fetchPage(page);
+  }
+  if (claim && candidates.some((c) => scoreFeedCandidate(c, claim) >= 10)) {
+    return candidates;
+  }
+  for (const page of [3, 4]) {
+    await fetchPage(page);
   }
   return candidates;
 }
@@ -437,16 +457,16 @@ export async function queryDirectOfficialFeeds(params: {
 
   const tasks: Array<Promise<DirectFeedCandidate[]>> = [];
   if (exchange === "BINANCE" || exchange === "UNKNOWN") {
-    tasks.push(fetchBinanceCatalogFeed(48, fetchImpl, timeoutMs));
-    tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs));
+    tasks.push(fetchBinanceCatalogFeed(48, fetchImpl, timeoutMs, params.claim));
+    tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs, params.claim));
   }
   if (exchange === "BYBIT" || exchange === "UNKNOWN") {
     tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs, params.claim));
     tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs, params.claim));
   }
   if (exchange === "OKX" || exchange === "UNKNOWN") {
-    tasks.push(fetchOkxAnnouncementsFeed("announcements-new-listings", fetchImpl, timeoutMs));
-    tasks.push(fetchOkxAnnouncementsFeed("announcements-delistings", fetchImpl, timeoutMs));
+    tasks.push(fetchOkxAnnouncementsFeed("announcements-new-listings", fetchImpl, timeoutMs, params.claim));
+    tasks.push(fetchOkxAnnouncementsFeed("announcements-delistings", fetchImpl, timeoutMs, params.claim));
   }
   if (exchange === "SEC" || exchange === "UNKNOWN") {
     tasks.push(fetchSecPressReleasesRss(fetchImpl, timeoutMs));

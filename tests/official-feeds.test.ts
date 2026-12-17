@@ -351,5 +351,94 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
       fetchImpl: deepBybitFetch,
     });
     expect(okxCamel.urls).toContain("https://www.okx.com/help/okx-to-list-xko-usdc-spot-pair");
+
+    // Binance CMS uses pageSize=20 (never pageSize=30) and OKX expands to pages 3-4 when pages 1-2 miss
+    const seenBinanceUrls: string[] = [];
+    const seenOkxPages: number[] = [];
+    const pagedFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("binance.com")) {
+        seenBinanceUrls.push(url);
+        expect(url).toContain("pageSize=20");
+        expect(url).not.toContain("pageSize=30");
+        if (url.includes("catalogId=161") && url.includes("pageNo=2")) {
+          return new Response(
+            JSON.stringify({
+              data: {
+                catalogs: [
+                  {
+                    articles: [
+                      {
+                        code: "abc1234567890abcdef1234567890abc",
+                        title: "Binance Will Delist ZETA on 2026-12-01",
+                        releaseDate: Date.parse("2026-11-29T08:00:00Z"),
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ data: { catalogs: [{ articles: [] }] } }), { status: 200 });
+      }
+      if (url.includes("okx.com") && url.includes("announcements-new-listings")) {
+        const pageNum = Number(url.match(/page=(\d+)/)?.[1] ?? "1");
+        seenOkxPages.push(pageNum);
+        if (pageNum === 4) {
+          return new Response(
+            JSON.stringify({
+              data: [
+                {
+                  details: [
+                    {
+                      title: "OKX to list XPLTR/USDC spot trading pair",
+                      url: "https://www.okx.com/help/okx-to-list-xpltr-usdc-spot-pair",
+                      pTime: String(Date.parse("2026-11-27T08:00:00Z")),
+                    },
+                  ],
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ data: [{ details: [] }] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    };
+
+    const binancePage2 = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "BINANCE",
+        asset: "ZETA",
+        pair: null,
+        scope: "ALL_SPOT",
+        action: "DELISTING",
+        effectiveDate: "2026-12-01",
+        quote: "Binance will delist ZETA on 2026-12-01.",
+      },
+      fetchImpl: pagedFetch,
+    });
+    expect(seenBinanceUrls.length).toBeGreaterThanOrEqual(2);
+    expect(binancePage2.urls).toContain(
+      "https://www.binance.com/en/support/announcement/detail/abc1234567890abcdef1234567890abc"
+    );
+
+    const okxPage4 = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "OKX",
+        asset: "XPLTR",
+        pair: "XPLTR/USDC",
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-11-27",
+        quote: "OKX to list xPLTR/USDC spot trading pair",
+      },
+      fetchImpl: pagedFetch,
+    });
+    expect(seenOkxPages).toEqual([1, 2, 3, 4]);
+    expect(okxPage4.urls).toContain("https://www.okx.com/help/okx-to-list-xpltr-usdc-spot-pair");
   });
 });

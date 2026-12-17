@@ -24,7 +24,7 @@
       "id": "direct-official-feeds-parallel-discovery",
       "claim": "Direct Official Feeds queries Binance CMS, OKX Announcements, Bybit Announcements, Upbit Notices, and SEC RSS in parallel with SN22 Desearch under strict allowlist validation.",
       "file": "src/lib/official-feeds.ts",
-      "lineRange": [290, 507],
+      "lineRange": [290, 526],
       "verifier": "tests/official-feeds.test.ts"
     },
     {
