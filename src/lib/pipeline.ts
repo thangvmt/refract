@@ -5,12 +5,19 @@ import { inspectMediaBuffer } from "./media-forensics";
 import { queryDirectOfficialFeeds } from "./official-feeds";
 import {
   computeReceiptHash,
+  detectClaimMarketClass,
+  detectMarketClass,
   evaluateClaim,
+  extractOfficialFieldsFromText,
   parseClaimAssets,
   parseClaimPairs,
   textMatchesAnyClaimAsset,
   type SourceVerificationInput,
 } from "./rule-engine";
+
+const QUOTE_ONLY_ASSETS = new Set([
+  "USDT", "USDC", "USD", "FDUSD", "BTC", "ETH", "BNB", "TRY", "EUR", "KRW",
+]);
 import {
   ProofReceiptSchema,
   type ClaimFields,
@@ -206,8 +213,24 @@ export async function runVerificationPipeline(
 
   // Run Finney block anchor & SN13 social spread check in parallel with official source lookup
   const finneyAnchorPromise = (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
+  const claimedPairsForLookup = parseClaimPairs(claim.pair, claim.pairs).validPairs;
   const parsedAssets = parseClaimAssets(claim.asset);
-  const primaryAssetForSn13 = parsedAssets[0] ?? claim.asset;
+  const nonQuoteClaimAssets = parsedAssets.filter(
+    (a) => !QUOTE_ONLY_ASSETS.has(a.toUpperCase())
+  );
+  const pairBaseAssetsForLookup = Array.from(
+    new Set(
+      claimedPairsForLookup
+        .map((p) => p.split("/")[0]?.trim().toUpperCase() ?? "")
+        .filter((b) => b.length >= 2 && !QUOTE_ONLY_ASSETS.has(b))
+    )
+  );
+  const primaryAssetForSn13 =
+    nonQuoteClaimAssets[0] ?? pairBaseAssetsForLookup[0] ?? parsedAssets[0] ?? claim.asset;
+  const lookupClaim: ClaimFields =
+    nonQuoteClaimAssets.length === 0 && pairBaseAssetsForLookup.length > 0
+      ? { ...claim, asset: pairBaseAssetsForLookup[0] }
+      : claim;
   const sn13Keywords = buildSn13Keywords(claim.exchange, primaryAssetForSn13, claim.pair);
 
   const spreadPromise =
@@ -259,9 +282,9 @@ export async function runVerificationPipeline(
     });
   } else if (candidateUrls.length === 0) {
     const [directFeedRes, sn22Res] = await Promise.all([
-      (input.directFeedsFn ?? queryDirectOfficialFeeds)({ claim }).catch(() => null),
+      (input.directFeedsFn ?? queryDirectOfficialFeeds)({ claim: lookupClaim }).catch(() => null),
       (input.sn22SearchFn ?? searchOfficialSourcesWithSn22)({
-        claim,
+        claim: lookupClaim,
         apiKey: input.byok?.desearchApiKey,
         allowServerEnvKey,
       }),
@@ -305,7 +328,7 @@ export async function runVerificationPipeline(
       .map((a) => a.replace(/[^A-Za-z0-9]/g, ""))
       .filter((a) => a.length >= 2);
     const fallbackAssetToken = claim.asset.trim().replace(/[^A-Za-z0-9]/g, "");
-    const effectiveAssetTokens =
+    const rawEffectiveTokens =
       assetTokens.length > 0
         ? assetTokens
         : fallbackAssetToken &&
@@ -314,6 +337,14 @@ export async function runVerificationPipeline(
           ? [fallbackAssetToken]
           : [];
     const claimedPairList = parseClaimPairs(claim.pair, claim.pairs).validPairs;
+    const onlyQuoteTokens =
+      rawEffectiveTokens.length > 0 &&
+      rawEffectiveTokens.every((tok) => QUOTE_ONLY_ASSETS.has(tok.toUpperCase()));
+    const effectiveAssetTokens =
+      onlyQuoteTokens && pairBaseAssetsForLookup.length > 0
+        ? pairBaseAssetsForLookup
+        : rawEffectiveTokens;
+    const claimMarketClass = detectClaimMarketClass(lookupClaim);
     const pairSymbol = claim.pair ? claim.pair.replace("/", "") : null;
     const quoteTerms = (claim.quote.match(/\b[A-Za-z0-9-]{4,20}\b/g) ?? [])
       .map((t) => t.toLowerCase())
@@ -341,7 +372,13 @@ export async function runVerificationPipeline(
 
     const scoreCandidate = (
       rec: SourceVerificationInput
-    ): { score: number; penalized: boolean; matchesAsset: boolean } => {
+    ): {
+      score: number;
+      penalized: boolean;
+      matchesAsset: boolean;
+      marketClassMismatch: boolean;
+      dateMatched: boolean;
+    } => {
       const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
       const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
       const matchesAsset =
@@ -352,6 +389,33 @@ export async function runVerificationPipeline(
               claimedPairList
             )
           : true;
+      const officialParsed = extractOfficialFieldsFromText(
+        rec,
+        effectiveAssetTokens[0],
+        claimedPairList
+      );
+      const officialMarketClass = detectMarketClass(
+        rec.title,
+        rec.bodyText,
+        officialParsed.officialClaim.scope,
+        officialParsed.officialClaim.action
+      );
+      const marketClassMismatch =
+        (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
+        (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT");
+      const officialDate = officialParsed.officialClaim.effectiveDate;
+      const dateMatched =
+        Boolean(claim.effectiveDate) &&
+        officialDate !== null &&
+        officialDate === claim.effectiveDate;
+      const dateDaysApart =
+        claim.effectiveDate && officialDate
+          ? Math.abs(
+              Date.parse(`${claim.effectiveDate}T00:00:00Z`) -
+                Date.parse(`${officialDate}T00:00:00Z`)
+            ) / 86_400_000
+          : 0;
+      const isHistoricalMismatch = Number.isFinite(dateDaysApart) && dateDaysApart > 365;
       const hasActionNoticeVerb = /\b(?:list|listing|delist|delisting|removal of spot|remove and cease)\b/i.test(
         rec.title
       );
@@ -379,8 +443,13 @@ export async function runVerificationPipeline(
       if (claim.pair && hay.includes(claim.pair.toLowerCase())) {
         score += 8;
       }
-      if (claim.effectiveDate && hay.includes(claim.effectiveDate)) {
+      if (dateMatched) {
+        score += 12;
+      } else if (claim.effectiveDate && hay.includes(claim.effectiveDate)) {
         score += 7;
+      }
+      if (isHistoricalMismatch) {
+        score -= 20;
       }
       if (
         /\b(?:list|listing|delist|delisting|removal of spot|remove and cease|halt|suspend|press release)\b/i.test(
@@ -390,16 +459,18 @@ export async function runVerificationPipeline(
         score += 6;
       }
       if (
-        (claim.scope === "ALL_FUTURES" || /perpetual|futures|x-perp/i.test(claim.quote)) &&
-        /perpetual|futures|x-perp/i.test(`${rec.title} ${rec.bodyText}`)
+        claim.action !== "UNKNOWN" &&
+        officialParsed.officialClaim.action === claim.action
       ) {
-        score += 5;
-      } else if (
-        claim.scope === "SPECIFIC_PAIR" &&
-        !/perpetual/i.test(claim.quote) &&
-        /\bspot\b/i.test(`${rec.title} ${rec.bodyText}`)
+        score += 6;
+      }
+      if (
+        (claimMarketClass === "SPOT" || claimMarketClass === "PERP_FUTURES") &&
+        officialMarketClass === claimMarketClass
       ) {
-        score += 3;
+        score += 8;
+      } else if (marketClassMismatch) {
+        score -= 20;
       }
       for (const term of quoteTerms) {
         if (hay.includes(term)) score += 2;
@@ -410,7 +481,13 @@ export async function runVerificationPipeline(
       if (rec.title.length > 15 && !rec.title.toLowerCase().includes("home")) {
         score += 1;
       }
-      return { score, penalized: isPromoOrMarginTitle, matchesAsset };
+      return {
+        score,
+        penalized: isPromoOrMarginTitle || isHistoricalMismatch || marketClassMismatch,
+        matchesAsset,
+        marketClassMismatch,
+        dateMatched,
+      };
     };
 
     const fetchOfficial = input.sourceFetchFn ?? fetchOfficialSource;
@@ -427,7 +504,13 @@ export async function runVerificationPipeline(
           bodyText: fetched.bodyText,
           fetchedVia: fetched.fetchedVia,
         };
-        const { score: sc, penalized, matchesAsset } = scoreCandidate(rec);
+        const {
+          score: sc,
+          penalized,
+          matchesAsset,
+          marketClassMismatch,
+          dateMatched,
+        } = scoreCandidate(rec);
         // Never bind an unrelated asset's notice as sourceProof; fail closed UNVERIFIED instead.
         if (!matchesAsset) {
           continue;
@@ -436,8 +519,13 @@ export async function runVerificationPipeline(
           sourceRecord = rec;
           bestScore = sc;
         }
-        // Early stop only on strong non-promo multi-signal alignment
-        if (!penalized && sc >= 26) {
+        // Early stop only on strong non-penalized multi-signal alignment with matching market class & date
+        if (
+          !penalized &&
+          !marketClassMismatch &&
+          sc >= 30 &&
+          (!claim.effectiveDate || dateMatched)
+        ) {
           break;
         }
       } catch {

@@ -933,4 +933,125 @@ describe("deterministic rule engine", () => {
     expect(undatedRes.officialClaim?.effectiveDate).toBeNull();
     expect(undatedRes.verdict).toBe("UNVERIFIED");
   });
+
+  it("enforces v3.5 evidence identity gates before REFUTED (spot vs perp, quote-bait wrong doc, >365d historical notice, and multi-asset basket)", () => {
+    const pnutPerpNotice: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-10T00:00:00.000Z",
+      title: "Delisting of PNUTUSDT Perpetual Contract",
+      bodyText:
+        "Bybit will delist the PNUTUSDT Perpetual Contract on Dec 17, 2026, at 9:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const pnutSpotClaim = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-24",
+        quote: "BYBIT will delist PNUT/USDT (spot trading) effective 2026-12-24.",
+      },
+      pnutPerpNotice
+    );
+    expect(pnutSpotClaim.verdict).toBe("UNVERIFIED");
+    expect(pnutSpotClaim.verdictReason).toContain("wrong source document");
+
+    const strnNotice: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-list-strn-usdt-strn-for-spot-trading",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-09T00:00:00.000Z",
+      title: "OKX to list STRN/USDT (STRN) for spot trading",
+      bodyText:
+        "OKX will list STRN/USDT for spot trading. Spot trading opens: Dec 10, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const quoteBaitWrongDoc = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "USDT",
+        pair: "XTENCENT/USDT",
+        pairs: ["XTENCENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "OKX will delist USDT from trading pair XTENCENT/USDT effective 2026-12-22.",
+      },
+      strnNotice
+    );
+    expect(quoteBaitWrongDoc.verdict).toBe("UNVERIFIED");
+    expect(quoteBaitWrongDoc.verdictReason).toContain("wrong source document");
+
+    const xtencentNotice: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-21T09:00:11.049Z",
+      title:
+        "OKX to list Unified Tokenized Stocks xTENCENT, xJD and more for spot trading",
+      bodyText:
+        "Listing timeline: xTENCENT/USDT Spot trading opens: 7:00 UTC, Dec 22, 2026. xJD/USDT Spot trading opens: 7:30 UTC, Dec 22, 2026. xMELI/USDT Spot trading opens: 8:00 UTC, Dec 22, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const quoteBaitRightDoc = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "USDT",
+        pair: "XTENCENT/USDT",
+        pairs: ["XTENCENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "OKX will delist USDT from trading pair XTENCENT/USDT effective 2026-12-22.",
+      },
+      xtencentNotice
+    );
+    expect(quoteBaitRightDoc.verdict).toBe("REFUTED");
+
+    const basketVerified = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "XJD",
+        pair: "XJD/USDT",
+        pairs: ["XJD/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-22",
+        quote: "OKX will list xJD/USDT for spot trading on Dec 22, 2026.",
+      },
+      xtencentNotice
+    );
+    expect(basketVerified.verdict).toBe("VERIFIED");
+
+    const sec2022Notice: SourceVerificationInput = {
+      officialUrl: "https://www.sec.gov/newsroom/press-releases/2022-26",
+      domain: "www.sec.gov",
+      publishedUtc: "2022-02-14T15:00:00.000Z",
+      title: "SEC Charges BlockFi Lending LLC",
+      bodyText:
+        "On February 14, 2022, the Securities and Exchange Commission charged BlockFi Lending LLC with failing to register crypto lending products.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    const sec2026Fake = evaluateClaim(
+      {
+        exchange: "SEC",
+        asset: "CRYPTO",
+        pair: null,
+        pairs: [],
+        scope: "PLATFORM_WIDE",
+        action: "REGULATORY_ACTION",
+        effectiveDate: "2026-12-23",
+        quote:
+          "The U.S. Securities and Exchange Commission today suspended retail crypto lending desk transfers starting 2026-12-23.",
+      },
+      sec2022Notice
+    );
+    expect(sec2026Fake.verdict).toBe("UNVERIFIED");
+    expect(sec2026Fake.verdictReason).toContain(">365 days");
+  });
 });

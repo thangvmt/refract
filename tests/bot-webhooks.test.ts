@@ -33,7 +33,7 @@ describe("Telegram & Discord moderator bot formatters and security", () => {
     expect(msg).toContain("www.binance.com");
 
     const unv = runSnapshotReplay({ snapshotId: "no_source_rumor_unverified" });
-    expect(formatTelegramProofMessage(unv)).toContain("[UNVERIFIED — FAIL-CLOSED]");
+    expect(formatTelegramProofMessage(unv)).toContain("[UNVERIFIED - FAIL-CLOSED]");
   });
 
   it("enforces strict Discord webhook SSRF allowlist and builds valid Rich Embeds", () => {

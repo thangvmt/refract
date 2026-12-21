@@ -657,4 +657,254 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(faqRejected.receipt.verdict).toBe("UNVERIFIED");
     expect(faqRejected.receipt.sourceProof).toBeNull();
   });
+
+  it("ranks spot notice over perp notice on PNUT, grounds quote-bait away from STRN, and retries SN64 finish_reason=length", async () => {
+    const pnutPerpUrl =
+      "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/";
+    const pnutSpotUrl =
+      "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/";
+
+    const mockFetchPnut = async (url: string) =>
+      url === pnutPerpUrl
+        ? {
+            officialUrl: pnutPerpUrl,
+            domain: "announcements.bybit.com",
+            title: "Delisting of PNUTUSDT Perpetual Contract",
+            publishedUtc: "2026-12-10T00:00:00.000Z",
+            bodyText:
+              "Bybit will delist the PNUTUSDT Perpetual Contract on Dec 17, 2026, at 9:00AM UTC.",
+            fetchedVia: "NEXT_DATA_JSON" as const,
+            httpStatus: 200,
+            byteLength: 90,
+          }
+        : {
+            officialUrl: pnutSpotUrl,
+            domain: "announcements.bybit.com",
+            title: "Notice of PNUT Delisting",
+            publishedUtc: "2026-12-18T00:00:00.000Z",
+            bodyText:
+              "Bybit will delist PNUT and discontinue its Spot trading pair. Delisted trading pair: PNUT/USDT. Trading of the PNUT/USDT pair on Bybit Spot will cease on Dec 24, 2026, at 8AM UTC.",
+            fetchedVia: "NEXT_DATA_JSON" as const,
+            httpStatus: 200,
+            byteLength: 180,
+          };
+
+    const pnutReal = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BYBIT",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-24",
+        quote: "BYBIT will delist PNUT/USDT (trading) effective 2026-12-24.",
+      },
+      directFeedsFn: async () => ({
+        urls: [pnutPerpUrl, pnutSpotUrl],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 2,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock feed with perp first and spot second",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: mockFetchPnut,
+    });
+    expect(pnutReal.receipt.verdict).toBe("VERIFIED");
+    expect(pnutReal.receipt.sourceProof?.officialUrl).toBe(pnutSpotUrl);
+
+    const pnutDateShift = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BYBIT",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-20",
+        quote: "BYBIT will delist PNUT/USDT on 2026-12-20.",
+      },
+      directFeedsFn: async () => ({
+        urls: [pnutPerpUrl, pnutSpotUrl],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 2,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock feed with perp first and spot second",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: mockFetchPnut,
+    });
+    expect(pnutDateShift.receipt.verdict).toBe("REFUTED");
+    expect(pnutDateShift.receipt.sourceProof?.officialUrl).toBe(pnutSpotUrl);
+
+    const strnUrl = "https://www.okx.com/help/okx-to-list-strn-usdt-strn-for-spot-trading";
+    const xtencentUrl =
+      "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading";
+    const quoteBait = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "OKX",
+        asset: "USDT",
+        pair: "XTENCENT/USDT",
+        pairs: ["XTENCENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "OKX will delist USDT from trading pair XTENCENT/USDT effective 2026-12-22.",
+      },
+      directFeedsFn: async () => ({
+        urls: [strnUrl, xtencentUrl],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 2,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock feed with STRN first",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: async (url) =>
+        url === strnUrl
+          ? {
+              officialUrl: strnUrl,
+              domain: "www.okx.com",
+              title: "OKX to list STRN/USDT (STRN) for spot trading",
+              publishedUtc: "2026-12-09T00:00:00.000Z",
+              bodyText: "OKX will list STRN/USDT for spot trading on Dec 10, 2026.",
+              fetchedVia: "NEXT_DATA_JSON" as const,
+              httpStatus: 200,
+              byteLength: 60,
+            }
+          : {
+              officialUrl: xtencentUrl,
+              domain: "www.okx.com",
+              title:
+                "OKX to list Unified Tokenized Stocks xTENCENT, xJD and more for spot trading",
+              publishedUtc: "2026-12-21T09:00:11.049Z",
+              bodyText:
+                "Listing timeline: xTENCENT/USDT Spot trading opens: 7:00 UTC, Dec 22, 2026.",
+              fetchedVia: "NEXT_DATA_JSON" as const,
+              httpStatus: 200,
+              byteLength: 80,
+            },
+    });
+    expect(quoteBait.receipt.verdict).toBe("REFUTED");
+    expect(quoteBait.receipt.sourceProof?.officialUrl).toBe(xtencentUrl);
+
+    // SN64 finish_reason=length retry uses compact prompt and max_tokens=900
+    let callIdx = 0;
+    let capturedMaxTokens: unknown = null;
+    const sn64Res = await extractClaimWithSn64({
+      claimText: "OKX will list XTENCENT/USDT spot trading on Dec 22, 2026.",
+      apiKey: "test-key",
+      allowServerEnvKey: false,
+      fetchImpl: async (_url, init) => {
+        callIdx += 1;
+        if (callIdx === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: "" }, finish_reason: "length" }],
+              usage: { prompt_tokens: 400, completion_tokens: 1800 },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        const parsedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        capturedMaxTokens = parsedBody.max_tokens;
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    exchange: "OKX",
+                    asset: "Unified Tokenized Stocks",
+                    pair: "XTENCENT/USDT",
+                    pairs: ["XTENCENT/USDT"],
+                    scope: "SPECIFIC_PAIR",
+                    action: "LISTING",
+                    effectiveDate: "Dec 22, 2026 07:00 UTC",
+                    quote: "OKX will list XTENCENT/USDT on Dec 22, 2026.",
+                  }),
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 120, completion_tokens: 80 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      },
+    });
+    expect(callIdx).toBe(2);
+    expect(capturedMaxTokens).toBe(900);
+    expect(sn64Res.claim.asset).toBe("XTENCENT");
+    expect(sn64Res.claim.effectiveDate).toBe("2026-12-22");
+    expect(sn64Res.trace.role).toContain("retried");
+  });
 });

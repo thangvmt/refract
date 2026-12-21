@@ -18,7 +18,7 @@ function verdictEmojiTag(verdict: Verdict): string {
     case "DISPUTED":
       return "[DISPUTED]";
     case "UNVERIFIED":
-      return "[UNVERIFIED — FAIL-CLOSED]";
+      return "[UNVERIFIED - FAIL-CLOSED]";
   }
 }
 

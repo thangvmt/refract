@@ -14,7 +14,7 @@ import { runSnapshotReplay, type SnapshotScenario } from "./snapshots";
 
 export type SnapshotScenarioId = SnapshotScenario["id"];
 
-export const PROOF_TTL_SECONDS = 30 * 24 * 60 * 60;
+export const PROOF_TTL_SECONDS = 60 * 24 * 60 * 60;
 export const PROOF_DAILY_IP_LIMIT = 20;
 
 export const SNAPSHOT_PROOF_SLUG_TO_ID: Record<string, SnapshotScenarioId> = {

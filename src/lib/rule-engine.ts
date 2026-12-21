@@ -423,7 +423,7 @@ function stripNonEffectiveDatePhrases(text: string): string {
     );
 }
 
-function extractDateFromText(title: string, bodyText: string): string | null {
+export function extractDateFromText(title: string, bodyText: string): string | null {
   const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
 
   const datePattern =
@@ -850,6 +850,73 @@ function findSingleCharAmbiguousOfficialPairs(
   return out;
 }
 
+export type MarketClass = "SPOT" | "PERP_FUTURES" | "REGULATORY" | "UNKNOWN";
+
+export function detectMarketClass(
+  title: string,
+  bodyText: string,
+  scope: ClaimScope,
+  action: ClaimAction
+): MarketClass {
+  if (action === "REGULATORY_ACTION") return "REGULATORY";
+  const titleMentionsSpot = /\bspot\s+trading\b|\bspot\s+pairs?\b|\bfor\s+spot\b|\bon\s+spot\b/i.test(
+    title
+  );
+  const titleMentionsPerp =
+    /\bperpetual\s+contract|\bperpetual\s+futures|\busdt\s+perpetual|\busdc\s+perpetual|\bx-perp\b|\btradfi\s+perpetual|\bfutures\s+contract|\bperpetuals?\b/i.test(
+      title
+    );
+  if (scope === "ALL_FUTURES" || (titleMentionsPerp && !titleMentionsSpot)) {
+    return "PERP_FUTURES";
+  }
+  const lead = bodyText.slice(0, 600);
+  if (
+    !titleMentionsSpot &&
+    /\bperpetual\s+contract|\bperpetual\s+futures|\bx-perp\b/i.test(lead) &&
+    !/\bspot\s+trading\b|\bspot\s+pairs?\b/i.test(lead)
+  ) {
+    return "PERP_FUTURES";
+  }
+  if (
+    scope === "ALL_SPOT" ||
+    titleMentionsSpot ||
+    /\bspot\s+trading\b|\bspot\s+pairs?\b/i.test(lead) ||
+    (!titleMentionsPerp && /[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}/.test(`${title} ${lead}`))
+  ) {
+    return "SPOT";
+  }
+  return "UNKNOWN";
+}
+
+export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
+  if (claim.action === "REGULATORY_ACTION") return "REGULATORY";
+  const quote = claim.quote ?? "";
+  const mentionsPerp = /\bperpetual\b|\bfutures\b|\bx-perp\b|\bperp\b/i.test(quote);
+  const mentionsSpot = /\bspot\b/i.test(quote);
+  if (claim.scope === "ALL_FUTURES" || (mentionsPerp && !mentionsSpot)) {
+    return "PERP_FUTURES";
+  }
+  if (
+    claim.scope === "ALL_SPOT" ||
+    claim.scope === "FULL_ASSET" ||
+    mentionsSpot
+  ) {
+    return "SPOT";
+  }
+  return "UNKNOWN";
+}
+
+function isHistoricalDateMismatch(
+  claimedDate: string | null,
+  officialDate: string | null
+): boolean {
+  if (!claimedDate || !officialDate) return false;
+  const cMs = Date.parse(`${claimedDate}T00:00:00Z`);
+  const oMs = Date.parse(`${officialDate}T00:00:00Z`);
+  if (!Number.isFinite(cMs) || !Number.isFinite(oMs)) return false;
+  return Math.abs(cMs - oMs) / 86_400_000 > 365;
+}
+
 /**
  * Deterministic fail-closed verification rule engine.
  * VERIFIED strictly requires an allowlisted primary URL + matching entity, action, scope/pair, and date.
@@ -996,6 +1063,28 @@ export function evaluateClaim(
         )
       : [];
 
+  const assetMatchesBasket =
+    !isQuoteCurrencyMisclaimed &&
+    !isAssetPairBaseMismatch &&
+    claimedAsset !== "UNKNOWN" &&
+    (claimedAsset === officialClaim.asset ||
+      (claimedPairs.length > 0 &&
+        officialPairs.size > 0 &&
+        missingFromOfficial.length === 0 &&
+        officialBaseAssets.has(claimedAsset)));
+  const effectiveAssetMatches = assetMatches || assetMatchesBasket;
+
+  const claimMarketClass = detectClaimMarketClass(normalizedClaim);
+  const officialMarketClass = detectMarketClass(
+    source.title,
+    source.bodyText,
+    officialClaim.scope,
+    officialClaim.action
+  );
+  const hasCrossProductMismatch =
+    (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
+    (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT");
+
   const dateMatches =
     claimedDate !== null &&
     officialClaim.effectiveDate !== null &&
@@ -1061,7 +1150,7 @@ export function evaluateClaim(
       status:
         isQuoteCurrencyMisclaimed || isAssetPairBaseMismatch
           ? "MISMATCH"
-          : assetMatches
+          : effectiveAssetMatches
             ? "MATCH"
             : officialClaim.asset === "UNKNOWN"
               ? "MISSING"
@@ -1113,8 +1202,45 @@ export function evaluateClaim(
     };
   }
 
-  // Quote currency misclaimed as removed base asset -> REFUTED
+  // Evidence Identity Gate A: never emit REFUTED when notice is a different market product (e.g. spot vs perp)
+  if (hasCrossProductMismatch) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (wrong source document): retrieved ${officialMarketClass} notice does not match ${claimMarketClass} claim.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // Evidence Identity Gate C: never emit REFUTED against a historical notice >365 days from claimed date
+  if (isHistoricalDateMismatch(claimedDate, officialClaim.effectiveDate)) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (wrong source document): retrieved notice date ${officialClaim.effectiveDate} is >365 days from claimed date ${claimedDate}.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // Quote currency misclaimed as removed base asset -> REFUTED only when notice actually covers the base asset
   if (isQuoteCurrencyMisclaimed) {
+    const baseCoveredInNotice =
+      Boolean(effectiveQuoteMisclaimedBase) &&
+      textMatchesAssetToken(
+        `${source.title} ${source.bodyText}`,
+        effectiveQuoteMisclaimedBase!
+      );
+    if (!baseCoveredInNotice) {
+      return {
+        verdict: "UNVERIFIED",
+        verdictReason: `Fail-closed (wrong source document): retrieved notice does not cover base asset ${effectiveQuoteMisclaimedBase ?? "UNKNOWN"}.`,
+        officialClaim,
+        fieldDiffs,
+        sourceProof,
+      };
+    }
     return {
       verdict: "REFUTED",
       verdictReason: `Refuted: ${effectiveQuoteMisclaimedToken} is only the quote currency of ${effectiveQuoteMisclaimedPair}, not a removed base asset (official notice applies to ${effectiveQuoteMisclaimedBase}).`,
@@ -1136,7 +1262,7 @@ export function evaluateClaim(
   }
 
   // Target asset absent from official text -> UNVERIFIED
-  if (!assetMatches) {
+  if (!effectiveAssetMatches) {
     const nearbyOfficialAsset =
       claimedAsset.length >= 3
         ? Array.from(new Set([officialClaim.asset, ...officialBaseAssets])).find(
@@ -1256,7 +1382,7 @@ export function evaluateClaim(
   // Require all decisive positive criteria before granting VERIFIED
   if (
     exchangeMatches &&
-    assetMatches &&
+    effectiveAssetMatches &&
     !isQuoteCurrencyMisclaimed &&
     !isAssetPairBaseMismatch &&
     !isMissingRequiredPair &&

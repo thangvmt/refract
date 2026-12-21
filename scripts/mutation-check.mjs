@@ -127,6 +127,22 @@ const MUTANTS = [
     replacement:
       '      return {\n        verdict: "VERIFIED",\n        verdictReason: `Fail-closed (OCR ambiguity, re-check ticker):',
   },
+  {
+    id: "M15_ALLOW_CROSS_PRODUCT_REFUTED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable Gate A preventing REFUTED when spot claim matches perp notice",
+    target: "  if (hasCrossProductMismatch) {",
+    replacement: "  if (false && hasCrossProductMismatch) {",
+  },
+  {
+    id: "M16_ALLOW_WRONG_DOC_QUOTE_BAIT_REFUTED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable Gate B requiring quote-bait base asset to exist in retrieved notice",
+    target: "    if (!baseCoveredInNotice) {",
+    replacement: "    if (false && !baseCoveredInNotice) {",
+  },
 ];
 
 const originals = new Map();

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { extractDateFromText, normalizeDate, normalizeExchange } from "../rule-engine";
 import {
   ClaimActionSchema,
   ClaimFieldsSchema,
@@ -75,17 +76,26 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
     typeof parsed.scope === "string" ? parsed.scope.toUpperCase() : "UNKNOWN"
   );
 
-  const dateRaw =
-    typeof parsed.effectiveDate === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(parsed.effectiveDate.trim())
-      ? parsed.effectiveDate.trim()
+  const rawQuote =
+    typeof parsed.quote === "string" && parsed.quote.trim()
+      ? parsed.quote.trim()
+      : fallbackQuote;
+  const dateFromField =
+    typeof parsed.effectiveDate === "string"
+      ? normalizeDate(parsed.effectiveDate)
       : null;
+  const dateRaw = dateFromField ?? extractDateFromText("", rawQuote);
 
   let finalAsset = assetRaw;
+  const assetLooksInvalid =
+    !finalAsset ||
+    finalAsset.trim().toUpperCase() === "UNKNOWN" ||
+    /\s/.test(finalAsset.trim()) ||
+    finalAsset.trim().length > 14;
   if (
-    (!finalAsset || finalAsset.trim().toUpperCase() === "UNKNOWN") &&
+    assetLooksInvalid &&
     pairRaw &&
-    /^[A-Za-z0-9]{2,12}\/[A-Za-z0-9]{2,12}$/.test(pairRaw.trim())
+    /^[A-Za-z0-9]{2,14}\/[A-Za-z0-9]{2,10}$/.test(pairRaw.trim())
   ) {
     finalAsset = pairRaw.trim().split("/")[0].toUpperCase();
   }
@@ -101,10 +111,7 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
     scope: scopeParsed.success ? scopeParsed.data : "UNKNOWN",
     action: actionParsed.success ? actionParsed.data : "UNKNOWN",
     effectiveDate: dateRaw,
-    quote:
-      typeof parsed.quote === "string" && parsed.quote.trim()
-        ? parsed.quote.trim()
-        : fallbackQuote,
+    quote: rawQuote,
   });
 }
 
@@ -200,8 +207,56 @@ function isRetryableSn64Error(err: unknown): boolean {
   return (
     err.name === "TimeoutError" ||
     err.name === "AbortError" ||
-    /timeout|aborted|network|fetch failed|econnreset/i.test(err.message)
+    /timeout|aborted|network|fetch failed|econnreset|returned empty content|finish_reason=length/i.test(
+      err.message
+    )
   );
+}
+
+function isLengthEmptySn64Error(err: unknown): boolean {
+  return err instanceof Error && /returned empty content|finish_reason=length/i.test(err.message);
+}
+
+function extractDeterministicClaimFallback(claimText: string): ClaimFields {
+  const pairs = Array.from(
+    new Set(
+      (claimText.match(/\b[A-Za-z0-9]{2,14}\/[A-Za-z0-9]{2,10}\b/g) ?? []).map((p) =>
+        p.toUpperCase()
+      )
+    )
+  );
+  const firstPair = pairs[0] ?? null;
+  const asset = firstPair ? firstPair.split("/")[0] : "UNKNOWN";
+  const lower = claimText.toLowerCase();
+  const exchange = normalizeExchange(claimText);
+  const action =
+    /\bdelist|\bdelisting\b/.test(lower)
+      ? "DELISTING"
+      : /\bremove\b|\bremoval\b|\bcease trading\b/.test(lower)
+        ? "PAIR_REMOVAL"
+        : /\blist\b|\blisting\b|\blaunch\b|\bopens?\s+trading\b/.test(lower)
+          ? "LISTING"
+          : /\bhalt\b|\bsuspend\b/.test(lower)
+            ? "TRADING_HALT"
+            : "UNKNOWN";
+  const scope =
+    /\ball\s+spot\b/.test(lower)
+      ? "ALL_SPOT"
+      : /\bperpetual\b|\bfutures\b|\bx-perp\b/.test(lower)
+        ? "ALL_FUTURES"
+        : pairs.length > 0
+          ? "SPECIFIC_PAIR"
+          : "UNKNOWN";
+  return ClaimFieldsSchema.parse({
+    exchange,
+    asset,
+    pair: firstPair,
+    pairs,
+    scope,
+    action,
+    effectiveDate: extractDateFromText("", claimText),
+    quote: claimText.trim(),
+  });
 }
 
 export async function extractClaimWithSn64(params: {
@@ -270,6 +325,29 @@ export async function extractClaimWithSn64(params: {
       fetchImpl: fetchFn,
     });
 
+  const runCompactOcr = (timeoutMs: number) =>
+    postChutesChatCompletion({
+      apiKey,
+      model,
+      messages: [
+        {
+          role: "system",
+          content:
+            "Return ONLY valid compact JSON: {exchange,asset,pair,pairs,scope,action,effectiveDate,quote}. No prose, no thinking. /no_think",
+        },
+        {
+          role: "user",
+          content: params.imageDataUrl
+            ? userParts
+            : (userParts[0] as { type: "text"; text: string }).text,
+        },
+      ],
+      maxTokens: 900,
+      useJsonObject: true,
+      timeoutMs,
+      fetchImpl: fetchFn,
+    });
+
   let first: ChutesCompletionResult;
   let retried = false;
   try {
@@ -277,7 +355,28 @@ export async function extractClaimWithSn64(params: {
   } catch (err) {
     if (!isRetryableSn64Error(err)) throw err;
     retried = true;
-    first = await runPrimaryOcr(22_000);
+    try {
+      first = await runCompactOcr(22_000);
+    } catch (retryErr) {
+      if (isLengthEmptySn64Error(retryErr) && params.claimText?.trim()) {
+        const fallbackClaim = extractDeterministicClaimFallback(params.claimText);
+        return {
+          claim: fallbackClaim,
+          trace: {
+            netUid: 64,
+            name: "Chutes",
+            endpoint: CHUTES_ENDPOINT,
+            status: "LOCAL_RULE",
+            httpStatus: null,
+            latencyMs: Date.now() - started,
+            actualCostUsd: 0,
+            payloadSha256: null,
+            role: `SN64 length-empty after retry (${model}, 2 attempts); deterministic claimText fallback`,
+          },
+        };
+      }
+      throw retryErr;
+    }
   }
 
   let claim: ClaimFields;
