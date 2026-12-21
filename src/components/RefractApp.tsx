@@ -939,7 +939,7 @@ export function RefractApp({
                 key={id}
                 type="button"
                 onClick={() => handleSelectTab(id)}
-                className={`min-w-0 truncate border-b-[1.5px] px-1 py-2.5 text-center text-[11px] font-medium transition-colors ${
+                className={`min-w-0 truncate border-b-[1.5px] px-1 py-2.5 text-center text-xs font-medium transition-colors ${
                   active
                     ? "border-[#F3F2EE] text-[#F3F2EE]"
                     : "border-transparent text-[#8E939E]"
@@ -1227,7 +1227,7 @@ export function RefractApp({
                           {verdictMeta.label}
                         </span>
                         {isClaimEdited && (
-                          <span className="rounded border border-[#E5484D]/45 bg-[#E5484D]/12 px-2 py-0.5 font-mono text-[11px] font-medium text-[#FCA5A5]">
+                          <span className="rounded border border-[#E5484D]/45 bg-[#E5484D]/12 px-2 py-0.5 font-mono text-xs font-medium text-[#FCA5A5]">
                             F12 Override Active
                           </span>
                         )}
@@ -1252,7 +1252,7 @@ export function RefractApp({
                       {receipt.verdictReason}
                     </p>
 
-                    <p className="mt-2 font-mono text-[11px] text-[#8E939E] tabular-nums">
+                    <p className="mt-2 font-mono text-xs text-[#8E939E] tabular-nums">
                       {isSpreadLoading
                         ? "SN13 X Spread: querying Bittensor Data Universe..."
                         : disabledSubnets.includes(13)

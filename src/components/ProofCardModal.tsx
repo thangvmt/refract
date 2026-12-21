@@ -277,19 +277,34 @@ function drawReceiptCard(
 
   ctx.fillStyle = muted;
   ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+  const shortStatus = (st: string) =>
+    st === "LIVE_SUBNET"
+      ? "LIVE"
+      : st === "SNAPSHOT_REPLAY"
+        ? "SNAP"
+        : st === "LOCAL_RULE"
+          ? "LOCAL"
+          : "OFF";
   const traceStr = receipt.subnetTrace
-    .map((t) => (t.netUid ? `SN${t.netUid}:${t.status}` : t.name.includes("Rule") ? `RULE:${t.status}` : `FEED:${t.status}`))
+    .map((t) =>
+      t.netUid
+        ? `SN${t.netUid}:${shortStatus(t.status)}`
+        : t.name.includes("Rule")
+          ? `RULE:${shortStatus(t.status)}`
+          : `FEED:${shortStatus(t.status)}`
+    )
     .slice(0, 5)
     .join(" · ");
-  ctx.fillText(traceStr, 64, 586);
+  ctx.fillText(traceStr, 64, 586, 650);
   const spreadTag =
     receipt.spread.sampleSizeN > 0
-      ? `  ·  SN13 X SPREAD: ${receipt.spread.sampleSizeN} posts`
+      ? `  ·  SN13: ${receipt.spread.sampleSizeN} posts`
       : "";
   ctx.fillText(
     `SHA-256 ${receipt.receiptHash.slice(0, 22)}...${spreadTag}  ·  ${receipt.generatedAtUtc.slice(0, 19)}Z`,
     64,
-    614
+    614,
+    650
   );
 
   // Scannable QR Code + honest link state
@@ -305,7 +320,7 @@ function drawReceiptCard(
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
   ctx.fillText(
-    isPublished ? "SCAN TO VERIFY" : "DEMO PREVIEW · PUBLISH FOR RECEIPT QR",
+    isPublished ? "SCAN TO VERIFY" : "DEMO · PUBLISH FOR /PROOF QR",
     1052,
     586
   );
