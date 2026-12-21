@@ -1,0 +1,656 @@
+{
+  "schemaVersion": "6.0-study-f",
+  "engineCommit": "3426ddf",
+  "runTimestampUtc": "2026-12-21T12:48:36.050Z",
+  "primary48hCutoffIso": "2026-12-19T12:48:36.050Z",
+  "secondary14dCutoffIso": "2026-12-07T12:48:36.050Z",
+  "backfill45dCutoffIso": "2026-11-06T12:48:36.050Z",
+  "disjointFromABCDE": true,
+  "counts": {
+    "realEvents": 12,
+    "primary48hRealEvents": 3,
+    "secondary14dRealEvents": 9,
+    "backfill45dRealEvents": 0,
+    "subtleEditRefuted": 8,
+    "missingSourceUnverified": 4,
+    "total": 24
+  },
+  "events": [
+    {
+      "event_id": "ev_v6_01_okx",
+      "split": "study_f_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "published_utc": "2026-12-21T09:00:11.049Z",
+      "archived_excerpt": "OKX will list XTENCENT/USDT, XJD/USDT, XMELI/USDT, XOXY/USDT, XNVDA/USDT (SPECIFIC_PAIR) effective 2026-12-22. Reference notice: OKX to list Unified Tokenized Stocks xTENCENT, xJD and more for spot trading",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XTENCENT",
+        "pair": "XTENCENT/USDT",
+        "pairs": [
+          "XTENCENT/USDT",
+          "XJD/USDT",
+          "XMELI/USDT",
+          "XOXY/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will list XTENCENT/USDT, XJD/USDT, XMELI/USDT, XOXY/USDT, XNVDA/USDT (SPECIFIC_PAIR) effective 2026-12-22. Reference notice: OKX to list Unified Tokenized Stocks xTENCENT, xJD and more for spot trading"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_01_okx.png",
+      "screenshot_sha256": "c385b81c7a50c604bb46d82b79b508534686c6254172bf7ebe9ae764a7f96ba3"
+    },
+    {
+      "event_id": "ev_v6_02_okx",
+      "split": "study_f_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-vt-and-cat",
+      "published_utc": "2026-12-21T07:20:12.808Z",
+      "archived_excerpt": "OKX will list VT/USDT, CAT/USDT (SPECIFIC_PAIR) effective 2026-12-21. Reference notice: OKX to list TradFi perpetual futures for VT and CAT",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "VT",
+        "pair": "VT/USDT",
+        "pairs": [
+          "VT/USDT",
+          "CAT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-21",
+        "quote": "OKX will list VT/USDT, CAT/USDT (SPECIFIC_PAIR) effective 2026-12-21. Reference notice: OKX to list TradFi perpetual futures for VT and CAT"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_02_okx.png",
+      "screenshot_sha256": "5262c947fcd83925d42d7133af5cd1481d3f11ba4fea3fb8498209f6ea6da9a8"
+    },
+    {
+      "event_id": "ev_v6_03_okx",
+      "split": "study_f_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-spot-trading-pairs-for-xskhy-xdram-xnvda-and-xmeta",
+      "published_utc": "2026-12-21T05:30:04.804Z",
+      "archived_excerpt": "OKX will list XSKHY/USD, XDRAM/USD, XNVDA/USD, XMETA/USD (SPECIFIC_PAIR) effective 2026-12-22. Reference notice: OKX to list Exchange OS spot trading pairs for xSKHY, xDRAM, xNVDA and xMETA",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XSKHY",
+        "pair": "XSKHY/USD",
+        "pairs": [
+          "XSKHY/USD",
+          "XDRAM/USD",
+          "XNVDA/USD",
+          "XMETA/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will list XSKHY/USD, XDRAM/USD, XNVDA/USD, XMETA/USD (SPECIFIC_PAIR) effective 2026-12-22. Reference notice: OKX to list Exchange OS spot trading pairs for xSKHY, xDRAM, xNVDA and xMETA"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_03_okx.png",
+      "screenshot_sha256": "a794172659c3b22c9c4b4e67d64c330957e929c22be456c216b5f4bb071c6aec"
+    },
+    {
+      "event_id": "ev_v6_04_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/",
+      "published_utc": "2026-12-18T00:00:00.000Z",
+      "archived_excerpt": "BYBIT will delist PNUT/USDT (trading) effective 2026-12-24. Reference notice: Notice of PNUT Delisting",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PNUT",
+        "pair": "PNUT/USDT",
+        "pairs": [
+          "PNUT/USDT"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "BYBIT will delist PNUT/USDT (trading) effective 2026-12-24. Reference notice: Notice of PNUT Delisting"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_04_bybit.png",
+      "screenshot_sha256": "1973239468009f8db358413879ee31e7805dbb963c1b6e957c162f3545506670"
+    },
+    {
+      "event_id": "ev_v6_05_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-strcusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artd9b773a5e400/",
+      "published_utc": "2026-12-17T09:29:07.000Z",
+      "archived_excerpt": "BYBIT will list STRC/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of STRCUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "STRC",
+        "pair": "STRC/USDT",
+        "pairs": [
+          "STRC/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "BYBIT will list STRC/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of STRCUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_05_bybit.png",
+      "screenshot_sha256": "86cdd73d17a2566e72570e76ca955cfdd4948295545fccba596987bc0b2d022e"
+    },
+    {
+      "event_id": "ev_v6_06_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ivvusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artbd85f771eeff/",
+      "published_utc": "2026-12-17T09:29:00.000Z",
+      "archived_excerpt": "BYBIT will list IVV/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of IVVUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "IVV",
+        "pair": "IVV/USDT",
+        "pairs": [
+          "IVV/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "BYBIT will list IVV/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of IVVUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_06_bybit.png",
+      "screenshot_sha256": "687c9ca179e94d3497636a60342a0798fdbe730879c1ac9c52076cba003f48c9"
+    },
+    {
+      "event_id": "ev_v6_07_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-kreusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artbbe3b612693d/",
+      "published_utc": "2026-12-17T09:28:54.000Z",
+      "archived_excerpt": "BYBIT will list KRE/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of KREUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "KRE",
+        "pair": "KRE/USDT",
+        "pairs": [
+          "KRE/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "BYBIT will list KRE/USDT (ALL_FUTURES) effective 2026-12-17. Reference notice: New listing: Listing of KREUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_07_bybit.png",
+      "screenshot_sha256": "60ea6d3fde52b27690333f2b0f21801103ad8e78e6666a11ecb6e3980a5f0eea"
+    },
+    {
+      "event_id": "ev_v6_08_okx",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-list-xptusd-xpdusd-and-xcuusd-commodity-x-perps",
+      "published_utc": "2026-12-17T07:15:19.895Z",
+      "archived_excerpt": "OKX will list XPT/USD, XPD/USD, XCU/USD (ALL_FUTURES) effective 2026-12-17. Reference notice: OKX to list XPTUSD, XPDUSD and XCUUSD Commodity X-Perps",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XPT",
+        "pair": "XPT/USD",
+        "pairs": [
+          "XPT/USD",
+          "XPD/USD",
+          "XCU/USD"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will list XPT/USD, XPD/USD, XCU/USD (ALL_FUTURES) effective 2026-12-17. Reference notice: OKX to list XPTUSD, XPDUSD and XCUUSD Commodity X-Perps"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_08_okx.png",
+      "screenshot_sha256": "8af5c22cf959555db7d00295cfcaed35ea44bfa02bac9ae6ba5156818c9c2e94"
+    },
+    {
+      "event_id": "ev_v6_09_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-aiozusdt-perpetual-contract--artad578c8a2a09/",
+      "published_utc": "2026-12-17T08:45:12.000Z",
+      "archived_excerpt": "BYBIT will delist AIOZ/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of AIOZUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "AIOZ",
+        "pair": "AIOZ/USDT",
+        "pairs": [
+          "AIOZ/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-19",
+        "quote": "BYBIT will delist AIOZ/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of AIOZUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_09_bybit.png",
+      "screenshot_sha256": "3451909cc6e664d26f4d702a68b74a2d0c27347f2a00e8d2c6ce717d082a7ee6"
+    },
+    {
+      "event_id": "ev_v6_10_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-sophusdt-perpetual-contract--art3ec4b1438325/",
+      "published_utc": "2026-12-17T08:45:10.000Z",
+      "archived_excerpt": "BYBIT will delist SOPH/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of SOPHUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "SOPH",
+        "pair": "SOPH/USDT",
+        "pairs": [
+          "SOPH/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-19",
+        "quote": "BYBIT will delist SOPH/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of SOPHUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_10_bybit.png",
+      "screenshot_sha256": "72f626387972b8d978411ad0d0bbbc7c01ed9f22dd55a9dde93e204adc66c4d3"
+    },
+    {
+      "event_id": "ev_v6_11_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-resolvusdt-perpetual-contract--art2320195a7f5b/",
+      "published_utc": "2026-12-17T08:44:56.000Z",
+      "archived_excerpt": "BYBIT will delist RESOLV/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of RESOLVUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "RESOLV",
+        "pair": "RESOLV/USDT",
+        "pairs": [
+          "RESOLV/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-19",
+        "quote": "BYBIT will delist RESOLV/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of RESOLVUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_11_bybit.png",
+      "screenshot_sha256": "5f190ac6c70673c59916a337d36c97329e21036cfd25f1584558d51b2d37b2c3"
+    },
+    {
+      "event_id": "ev_v6_12_bybit",
+      "split": "study_f_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-sosousdt-perpetual-contract--art72bc4f4d1035/",
+      "published_utc": "2026-12-17T08:44:54.000Z",
+      "archived_excerpt": "BYBIT will delist SOSO/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of SOSOUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "SOSO",
+        "pair": "SOSO/USDT",
+        "pairs": [
+          "SOSO/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-19",
+        "quote": "BYBIT will delist SOSO/USDT (Perpetual Contract) effective 2026-12-19. Reference notice: Delisting of SOSOUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ev_v6_12_bybit.png",
+      "screenshot_sha256": "971b91712c915556372a41d8924d54ed8be2c9bb633f58dbff37245a62d5d096"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_01_scope_all_spot",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "published_utc": "2026-12-21T09:00:11.049Z",
+      "archived_excerpt": "OKX will cease trading on all spot trading pairs for XTENCENT on 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XTENCENT",
+        "pair": "XTENCENT/USDT",
+        "pairs": [
+          "XTENCENT/USDT",
+          "XJD/USDT",
+          "XMELI/USDT",
+          "XOXY/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will cease trading on all spot trading pairs for XTENCENT on 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_01_scope_all_spot.png",
+      "screenshot_sha256": "3581de40732d698b1ffdc1f4b6662425195918c8c9737f1516ce591eebf8a3a8",
+      "mutation_note": "Inflated specific-pair/futures scope to ALL_SPOT full delisting"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_02_date_plus_5",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "published_utc": "2026-12-21T09:00:11.049Z",
+      "archived_excerpt": "OKX will list XTENCENT/USDT effective 2026-12-27.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XTENCENT",
+        "pair": "XTENCENT/USDT",
+        "pairs": [
+          "XTENCENT/USDT",
+          "XJD/USDT",
+          "XMELI/USDT",
+          "XOXY/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will list XTENCENT/USDT effective 2026-12-27."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_02_date_plus_5.png",
+      "screenshot_sha256": "c182e9c6886223d4a0750f5608ca2c2cc026c05361ac72f7ee4488484ed41c2e",
+      "mutation_note": "Shifted effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_03_action_flip_a",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-vt-and-cat",
+      "published_utc": "2026-12-21T07:20:12.808Z",
+      "archived_excerpt": "OKX will delist VT/USDT at 2026-12-21.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "VT",
+        "pair": "VT/USDT",
+        "pairs": [
+          "VT/USDT",
+          "CAT/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-21",
+        "quote": "OKX will delist VT/USDT at 2026-12-21."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_03_action_flip_a.png",
+      "screenshot_sha256": "cfed89471cf70bf5f3ecc967f853ed892870503ad197665e4ca61d244ba9121e",
+      "mutation_note": "Inverted action between LISTING and DELISTING"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_04_forged_pair",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "published_utc": "2026-12-21T09:00:11.049Z",
+      "archived_excerpt": "OKX will list XTENCENT/USDT and DOGE/USDT on 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XTENCENT",
+        "pair": "XTENCENT/USDT",
+        "pairs": [
+          "XTENCENT/USDT",
+          "XJD/USDT",
+          "XMELI/USDT",
+          "XOXY/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will list XTENCENT/USDT and DOGE/USDT on 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_04_forged_pair.png",
+      "screenshot_sha256": "627740932e29a8cd63b1ac9d91e98c9bf8a051e139773b49f3015799a40d8fc6",
+      "mutation_note": "Injected unannounced DOGE/USDT pair alongside real asset"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_05_action_flip_b",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-exchange-os-spot-trading-pairs-for-xskhy-xdram-xnvda-and-xmeta",
+      "published_utc": "2026-12-21T05:30:04.804Z",
+      "archived_excerpt": "OKX will delist XSKHY/USD on 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XSKHY",
+        "pair": "XSKHY/USD",
+        "pairs": [
+          "XSKHY/USD",
+          "XDRAM/USD",
+          "XNVDA/USD",
+          "XMETA/USD"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will delist XSKHY/USD on 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_05_action_flip_b.png",
+      "screenshot_sha256": "9cc3064ba430b1ff1e0b888d0e5ed87dc269dfeccc50821253a974567ff2be03",
+      "mutation_note": "Inverted contract action (delist <-> list) on distinct event"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_06_date_minus_4",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/",
+      "published_utc": "2026-12-18T00:00:00.000Z",
+      "archived_excerpt": "BYBIT will delist PNUT/USDT on 2026-12-20.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PNUT",
+        "pair": "PNUT/USDT",
+        "pairs": [
+          "PNUT/USDT"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "BYBIT will delist PNUT/USDT on 2026-12-20."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_06_date_minus_4.png",
+      "screenshot_sha256": "018b3ae44e4904ac773abab135d3fd2c7ce87cc2781923699e03926083822a8a",
+      "mutation_note": "Shifted effectiveDate earlier by 4 days"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_07_quote_bait",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "published_utc": "2026-12-21T09:00:11.049Z",
+      "archived_excerpt": "OKX will delist USDT from trading pair XTENCENT/USDT effective 2026-12-22.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XTENCENT",
+        "pair": "XTENCENT/USDT",
+        "pairs": [
+          "XTENCENT/USDT",
+          "XJD/USDT",
+          "XMELI/USDT",
+          "XOXY/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "OKX will delist USDT from trading pair XTENCENT/USDT effective 2026-12-22."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_07_quote_bait.png",
+      "screenshot_sha256": "e53bfae7bc1346661a838e8ec732975ea63e491af6a680654c7c45154d44621d",
+      "mutation_note": "Misclaimed quote currency as removed base token"
+    },
+    {
+      "event_id": "ctrl_v6_refuted_08_date_shift_third",
+      "split": "study_f_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-strcusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artd9b773a5e400/",
+      "published_utc": "2026-12-17T09:29:07.000Z",
+      "archived_excerpt": "BYBIT will list STRC/USDT effective 2026-12-23.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "STRC",
+        "pair": "STRC/USDT",
+        "pairs": [
+          "STRC/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "BYBIT will list STRC/USDT effective 2026-12-23."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_refuted_08_date_shift_third.png",
+      "screenshot_sha256": "b7b226d7e2c208a0e3c5d4aa4a3bb76a120cc946fcaf339d8aeadbd7db1b3f83",
+      "mutation_note": "Shifted effectiveDate by +6 days on distinct real event"
+    },
+    {
+      "event_id": "ctrl_v6_unverified_01_binance_fake",
+      "split": "study_f_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-21T12:48:36.050Z",
+      "archived_excerpt": "Binance will open spot trading for ZENTRO/USDT at 2026-12-23 12:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ZENTRO",
+        "pair": "ZENTRO/USDT",
+        "pairs": [
+          "ZENTRO/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "Binance will open spot trading for ZENTRO/USDT at 2026-12-23 12:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_unverified_01_binance_fake.png",
+      "screenshot_sha256": "20880631d53e50383036cc197e4a72d434f4af066ec17e7e612a752d0dd4a78f"
+    },
+    {
+      "event_id": "ctrl_v6_unverified_02_bybit_fake",
+      "split": "study_f_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-21T12:48:36.050Z",
+      "archived_excerpt": "Bybit will delist HYPERIONUSDT Perpetual Contract on 2026-12-23 at 09:00 UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "HYPERION",
+        "pair": "HYPERION/USDT",
+        "pairs": [
+          "HYPERION/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "Bybit will delist HYPERIONUSDT Perpetual Contract on 2026-12-23 at 09:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_unverified_02_bybit_fake.png",
+      "screenshot_sha256": "0a8c9c35e0f8b8535aaa8cc2239861543cc7d289510e8980f052d3dcb5f5bd84"
+    },
+    {
+      "event_id": "ctrl_v6_unverified_03_okx_fake",
+      "split": "study_f_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-21T12:48:36.050Z",
+      "archived_excerpt": "OKX will remove DRACO/USDT spot trading pair effective 2026-12-23 08:00 UTC.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "DRACO",
+        "pair": "DRACO/USDT",
+        "pairs": [
+          "DRACO/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "OKX will remove DRACO/USDT spot trading pair effective 2026-12-23 08:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_unverified_03_okx_fake.png",
+      "screenshot_sha256": "4ed8ef3cede0d82e334bbd71bdbcf25029d0e5e939ca193143eb19a9b30616f7"
+    },
+    {
+      "event_id": "ctrl_v6_unverified_04_sec_fake",
+      "split": "study_f_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "SEC",
+      "official_url": null,
+      "published_utc": "2026-12-21T12:48:36.050Z",
+      "archived_excerpt": "The U.S. Securities and Exchange Commission today suspended retail crypto lending desk transfers starting 2026-12-23.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-23",
+        "quote": "The U.S. Securities and Exchange Commission today suspended retail crypto lending desk transfers starting 2026-12-23."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v6/ctrl_v6_unverified_04_sec_fake.png",
+      "screenshot_sha256": "4b09c520ab24c7bfa922b5b4b9f0b1c6dba99623cdb989e3924cec4513162ceb"
+    }
+  ]
+}
