@@ -902,7 +902,7 @@ export function RefractApp({
 
           <div className="flex h-14 items-center gap-3">
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
-              0/74 False-Verified · 8/8 Refuted (F)
+              A-F 0/74 False-Verified · F 8/8 Edit Labels · 7/12 Real
             </span>
             <span className="inline-flex items-center gap-2 rounded border border-white/[0.12] bg-[#101216] px-2.5 py-1 font-mono text-xs text-[#D7D9DF] tabular-nums">
               <span
@@ -923,12 +923,12 @@ export function RefractApp({
         {/* Mobile / tablet tab row */}
         <nav
           aria-label="Mobile Workspace Sections"
-          className="flex items-center gap-4 overflow-x-auto border-t border-white/[0.06] px-4 md:hidden"
+          className="grid grid-cols-4 border-t border-white/[0.06] px-2 md:hidden"
         >
           {(
             [
-              { id: "VERIFY", label: "Verify Screenshot" },
-              { id: "SELF_PROVE", label: "Prove My Payout" },
+              { id: "VERIFY", label: "Verify" },
+              { id: "SELF_PROVE", label: "Payout" },
               { id: "BENCHMARK", label: "Benchmarks" },
               { id: "BOTS", label: "Bots & API" },
             ] as const
@@ -939,7 +939,7 @@ export function RefractApp({
                 key={id}
                 type="button"
                 onClick={() => handleSelectTab(id)}
-                className={`shrink-0 border-b-[1.5px] py-2.5 text-xs font-medium transition-colors ${
+                className={`min-w-0 truncate border-b-[1.5px] px-1 py-2.5 text-center text-[11px] font-medium transition-colors ${
                   active
                     ? "border-[#F3F2EE] text-[#F3F2EE]"
                     : "border-transparent text-[#8E939E]"
@@ -1155,9 +1155,11 @@ export function RefractApp({
                           onClick={() => void handleSelectScenario(item.id)}
                           title={item.summary}
                           className={`inline-flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs transition-colors ${
-                            selected
-                              ? "border-[#F3F2EE]/55 bg-[#15181F] font-semibold text-[#F3F2EE]"
-                              : "border-white/[0.09] bg-[#101216] text-[#A1A5B0] hover:border-white/[0.22] hover:text-[#F3F2EE]"
+                            selected && isClaimEdited
+                              ? "border-dashed border-[#E5484D]/45 bg-[#101216] text-[#A1A5B0]"
+                              : selected
+                                ? "border-[#F3F2EE]/55 bg-[#15181F] font-semibold text-[#F3F2EE]"
+                                : "border-white/[0.09] bg-[#101216] text-[#A1A5B0] hover:border-white/[0.22] hover:text-[#F3F2EE]"
                           }`}
                         >
                           <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
@@ -1224,6 +1226,11 @@ export function RefractApp({
                         <span className="font-mono text-xs tracking-wide text-[#8E939E]">
                           {verdictMeta.label}
                         </span>
+                        {isClaimEdited && (
+                          <span className="rounded border border-[#E5484D]/45 bg-[#E5484D]/12 px-2 py-0.5 font-mono text-[11px] font-medium text-[#FCA5A5]">
+                            F12 Override Active
+                          </span>
+                        )}
                       </div>
 
                       {receipt.finneyAnchor && (
@@ -1243,6 +1250,16 @@ export function RefractApp({
 
                     <p className="mt-2 max-w-[54ch] text-xs leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
                       {receipt.verdictReason}
+                    </p>
+
+                    <p className="mt-2 font-mono text-[11px] text-[#8E939E] tabular-nums">
+                      {isSpreadLoading
+                        ? "SN13 X Spread: querying Bittensor Data Universe..."
+                        : disabledSubnets.includes(13)
+                          ? "SN13 X Spread: OFF (ablation toggle)"
+                          : receipt.spread.sampleSizeN > 0
+                            ? `SN13 X Spread: ${receipt.spread.sampleSizeN} sampled posts · earliest ${receipt.spread.firstSeenUtc?.slice(0, 16) ?? "recorded"}Z (context only, never alters verdict)`
+                            : "SN13 X Spread: async live telemetry (0 calls in offline snapshot)"}
                     </p>
 
                     {/* Decision-Flip & Subnet Instrument Strip (high inside 1440x900 fold) */}

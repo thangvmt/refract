@@ -568,7 +568,7 @@ export function SelfProveTab() {
                       <div>
                         {receipt.finneyAnchor
                           ? `Finney #${receipt.finneyAnchor.blockNumber}`
-                          : "Finney Mainnet Anchored"}{" "}
+                          : "No block reference"}{" "}
                         · {receipt.extracted.sentDateUtc ?? "UTC Verified"}
                       </div>
                       <div>SHA-256: {receipt.hashes.receiptHash.slice(0, 20)}...</div>
@@ -580,9 +580,13 @@ export function SelfProveTab() {
                           isPaper ? "text-[#454952]" : "text-[#8E939E]"
                         }`}
                       >
-                        <div>Scan to verify</div>
+                        <div>
+                          {publishedProofUrl
+                            ? "Scan to verify"
+                            : "Open demo (publish for /proof QR)"}
+                        </div>
                         <div className={isPaper ? "text-[#121417]" : "text-[#D7D9DF]"}>
-                          {publishedProofUrl ?? "/proof/dkim"}
+                          {publishedProofUrl ?? "/?tab=payout"}
                         </div>
                       </div>
                       <QrCodeSvg

@@ -7,6 +7,7 @@ import {
   drawPrismMarkOnCanvas,
   drawQrOnCanvas,
   extractPrimarySummaryDiff,
+  formatSummaryForCard,
   splitClaimForTamper,
 } from "./RefractBrand";
 import type { SnapshotScenarioId } from "./types";
@@ -58,7 +59,8 @@ function drawReceiptCard(
   ctx: CanvasRenderingContext2D,
   receipt: ProofReceipt,
   skin: CardSkin,
-  qrTargetUrl: string
+  qrTargetUrl: string,
+  isPublished: boolean
 ) {
   const isPaper = skin === "paper";
   const bg = isPaper ? "#F5F4F0" : "#090A0D";
@@ -243,12 +245,12 @@ function drawReceiptCard(
   ctx.fillStyle = muted;
   ctx.fillText("CLAIMED:", 86, 496);
   ctx.fillStyle = receipt.verdict === "REFUTED" ? crimsonText : ink;
-  ctx.fillText(summaryDiff.claimedSummary.slice(0, 34), 168, 496);
+  ctx.fillText(formatSummaryForCard(summaryDiff.claimedSummary, 34), 168, 496);
 
   ctx.fillStyle = muted;
-  ctx.fillText("OFFICIAL:", 610, 496);
+  ctx.fillText("OFFICIAL:", 566, 496);
   ctx.fillStyle = jadeText;
-  ctx.fillText(summaryDiff.officialSummary.slice(0, 36), 698, 496);
+  ctx.fillText(formatSummaryForCard(summaryDiff.officialSummary, 48), 654, 496);
 
   // Perforated Receipt Stub + Notches
   const stubY = 548;
@@ -280,13 +282,17 @@ function drawReceiptCard(
     .slice(0, 5)
     .join(" · ");
   ctx.fillText(traceStr, 64, 586);
+  const spreadTag =
+    receipt.spread.sampleSizeN > 0
+      ? `  ·  SN13 X SPREAD: ${receipt.spread.sampleSizeN} posts`
+      : "";
   ctx.fillText(
-    `SHA-256 ${receipt.receiptHash.slice(0, 26)}...  ·  ${receipt.generatedAtUtc.slice(0, 19)}Z`,
+    `SHA-256 ${receipt.receiptHash.slice(0, 22)}...${spreadTag}  ·  ${receipt.generatedAtUtc.slice(0, 19)}Z`,
     64,
     614
   );
 
-  // Scannable QR Code + clean link
+  // Scannable QR Code + honest link state
   drawQrOnCanvas(
     ctx,
     qrTargetUrl,
@@ -298,7 +304,11 @@ function drawReceiptCard(
   );
   ctx.fillStyle = muted;
   ctx.textAlign = "right";
-  ctx.fillText("SCAN TO VERIFY", 1052, 586);
+  ctx.fillText(
+    isPublished ? "SCAN TO VERIFY" : "DEMO PREVIEW · PUBLISH FOR RECEIPT QR",
+    1052,
+    586
+  );
   ctx.fillStyle = ink;
   ctx.fillText(qrTargetUrl.replace(/^https?:\/\//, "").slice(0, 34), 1052, 612);
   ctx.textAlign = "left";
@@ -324,6 +334,7 @@ export function ProofCardModal({
     typeof window !== "undefined"
       ? `${window.location.origin}/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`
       : `https://refract-dusky.vercel.app/?case=${meta?.querySlug ?? "refuted"}&source=snapshot`;
+  const isPublished = Boolean(shareProofUrl);
   const effectiveShareUrl = shareProofUrl || fallbackShareUrl;
 
   useEffect(() => {
@@ -349,7 +360,7 @@ export function ProofCardModal({
         return;
       }
 
-      drawReceiptCard(ctx, receipt, skin, effectiveShareUrl);
+      drawReceiptCard(ctx, receipt, skin, effectiveShareUrl, isPublished);
       if (!cancelled) {
         setImgError(false);
         setDataUrl(canvas.toDataURL("image/png"));
@@ -364,7 +375,7 @@ export function ProofCardModal({
       cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [open, receipt, skin, effectiveShareUrl]);
+  }, [open, receipt, skin, effectiveShareUrl, isPublished]);
 
   if (!open) return null;
 

@@ -453,6 +453,10 @@ async function main() {
           });
         }
       }
+      const mobileNav = document.querySelector('nav[aria-label="Mobile Workspace Sections"]');
+      const mobileNavOverflow = mobileNav
+        ? mobileNav.scrollWidth > mobileNav.clientWidth + 1
+        : false;
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -460,8 +464,13 @@ async function main() {
         minFontPx,
         clippedCount: clippedRight.length,
         clippedSample: clippedRight.slice(0, 3),
+        mobileNavOverflow,
       };
     });
+    assert.ok(
+      !mobileStats.mobileNavOverflow,
+      "Mobile tab navigation overflows horizontally at 390px"
+    );
     assert.ok(
       mobileStats.scrollWidth <= mobileStats.innerWidth,
       `Mobile horizontal overflow: ${mobileStats.scrollWidth} > ${mobileStats.innerWidth}`

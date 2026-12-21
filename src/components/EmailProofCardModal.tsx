@@ -42,7 +42,8 @@ function drawEmailCertificateCard(
   ctx: CanvasRenderingContext2D,
   receipt: EmailProofReceipt,
   skin: CardSkin,
-  qrTargetUrl: string
+  qrTargetUrl: string,
+  isPublished: boolean
 ) {
   const isPaper = skin === "paper";
   const bg = isPaper ? "#F5F4F0" : "#090A0D";
@@ -254,7 +255,11 @@ function drawEmailCertificateCard(
   );
   ctx.textAlign = "right";
   ctx.fillStyle = muted;
-  ctx.fillText("SCAN TO VERIFY", 1052, 578);
+  ctx.fillText(
+    isPublished ? "SCAN TO VERIFY" : "OPEN DEMO (PUBLISH FOR /PROOF QR)",
+    1052,
+    578
+  );
   ctx.fillStyle = ink;
   ctx.fillText(qrTargetUrl.replace(/^https?:\/\//, "").slice(0, 34), 1052, 604);
   ctx.textAlign = "left";
@@ -273,6 +278,7 @@ export function EmailProofCardModal({
   const [copiedImg, setCopiedImg] = useState(false);
   const skin = skinOverride ?? initialSkin;
 
+  const isPublished = Boolean(shareProofUrl);
   const effectiveShareUrl =
     shareProofUrl ||
     (typeof window !== "undefined"
@@ -302,7 +308,7 @@ export function EmailProofCardModal({
         return;
       }
 
-      drawEmailCertificateCard(ctx, receipt, skin, effectiveShareUrl);
+      drawEmailCertificateCard(ctx, receipt, skin, effectiveShareUrl, isPublished);
       try {
         setDataUrl(canvas.toDataURL("image/png"));
         setImgError(false);
@@ -319,7 +325,7 @@ export function EmailProofCardModal({
       cancelled = true;
       window.cancelAnimationFrame(rafId);
     };
-  }, [open, receipt, skin, effectiveShareUrl]);
+  }, [open, receipt, skin, effectiveShareUrl, isPublished]);
 
   if (!open) return null;
 

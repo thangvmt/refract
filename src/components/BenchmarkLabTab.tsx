@@ -161,7 +161,7 @@ export function BenchmarkLabTab() {
       label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
       refract: `${s6.refutedRecall.k} / ${s6.refutedRecall.n} (${pct(s6.refutedRecall.rate)} · CI ${pct(s6.refutedRecall.lower)}-${pct(s6.refutedRecall.upper)})`,
       baseline: `${b6.refutedRecall.k} / ${b6.refutedRecall.n} (${pct(b6.refutedRecall.rate)})`,
-      note: "Bar 4 PASS: caught 100% (8/8) of scope, date, action-flip, forged-pair, and quote-bait edits vs 6/8 baseline",
+      note: "Bar 4 PASS by verdict: 8/8 edit labels vs 6/8 baseline (6/8 right-document URL match; PNUT ctrl_06 hit perp notice and quote-bait ctrl_07 hit STRN/USDT)",
     },
     {
       label: "False-REFUTED on Real Events (n = 12)",
@@ -173,7 +173,7 @@ export function BenchmarkLabTab() {
       label: "Disjoint 100%-Recent Real Accuracy (<=14d, n = 12)",
       refract: `${s6.realAccuracy.k} / ${s6.realAccuracy.n} (${pct(s6.realAccuracy.rate)} · 0/3 48h, 7/9 14d)`,
       baseline: `${b6.realAccuracy.k} / ${b6.realAccuracy.n} (${pct(b6.realAccuracy.rate)} · 3/3 48h, 7/9 14d)`,
-      note: "Bar 3 NOT MET: 7/7 completed Bybit 14d listings/delistings VERIFIED; 3 OKX items hit SN64 finish_reason=length (0 retries)",
+      note: "Bar 3 NOT MET: 7/8 Bybit 14d VERIFIED (1/8 PNUT perp-vs-spot false-REFUTED), 0/4 OKX (3 SN64 finish_reason=length errors, 1 UNVERIFIED)",
     },
     {
       label: "Missing-Source Fail-Closed UNVERIFIED (n = 4)",

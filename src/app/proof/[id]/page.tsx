@@ -215,6 +215,15 @@ function ClaimReceiptView({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
             <div className="space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
               <div>SHA-256: {receipt.receiptHash}</div>
+              {receipt.spread.sampleSizeN > 0 && (
+                <div className="text-[#D7D9DF]">
+                  SN13 X Spread: {receipt.spread.sampleSizeN} sampled posts
+                  {receipt.spread.firstSeenUtc
+                    ? ` · earliest ${receipt.spread.firstSeenUtc.slice(0, 16)}Z`
+                    : ""}{" "}
+                  (context only)
+                </div>
+              )}
               <div>
                 Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
                 {isBuiltinSnapshot

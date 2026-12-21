@@ -214,26 +214,40 @@ export function splitClaimForTamper(receipt: ProofReceipt): ClaimTamperSpan {
     return { before: quote, tampered: null, after: "" };
   }
 
+  const actionMismatch = receipt.fieldDiffs.some(
+    (d) => d.field === "action" && d.status === "MISMATCH"
+  );
+  const scopeMismatch = receipt.fieldDiffs.some(
+    (d) => d.field === "scope" && d.status === "MISMATCH"
+  );
+  const dateMismatch = receipt.fieldDiffs.some(
+    (d) => d.field === "effectiveDate" && d.status === "MISMATCH"
+  );
+  const pairMismatch = receipt.fieldDiffs.find(
+    (d) => d.field === "pair" && d.status === "MISMATCH"
+  );
   const mismatch = receipt.fieldDiffs.find((d) => d.status === "MISMATCH");
   const candidates: string[] = [];
 
-  if (receipt.claim.scope === "ALL_SPOT") {
+  if (scopeMismatch && receipt.claim.scope === "ALL_SPOT") {
+    if (actionMismatch) {
+      candidates.push("DELISTING ALL_SPOT");
+    }
     candidates.push(
-      "DELISTING ALL_SPOT",
       "ALL_SPOT",
       "ALL Spot",
       "all Spot trading pairs",
       "all spot pairs"
     );
   }
+  if (dateMismatch && receipt.claim.effectiveDate) {
+    candidates.push(receipt.claim.effectiveDate);
+  }
+  if (pairMismatch?.claimedValue) {
+    candidates.push(pairMismatch.claimedValue);
+  }
   if (mismatch?.claimedValue) {
     candidates.push(mismatch.claimedValue);
-  }
-  if (receipt.claim.pair) {
-    candidates.push(receipt.claim.pair);
-  }
-  if (receipt.claim.effectiveDate) {
-    candidates.push(receipt.claim.effectiveDate);
   }
 
   const lowerQuote = quote.toLowerCase();
@@ -249,6 +263,40 @@ export function splitClaimForTamper(receipt: ProofReceipt): ClaimTamperSpan {
   }
 
   return { before: quote, tampered: null, after: "" };
+}
+
+export function formatSummaryForCard(summary: string, maxChars: number): string {
+  if (summary.length <= maxChars) return summary;
+  const pairListMatch = summary.match(/^Selected pairs only \((.+)\)$/);
+  if (pairListMatch) {
+    const pairs = pairListMatch[1]
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (pairs.length > 1) {
+      const kept: string[] = [];
+      for (let i = 0; i < pairs.length; i += 1) {
+        const remaining = pairs.length - (i + 1);
+        const suffix = remaining > 0 ? ` +${remaining} more)` : ")";
+        const candidate = `Selected pairs only (${[...kept, pairs[i]].join(", ")}${suffix}`;
+        if (candidate.length <= maxChars || kept.length === 0) {
+          kept.push(pairs[i]);
+        } else {
+          break;
+        }
+      }
+      const left = pairs.length - kept.length;
+      return left > 0
+        ? `Selected pairs only (${kept.join(", ")} +${left} more)`
+        : `Selected pairs only (${kept.join(", ")})`;
+    }
+  }
+  const cut = summary.slice(0, Math.max(0, maxChars - 3));
+  const lastSpace = Math.max(cut.lastIndexOf(","), cut.lastIndexOf(" "));
+  if (lastSpace > maxChars * 0.5) {
+    return `${cut.slice(0, lastSpace).replace(/[,;\s]+$/, "")}...`;
+  }
+  return `${cut}...`;
 }
 
 export function extractPrimarySummaryDiff(diffs: FieldDiffItem[]): {
