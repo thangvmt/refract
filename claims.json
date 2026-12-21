@@ -133,6 +133,13 @@
       "verifier": "scripts/benchmark-v5-study-e.mjs"
     },
     {
+      "id": "study-f-fresh-holdout-results",
+      "claim": "Zero-amendment 100%-recent Study F on locked Engine v3.4.2 (3426ddf, 3 PRIMARY_48H + 9 SECONDARY_14D) passed Bar 1 (0/12 false-VERIFIED; 0/74 cumulative A-F, UB 4.9%) and Bar 4 (8/8 vs 6/8 REFUTED recall), while disclosing 7/12 vs 10/12 real accuracy, 3/24 SN64 empty finish_reason=length errors, 1/12 Bybit PNUT perpetual-vs-spot false-REFUTED, and 3/4 vs 3/4 missing-source UNVERIFIED verbatim.",
+      "file": "fixtures/benchmark/benchmark-v6-results.json",
+      "lineRange": [1, 160],
+      "verifier": "scripts/benchmark-v6-study-f.mjs"
+    },
+    {
       "id": "public-shareable-proof-routes",
       "claim": "Public /proof/[id] SSR receipt route, POST/GET /api/proof, and /api/spread re-signing enforce dedicated PROOF_SIGNING_SECRET HMAC-SHA256 (fail-closed 503 in unconfigured prod, never fallback to JUDGE_ACCESS_TOKEN) and atomic SET NX persistence.",
       "file": "src/lib/proof-store.ts",
