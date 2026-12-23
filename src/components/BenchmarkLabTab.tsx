@@ -8,6 +8,7 @@ import benchmarkV3Data from "../../fixtures/benchmark/benchmark-v3-results.json"
 import benchmarkV4Data from "../../fixtures/benchmark/benchmark-v4-results.json";
 import benchmarkV5Data from "../../fixtures/benchmark/benchmark-v5-results.json";
 import benchmarkV6Data from "../../fixtures/benchmark/benchmark-v6-results.json";
+import corpusLedgerData from "../../fixtures/corpus/primary-source-ledger.json";
 
 type FailureFilter = "ALL" | "TEST" | "CONTROL";
 
@@ -812,6 +813,47 @@ export function BenchmarkLabTab() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* Hash-Chained Primary-Source Corpus Ledger (0-token continuous monitor) */}
+      <section className="rounded-md border border-white/[0.09] bg-[#101216] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#F3F2EE]">
+              Live Primary-Source Corpus Ledger (Hash-Chained)
+            </h2>
+            <p className="mt-1 max-w-[60ch] text-xs text-[#A1A5B0]">
+              Zero-token official feed archive tracking Binance, OKX, Bybit, Upbit, and SEC
+              announcements via deterministic SHA-256 hash chaining.
+            </p>
+          </div>
+          <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-1 font-mono text-xs font-medium text-[#6EE7B7] tabular-nums">
+            {corpusLedgerData.totalEntries} Notices Tracked
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-5">
+          {(["BINANCE", "OKX", "BYBIT", "UPBIT", "SEC"] as const).map((src) => (
+            <div
+              key={src}
+              className="rounded border border-white/[0.08] bg-[#090A0D] px-3 py-2.5"
+            >
+              <div className="font-mono text-xs text-[#8E939E]">{src}</div>
+              <div className="mt-1 font-mono text-lg font-semibold text-[#F3F2EE] tabular-nums">
+                {corpusLedgerData.bySource[src] ?? 0}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 font-mono text-xs text-[#8E939E] tabular-nums">
+          <span>Chain Head SHA-256: {corpusLedgerData.chainHeadSha256.slice(0, 24)}...</span>
+          <span>
+            Last Sync: {corpusLedgerData.lastSyncUtc ? corpusLedgerData.lastSyncUtc.slice(0, 19) : "pending"}Z
+            {" · "}
+            {corpusLedgerData.dailyRuns.length} run(s)
+          </span>
         </div>
       </section>
     </div>
