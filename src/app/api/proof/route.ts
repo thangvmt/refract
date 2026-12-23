@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
           kind: record.kind,
           verdict: record.receipt.verdict,
           receiptHash: record.receiptHash,
-          timeoutMs: 18_000,
+          timeoutMs: 25_000,
         });
         await attachOnchainAttestation(record.id, onchainAttestation, store);
       } catch {

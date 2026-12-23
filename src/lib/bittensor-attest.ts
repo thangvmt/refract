@@ -135,7 +135,7 @@ async function createDefaultPolkadotApi(wsUrl: string): Promise<{
       import("@polkadot/util-crypto"),
     ]);
   await cryptoWaitReady();
-  const provider = new WsProvider(wsUrl, 0);
+  const provider = new WsProvider(wsUrl);
   const api = (await ApiPromise.create({
     provider,
     noInitWarn: true,
@@ -180,7 +180,7 @@ export async function submitBittensorAttestation(params: {
     throw new Error("BITTENSOR_ATTESTOR_SEED is not configured");
   }
   const wsUrl = (params.wsUrl ?? process.env.BITTENSOR_TESTNET_WS ?? BITTENSOR_TESTNET_WS).trim();
-  const timeoutMs = params.timeoutMs ?? 25_000;
+  const timeoutMs = params.timeoutMs ?? 35_000;
   const remarkPayload = encodeRefractRemark({
     kind: params.kind,
     verdict: params.verdict,

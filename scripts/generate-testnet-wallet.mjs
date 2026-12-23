@@ -40,12 +40,12 @@ async function main() {
 
   let freeTao = null;
   let balanceError = null;
-  const provider = new WsProvider(DEFAULT_WS, 0);
+  const provider = new WsProvider(DEFAULT_WS);
   let api;
   try {
     api = await Promise.race([
       ApiPromise.create({ provider, noInitWarn: true }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("WS connect timeout")), 15_000)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("WS connect timeout")), 30_000)),
     ]);
     await api.isReady;
     const acc = await api.query.system.account(address);
