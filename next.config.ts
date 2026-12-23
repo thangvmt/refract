@@ -16,6 +16,12 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: [
+    "@polkadot/api",
+    "@polkadot/keyring",
+    "@polkadot/util",
+    "@polkadot/util-crypto",
+  ],
   async headers() {
     return [
       {

@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  submitBittensorAttestation,
+  type BittensorAttestation,
+} from "@/lib/bittensor-attest";
 import { hashIpAddress } from "@/lib/budget-guard";
 import {
+  attachOnchainAttestation,
   checkProofPublishRateLimit,
   getStoredProof,
   PROOF_TTL_SECONDS,
@@ -36,6 +41,27 @@ export async function POST(request: NextRequest) {
 
   try {
     const record = await saveStoredProof(rawBody, store);
+    let onchainAttestation: BittensorAttestation | null = record.onchainAttestation ?? null;
+
+    if (
+      !onchainAttestation &&
+      process.env.BITTENSOR_ATTESTOR_SEED?.trim() &&
+      process.env.BITTENSOR_ONCHAIN_ATTEST_ENABLED !== "false"
+    ) {
+      try {
+        onchainAttestation = await submitBittensorAttestation({
+          kind: record.kind,
+          verdict: record.receipt.verdict,
+          receiptHash: record.receiptHash,
+          timeoutMs: 18_000,
+        });
+        await attachOnchainAttestation(record.id, onchainAttestation, store);
+      } catch {
+        // Fail-open: never block /proof publishing if testnet wallet is unfunded or offline
+        onchainAttestation = null;
+      }
+    }
+
     return NextResponse.json(
       {
         id: record.id,
@@ -43,6 +69,7 @@ export async function POST(request: NextRequest) {
         receiptHash: record.receiptHash,
         kind: record.kind,
         expiresInDays: Math.round(PROOF_TTL_SECONDS / 86_400),
+        onchainAttestation,
       },
       { status: 201, headers: NO_STORE_HEADERS }
     );

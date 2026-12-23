@@ -10,6 +10,7 @@ import {
   ShieldQuestion,
   XCircle,
 } from "lucide-react";
+import type { BittensorAttestation } from "@/lib/bittensor-attest";
 import type { EmailProofReceipt } from "@/lib/dkim-verify";
 import { getStoredProof } from "@/lib/proof-store";
 import type { ProofReceipt } from "@/lib/schemas";
@@ -27,16 +28,54 @@ interface ProofPageProps {
   params: Promise<{ id: string }>;
 }
 
+function OnchainAttestationBar({
+  attestation,
+}: {
+  attestation?: BittensorAttestation | null;
+}) {
+  if (!attestation) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.08] bg-[#090A0D] px-3.5 py-2 font-mono text-xs text-[#8E939E]">
+        <span>Bittensor Onchain Attestation: Off-chain receipt (live proofs anchor via system.remark)</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-[#2EA06F]/35 bg-[#2EA06F]/[0.07] px-3.5 py-2.5 text-xs">
+      <div className="min-w-0 space-y-0.5 font-mono">
+        <div className="text-[#6EE7B7]">
+          Bittensor Testnet Anchored · Block #{attestation.blockNumber} · TX{" "}
+          {attestation.extrinsicHash.slice(0, 14)}...
+        </div>
+        <div className="truncate text-[#A1A5B0]">
+          Remark: {attestation.remarkPayload}
+        </div>
+      </div>
+      <a
+        href={attestation.explorerUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex shrink-0 items-center gap-1 rounded border border-[#2EA06F]/45 bg-[#090A0D] px-2.5 py-1 font-mono text-xs font-medium text-[#6EE7B7] hover:bg-[#2EA06F]/15"
+      >
+        Verify on Taostats Testnet
+        <ExternalLink className="h-3 w-3" />
+      </a>
+    </div>
+  );
+}
+
 function ClaimReceiptView({
   id,
   receipt,
   isBuiltinSnapshot,
   expiresAtUtc,
+  onchainAttestation,
 }: {
   id: string;
   receipt: ProofReceipt;
   isBuiltinSnapshot: boolean;
   expiresAtUtc: string | null;
+  onchainAttestation?: BittensorAttestation | null;
 }) {
   const verdictMeta =
     receipt.verdict === "VERIFIED"
@@ -241,6 +280,8 @@ function ClaimReceiptView({
               label={`QR code for proof ${id}`}
             />
           </div>
+
+          <OnchainAttestationBar attestation={onchainAttestation} />
         </div>
       </section>
 
@@ -291,10 +332,12 @@ function EmailReceiptView({
   id,
   receipt,
   expiresAtUtc,
+  onchainAttestation,
 }: {
   id: string;
   receipt: EmailProofReceipt;
   expiresAtUtc: string | null;
+  onchainAttestation?: BittensorAttestation | null;
 }) {
   const isVerified = receipt.verdict === "VERIFIED";
   const isRefuted = receipt.verdict === "REFUTED";
@@ -432,6 +475,8 @@ function EmailReceiptView({
             </div>
           </div>
         </div>
+
+        <OnchainAttestationBar attestation={onchainAttestation} />
       </div>
     </section>
   );
@@ -469,7 +514,7 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
               Proof Record Not Found or Expired
             </h1>
             <p className="mx-auto mt-2 max-w-[54ch] text-sm text-[#8E939E]">
-              Public Refract proofs are stored redacted for 30 days. Raw emails and recipient
+              Public Refract proofs are stored redacted for 60 days. Raw emails and recipient
               addresses are never retained on the server.
             </p>
             <Link
@@ -485,12 +530,14 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
             receipt={record.receipt as ProofReceipt}
             isBuiltinSnapshot={record.isBuiltinSnapshot}
             expiresAtUtc={record.expiresAtUtc}
+            onchainAttestation={record.onchainAttestation}
           />
         ) : (
           <EmailReceiptView
             id={record.id}
             receipt={record.receipt as EmailProofReceipt}
             expiresAtUtc={record.expiresAtUtc}
+            onchainAttestation={record.onchainAttestation}
           />
         )}
       </main>

@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { BittensorAttestation } from "./bittensor-attest";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
 import { resolveBudgetStore } from "./route-guard";
 import {
@@ -136,6 +137,7 @@ export interface StoredProofRecord {
   expiresAtUtc: string | null;
   isBuiltinSnapshot: boolean;
   receipt: ProofReceipt | StoredEmailProofReceipt;
+  onchainAttestation?: BittensorAttestation | null;
 }
 
 const RAW_EML_OR_PII_FORBIDDEN_KEYS = new Set([
@@ -317,7 +319,8 @@ function proofRedisKey(id: string): string {
 
 export async function saveStoredProof(
   rawInput: unknown,
-  store: BudgetStore = resolveBudgetStore()
+  store: BudgetStore = resolveBudgetStore(),
+  options?: { onchainAttestation?: BittensorAttestation | null }
 ): Promise<StoredProofRecord> {
   const violation = scanForbiddenContent(rawInput, "payload");
   if (violation) {
@@ -358,6 +361,7 @@ export async function saveStoredProof(
     expiresAtUtc: expiresAt.toISOString(),
     isBuiltinSnapshot: false,
     receipt: payload.receipt,
+    ...(options?.onchainAttestation ? { onchainAttestation: options.onchainAttestation } : {}),
   };
 
   const key = proofRedisKey(id);
@@ -365,12 +369,36 @@ export async function saveStoredProof(
   if (!created) {
     const existing = await store.getJson<StoredProofRecord>(key);
     if (existing && existing.serverCanonicalSha256 === canonicalSha256) {
+      if (!existing.onchainAttestation && options?.onchainAttestation) {
+        const updated: StoredProofRecord = {
+          ...existing,
+          onchainAttestation: options.onchainAttestation,
+        };
+        await store.setJson(key, updated, PROOF_TTL_SECONDS);
+        return updated;
+      }
       return existing;
     }
     throw new ProofStoreError("PROOF_ID_ALREADY_EXISTS", 409);
   }
 
   return record;
+}
+
+export async function attachOnchainAttestation(
+  id: string,
+  onchainAttestation: BittensorAttestation,
+  store: BudgetStore = resolveBudgetStore()
+): Promise<StoredProofRecord | null> {
+  const key = proofRedisKey(id);
+  const existing = await store.getJson<StoredProofRecord>(key);
+  if (!existing) return null;
+  const updated: StoredProofRecord = {
+    ...existing,
+    onchainAttestation,
+  };
+  await store.setJson(key, updated, PROOF_TTL_SECONDS);
+  return updated;
 }
 
 export async function getStoredProof(

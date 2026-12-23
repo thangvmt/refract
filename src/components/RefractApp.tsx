@@ -264,6 +264,7 @@ export function RefractApp({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
   const [publishedProofUrl, setPublishedProofUrl] = useState<string | null>(null);
+  const [publishedTxUrl, setPublishedTxUrl] = useState<string | null>(null);
   const [isPublishingProof, setIsPublishingProof] = useState(false);
   const [copiedProofUrl, setCopiedProofUrl] = useState(false);
   const [proofCardOpen, setProofCardOpen] = useState(false);
@@ -375,6 +376,7 @@ export function RefractApp({
     setIsLoading(true);
     setErrorBanner(null);
     setPublishedProofUrl(null);
+    setPublishedTxUrl(null);
     setCopiedProofUrl(false);
     try {
       const res = await fetch("/api/verify", {
@@ -753,7 +755,11 @@ export function RefractApp({
           ...(proofSignature ? { proofSignature } : {}),
         }),
       });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        onchainAttestation?: { explorerUrl?: string } | null;
+        error?: string;
+      };
       if (!res.ok || !data.url) {
         setErrorBanner(data.error ?? "Failed to publish /proof link.");
         return null;
@@ -761,6 +767,7 @@ export function RefractApp({
       const fullUrl =
         typeof window !== "undefined" ? `${window.location.origin}${data.url}` : data.url;
       setPublishedProofUrl(data.url);
+      setPublishedTxUrl(data.onchainAttestation?.explorerUrl ?? null);
       try {
         await navigator.clipboard.writeText(fullUrl);
         setCopiedProofUrl(true);
@@ -1344,6 +1351,17 @@ export function RefractApp({
                             className="inline-flex items-center gap-1 rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-1.5 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
                           >
                             Open {publishedProofUrl}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        {publishedTxUrl && (
+                          <a
+                            href={publishedTxUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-[#2EA06F]/45 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/15"
+                          >
+                            Taostats TX
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
