@@ -220,7 +220,7 @@ export async function fetchSpreadWithSn13(params: {
         keyword_mode: "any",
         limit: 5,
       },
-      params.timeoutMs ?? 8_000
+      params.timeoutMs ?? 15_000
     );
 
     if (res.status < 200 || res.status >= 300) {

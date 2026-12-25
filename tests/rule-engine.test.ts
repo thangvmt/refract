@@ -1054,4 +1054,146 @@ describe("deterministic rule engine", () => {
     expect(sec2026Fake.verdict).toBe("UNVERIFIED");
     expect(sec2026Fake.verdictReason).toContain(">365 days");
   });
+
+  it("binds per-pair effective dates on multi-date notices (P0-1: OKX ZENT/USDC Jan 4 vs ZENT/USDT Jan 7)", () => {
+    const okxMultiDate: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-24T02:58:23.726Z",
+      title: "OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+      bodyText:
+        "Affected trading pairs are as follows: ZENT/USDT, ZENT/USDC, ZENT/EUR, DEGEN/USDT, DEGEN/USDC, DEGEN/EUR, SCR/USDT, SCR/USDC, SCR/EUR Execution time: We will delist ZENT/USDC, ZENT/EUR, DEGEN/USDC, DEGEN/EUR, SCR/USDC and SCR/EUR at 8:00 am - 9:00 am UTC on January 4, 2027, and ZENT/USDT, DEGEN/USDT and SCR/USDT at 8:00 am - 9:00 am UTC on January 7, 2027.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+
+    const zentUsdtCorrect = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ZENT",
+        pair: "ZENT/USDT",
+        pairs: ["ZENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-07",
+        quote: "OKX will delist ZENT/USDT spot trading pair on January 7, 2027.",
+      },
+      okxMultiDate
+    );
+    expect(zentUsdtCorrect.verdict).toBe("VERIFIED");
+
+    const zentUsdtWrongDate = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ZENT",
+        pair: "ZENT/USDT",
+        pairs: ["ZENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-04",
+        quote: "OKX will delist ZENT/USDT spot trading pair on January 4, 2027.",
+      },
+      okxMultiDate
+    );
+    expect(zentUsdtWrongDate.verdict).toBe("REFUTED");
+
+    const zentUsdcCorrect = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ZENT",
+        pair: "ZENT/USDC",
+        pairs: ["ZENT/USDC"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-04",
+        quote: "OKX will delist ZENT/USDC spot trading pair on January 4, 2027.",
+      },
+      okxMultiDate
+    );
+    expect(zentUsdcCorrect.verdict).toBe("VERIFIED");
+
+    const mixedDatesClaim = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ZENT",
+        pair: "ZENT/USDC, ZENT/USDT",
+        pairs: ["ZENT/USDC", "ZENT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-04",
+        quote: "OKX will delist ZENT/USDC and ZENT/USDT spot trading pairs on January 4, 2027.",
+      },
+      okxMultiDate
+    );
+    expect(mixedDatesClaim.verdict).toBe("UNVERIFIED");
+    expect(mixedDatesClaim.verdictReason).toContain("multi-date notice");
+  });
+
+  it("blocks asymmetric spot/perp and token-withdrawal conflations (P0-2)", () => {
+    const bybitSpotPlatform: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-delist-sc-prime--art001/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "Delisting of SC/PRIME on Bybit",
+      bodyText:
+        "Bybit will delist the SC/PRIME trading pair from Bybit's Spot platform on Dec 31, 2026, at 8:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const fakePerpOnSpot = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "SC",
+        pair: "SC/USDT",
+        pairs: ["SC/USDT"],
+        scope: "ALL_FUTURES",
+        action: "DELISTING",
+        effectiveDate: "2026-12-31",
+        quote: "Bybit will delist SCUSDT perpetual contract on Dec 31, 2026.",
+      },
+      bybitSpotPlatform
+    );
+    expect(fakePerpOnSpot.verdict).toBe("UNVERIFIED");
+
+    const flexPerpNotice: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-23T09:58:19.000Z",
+      title: "Delisting of FLEXUSDT Perpetual Contract",
+      bodyText:
+        "Bybit will be delisting the FLEXUSDT Perpetual Contract at Dec 25, 2026, 10:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const withdrawalClaimOnPerp = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "FLEX",
+        pair: "FLEX/USDT",
+        pairs: ["FLEX/USDT"],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-25",
+        quote: "Bybit will delist the FLEX token and close withdrawals on Dec 25, 2026.",
+      },
+      flexPerpNotice
+    );
+    expect(withdrawalClaimOnPerp.verdict).toBe("UNVERIFIED");
+
+    const unspecifiedClaimOnPerp = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "FLEX",
+        pair: "FLEX/USDT",
+        pairs: ["FLEX/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-25",
+        quote: "Bybit will delist FLEX/USDT on Dec 25, 2026.",
+      },
+      flexPerpNotice
+    );
+    expect(unspecifiedClaimOnPerp.verdict).toBe("UNVERIFIED");
+    expect(unspecifiedClaimOnPerp.verdictReason).toContain("market class unspecified");
+  });
 });

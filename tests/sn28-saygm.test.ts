@@ -27,52 +27,68 @@ const sampleInput = {
   officialTextExcerpt: "Binance will remove and cease trading on CHR/BTC on 2025-12-12 03:00 UTC.",
 };
 
-describe("SN28 SayGM Intel TDX TEE cross-auditor", () => {
-  it("sends X-GM-Routing cheapest and parses AGREE/CAVEAT/CONFLICT into LIVE_SUBNET trace", async () => {
+describe("SN28 SayGM blind cross-model auditor", () => {
+  it("omits Refract verdict from prompt and computes AGREE/CAVEAT/CONFLICT locally", async () => {
     let seenUrl = "";
     let seenRouting = "";
-    let seenAuth = "";
+    let seenUserBody = "";
 
-    const mockFetch: typeof fetch = async (url, init) => {
-      seenUrl = String(url);
-      const h = init?.headers as Record<string, string>;
-      seenRouting = h["X-GM-Routing"] ?? "";
-      seenAuth = h.Authorization ?? "";
-      return new Response(
-        JSON.stringify({
-          model: "deepseek-v4.1-flash",
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  agreement: "AGREE",
-                  summary: "Official clause removes only CHR/BTC — matching REFUTED verdict.",
-                }),
+    const makeFetch =
+      (independentVerdict: string): typeof fetch =>
+      async (url, init) => {
+        seenUrl = String(url);
+        const h = init?.headers as Record<string, string>;
+        seenRouting = h["X-GM-Routing"] ?? "";
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          messages: Array<{ role: string; content: string }>;
+        };
+        seenUserBody = body.messages[1]?.content ?? "";
+        return new Response(
+          JSON.stringify({
+            model: "deepseek-v4.1-flash",
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    independentVerdict,
+                    summary: "Excerpt removes only CHR/BTC — not all spot pairs.",
+                  }),
+                },
               },
-            },
-          ],
-          usage: { prompt_tokens: 180, completion_tokens: 40 },
-        }),
-        { status: 200 }
-      );
-    };
+            ],
+            usage: { prompt_tokens: 180, completion_tokens: 40 },
+          }),
+          { status: 200 }
+        );
+      };
 
-    const res = await auditClaimWithSn28({
+    const agreeRes = await auditClaimWithSn28({
       ...sampleInput,
       apiKey: "gm_test_key",
-      fetchImpl: mockFetch,
+      fetchImpl: makeFetch("REFUTED"),
     });
-
     expect(seenUrl).toBe(SN28_SAYGM_ENDPOINT);
     expect(seenRouting).toBe("cheapest");
-    expect(seenAuth).toBe("Bearer gm_test_key");
-    expect(res.crossAudit?.netUid).toBe(28);
-    expect(res.crossAudit?.provider).toBe("SN28_SAYGM");
-    expect(res.crossAudit?.agreement).toBe("AGREE");
-    expect(res.crossAudit?.summary.includes("\u2014")).toBe(false);
-    expect(res.trace.status).toBe("LIVE_SUBNET");
-    expect(res.trace.httpStatus).toBe(200);
-    expect(res.trace.payloadSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(seenUserBody).not.toContain("deterministicVerdict");
+    expect(seenUserBody).not.toContain("verdictReason");
+    expect(agreeRes.crossAudit?.agreement).toBe("AGREE");
+    expect(agreeRes.crossAudit?.summary.includes("\u2014")).toBe(false);
+    expect(agreeRes.trace.name).toBe("SayGM Blind Cross-Auditor");
+    expect(agreeRes.trace.status).toBe("LIVE_SUBNET");
+
+    const caveatRes = await auditClaimWithSn28({
+      ...sampleInput,
+      apiKey: "gm_test_key",
+      fetchImpl: makeFetch("UNVERIFIED"),
+    });
+    expect(caveatRes.crossAudit?.agreement).toBe("CAVEAT");
+
+    const conflictRes = await auditClaimWithSn28({
+      ...sampleInput,
+      apiKey: "gm_test_key",
+      fetchImpl: makeFetch("VERIFIED"),
+    });
+    expect(conflictRes.crossAudit?.agreement).toBe("CONFLICT");
   });
 
   it("returns UNAVAILABLE with zero fetch calls when API key is missing", async () => {

@@ -143,6 +143,22 @@ const MUTANTS = [
     target: "    if (!baseCoveredInNotice) {",
     replacement: "    if (false && !baseCoveredInNotice) {",
   },
+  {
+    id: "M17_SKIP_MULTI_DATE_PAIR_BINDING",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable P0-1 per-pair effectiveDate binding on multi-date announcements",
+    target: "  const isMultiDateNotice = multiDateMap.distinctDates.length >= 2;",
+    replacement: "  const isMultiDateNotice = false && multiDateMap.distinctDates.length >= 2;",
+  },
+  {
+    id: "M18_ALLOW_ASYMMETRIC_PERP_SPOT_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable P0-2 asymmetric Perpetual/Futures vs unspecified/spot guard",
+    target: "  if (hasAsymmetricPerpMismatch) {",
+    replacement: "  if (false && hasAsymmetricPerpMismatch) {",
+  },
 ];
 
 const originals = new Map();

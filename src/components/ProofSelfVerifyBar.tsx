@@ -1,0 +1,293 @@
+"use client";
+
+import { useState } from "react";
+import { CheckCircle2, Copy, Database, Loader2, ShieldCheck, XCircle } from "lucide-react";
+
+interface OnchainVerifyResponse {
+  testnetRemark: {
+    available: boolean;
+    verified: boolean;
+    blockNumber: number | null;
+    blockHash: string | null;
+    extrinsicHash: string | null;
+    remarkPayload: string | null;
+    rpcEndpoint: string;
+    error?: string;
+  };
+  sn19FinneyAnchor: {
+    available: boolean;
+    verified: boolean;
+    blockNumber: number | null;
+    expectedBlockHash: string | null;
+    liveBlockHash: string | null;
+    rpcProvider: string;
+    latencyMs: number;
+    error?: string;
+  };
+}
+
+interface VaultVerifyResponse {
+  available: boolean;
+  verified: boolean;
+  bucket?: string;
+  objectKey?: string;
+  expectedSha256?: string;
+  fetchedSha256?: string;
+  shaMatch?: boolean;
+  receiptHashMatch?: boolean;
+  byteLength?: number;
+  latencyMs?: number;
+  envelope?: unknown;
+  reason?: string;
+  error?: string;
+}
+
+export function ProofSelfVerifyBar({
+  proofId,
+  hasOnchain,
+  hasHippius,
+  hasFinneyAnchor,
+  blockNumber,
+  extrinsicHash,
+  remarkPayload,
+  vaultBucket,
+  vaultKey,
+  vaultSha256,
+}: {
+  proofId: string;
+  hasOnchain: boolean;
+  hasHippius: boolean;
+  hasFinneyAnchor: boolean;
+  blockNumber?: number | null;
+  extrinsicHash?: string | null;
+  remarkPayload?: string | null;
+  vaultBucket?: string | null;
+  vaultKey?: string | null;
+  vaultSha256?: string | null;
+}) {
+  const [onchainLoading, setOnchainLoading] = useState(false);
+  const [onchainResult, setOnchainResult] = useState<OnchainVerifyResponse | null>(null);
+  const [vaultLoading, setVaultLoading] = useState(false);
+  const [vaultResult, setVaultResult] = useState<VaultVerifyResponse | null>(null);
+  const [showVaultJson, setShowVaultJson] = useState(false);
+  const [copiedTx, setCopiedTx] = useState(false);
+
+  async function handleVerifyOnchain() {
+    setOnchainLoading(true);
+    try {
+      const res = await fetch(`/api/proof/${encodeURIComponent(proofId)}/verify-onchain`);
+      const json = (await res.json()) as OnchainVerifyResponse;
+      setOnchainResult(json);
+    } catch {
+      setOnchainResult({
+        testnetRemark: {
+          available: hasOnchain,
+          verified: false,
+          blockNumber: blockNumber ?? null,
+          blockHash: null,
+          extrinsicHash: extrinsicHash ?? null,
+          remarkPayload: null,
+          rpcEndpoint: "wss://test.finney.opentensor.ai:443",
+          error: "NETWORK_ERROR",
+        },
+        sn19FinneyAnchor: {
+          available: hasFinneyAnchor,
+          verified: false,
+          blockNumber: null,
+          expectedBlockHash: null,
+          liveBlockHash: null,
+          rpcProvider: "SN19_BLOCKMACHINE",
+          latencyMs: 0,
+          error: "NETWORK_ERROR",
+        },
+      });
+    } finally {
+      setOnchainLoading(false);
+    }
+  }
+
+  async function handleVerifyVault() {
+    setVaultLoading(true);
+    try {
+      const res = await fetch(`/api/proof/${encodeURIComponent(proofId)}/verify-vault`);
+      const json = (await res.json()) as VaultVerifyResponse;
+      setVaultResult(json);
+    } catch {
+      setVaultResult({
+        available: hasHippius,
+        verified: false,
+        error: "NETWORK_ERROR",
+      });
+    } finally {
+      setVaultLoading(false);
+    }
+  }
+
+  async function handleCopyTx() {
+    if (!extrinsicHash) return;
+    try {
+      await navigator.clipboard.writeText(extrinsicHash);
+      setCopiedTx(true);
+      setTimeout(() => setCopiedTx(false), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted browsers
+    }
+  }
+
+  return (
+    <div className="mt-4 space-y-2.5">
+      {/* Onchain Testnet Remark + SN19 Blockmachine */}
+      <div className="rounded border border-[#2EA06F]/35 bg-[#2EA06F]/[0.06] px-3.5 py-3 text-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1 font-mono">
+            <div className="text-[#6EE7B7]">
+              {hasOnchain
+                ? `Bittensor Testnet Remark · Block #${blockNumber}`
+                : "Bittensor Testnet Remark: Off-chain receipt (live proofs anchor via system.remark)"}
+            </div>
+            {extrinsicHash && (
+              <div className="break-all text-[#A1A5B0]">TX: {extrinsicHash}</div>
+            )}
+            {remarkPayload && (
+              <div className="break-all text-[#8E939E]">Remark: {remarkPayload}</div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {extrinsicHash && (
+              <button
+                type="button"
+                onClick={() => void handleCopyTx()}
+                className="inline-flex items-center gap-1 rounded border border-white/[0.14] bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs text-[#D7D9DF] hover:border-white/[0.28]"
+              >
+                <Copy className="h-3 w-3" />
+                {copiedTx ? "Copied TX" : "Copy TX"}
+              </button>
+            )}
+            {(hasOnchain || hasFinneyAnchor) && (
+              <button
+                type="button"
+                disabled={onchainLoading}
+                onClick={() => void handleVerifyOnchain()}
+                className="inline-flex items-center gap-1.5 rounded border border-[#2EA06F]/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-[#6EE7B7] hover:bg-[#2EA06F]/15 disabled:opacity-50"
+              >
+                {onchainLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                {onchainLoading ? "Checking RPC..." : "Verify Onchain Live"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {onchainResult && (
+          <div className="mt-2.5 space-y-1.5 border-t border-white/[0.08] pt-2.5 font-mono text-xs">
+            {onchainResult.testnetRemark.available && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onchainResult.testnetRemark.verified ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" />
+                ) : (
+                  <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FCA5A5]" />
+                )}
+                <span className={onchainResult.testnetRemark.verified ? "text-[#6EE7B7]" : "text-[#FCA5A5]"}>
+                  Testnet RPC Read-Back: {onchainResult.testnetRemark.verified ? "VERIFIED" : "FAILED"}
+                </span>
+                <span className="break-all text-[#8E939E]">
+                  (Block #{onchainResult.testnetRemark.blockNumber ?? "-"}
+                  {onchainResult.testnetRemark.error ? `, ${onchainResult.testnetRemark.error}` : ""})
+                </span>
+              </div>
+            )}
+            {onchainResult.sn19FinneyAnchor.available && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onchainResult.sn19FinneyAnchor.verified ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" />
+                ) : (
+                  <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FCA5A5]" />
+                )}
+                <span className={onchainResult.sn19FinneyAnchor.verified ? "text-[#6EE7B7]" : "text-[#FCA5A5]"}>
+                  SN19 Blockmachine Hash Match:{" "}
+                  {onchainResult.sn19FinneyAnchor.verified ? "VERIFIED" : "MISMATCH"}
+                </span>
+                <span className="break-all text-[#8E939E]">
+                  (#{onchainResult.sn19FinneyAnchor.blockNumber ?? "-"} ·{" "}
+                  {onchainResult.sn19FinneyAnchor.latencyMs} ms)
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* SN75 Hippius Vault */}
+      <div className="rounded border border-sky-500/35 bg-sky-500/[0.06] px-3.5 py-3 text-xs">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1 font-mono">
+            <div className="text-sky-300">
+              {hasHippius
+                ? `SN75 Hippius S3 Vault · ${vaultBucket}/${vaultKey}`
+                : "SN75 Hippius S3 Vault: Redis 60d cache (live proofs archive to Hippius when configured)"}
+            </div>
+            {vaultSha256 && (
+              <div className="break-all text-[#A1A5B0]">Vault SHA-256: {vaultSha256}</div>
+            )}
+          </div>
+          {hasHippius && (
+            <button
+              type="button"
+              disabled={vaultLoading}
+              onClick={() => void handleVerifyVault()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-sky-500/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15 disabled:opacity-50"
+            >
+              {vaultLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Database className="h-3.5 w-3.5" />
+              )}
+              {vaultLoading ? "Reading SN75..." : "Verify & Read SN75 Vault"}
+            </button>
+          )}
+        </div>
+
+        {vaultResult && (
+          <div className="mt-2.5 space-y-2 border-t border-white/[0.08] pt-2.5 font-mono text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {vaultResult.verified ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FCA5A5]" />
+              )}
+              <span className={vaultResult.verified ? "text-[#6EE7B7]" : "text-[#FCA5A5]"}>
+                {vaultResult.verified
+                  ? `SN75 VAULT VERIFIED · SHA-256 MATCH (${vaultResult.byteLength} B · ${vaultResult.latencyMs} ms)`
+                  : `SN75 CHECK FAILED (${vaultResult.error ?? vaultResult.reason ?? "HASH_MISMATCH"})`}
+              </span>
+            </div>
+            {vaultResult.fetchedSha256 && (
+              <div className="break-all text-[#A1A5B0]">
+                Fetched SHA-256: {vaultResult.fetchedSha256}
+              </div>
+            )}
+            {vaultResult.envelope !== undefined && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowVaultJson((v) => !v)}
+                  className="text-sky-300 underline hover:text-sky-200"
+                >
+                  {showVaultJson ? "Hide verified SN75 JSON" : "View verified SN75 JSON"}
+                </button>
+                {showVaultJson && (
+                  <pre className="mt-2 max-h-64 overflow-auto rounded border border-white/[0.08] bg-[#090A0D] p-3 text-xs text-[#D7D9DF] break-all whitespace-pre-wrap">
+                    {JSON.stringify(vaultResult.envelope, null, 2)}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

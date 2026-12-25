@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   archiveProofToHippius,
+  fetchProofFromHippius,
   isHippiusConfigured,
+  signS3GetRequest,
   signS3PutRequest,
 } from "../src/lib/subnets/sn75-hippius";
 
@@ -11,7 +13,7 @@ describe("SN75 Hippius pure-Node AWS SigV4 proof vault", () => {
     vi.unstubAllEnvs();
   });
 
-  it("produces valid AWS4-HMAC-SHA256 headers and exact payload sha256", () => {
+  it("produces valid AWS4-HMAC-SHA256 PUT headers and exact payload sha256", () => {
     const body = Buffer.from(JSON.stringify({ ok: true }), "utf8");
     const expectedHash = createHash("sha256").update(body).digest("hex");
     const signed = signS3PutRequest({
@@ -34,19 +36,22 @@ describe("SN75 Hippius pure-Node AWS SigV4 proof vault", () => {
     );
   });
 
-  it("archives a PII-free proof envelope and returns HippiusArchive metadata", async () => {
+  it("archives a PII-free proof envelope and reads it back with verified SHA-256", async () => {
+    let storedBytes = Buffer.alloc(0);
     let capturedMethod = "";
     let capturedUrl = "";
-    let capturedBody = "";
-    let capturedAuth = "";
 
     const mockFetch: typeof fetch = async (url, init) => {
       capturedUrl = String(url);
       capturedMethod = String(init?.method ?? "");
-      capturedBody = Buffer.from(init?.body as Uint8Array).toString("utf8");
-      const h = init?.headers as Record<string, string>;
-      capturedAuth = h.Authorization ?? "";
-      return new Response("", { status: 200 });
+      if (capturedMethod === "PUT") {
+        storedBytes = Buffer.from(init?.body as Uint8Array);
+        return new Response("", { status: 200 });
+      }
+      if (capturedMethod === "GET") {
+        return new Response(storedBytes, { status: 200 });
+      }
+      return new Response("Bad Method", { status: 405 });
     };
 
     const result = await archiveProofToHippius({
@@ -60,20 +65,37 @@ describe("SN75 Hippius pure-Node AWS SigV4 proof vault", () => {
       now: new Date("2026-12-25T03:10:00.000Z"),
     });
 
-    expect(capturedMethod).toBe("PUT");
     expect(capturedUrl).toBe("https://s3.hippius.com/refract-proofs/proofs/proof001.json");
-    expect(capturedAuth.startsWith("AWS4-HMAC-SHA256 ")).toBe(true);
     expect(result.netUid).toBe(75);
     expect(result.provider).toBe("SN75_HIPPIUS");
     expect(result.status).toBe("LIVE_SUBNET");
-    expect(result.objectKey).toBe("proofs/proof001.json");
-    expect(result.sha256).toBe(
-      createHash("sha256").update(capturedBody, "utf8").digest("hex")
+
+    const getSigned = signS3GetRequest({
+      endpoint: "https://s3.hippius.com",
+      bucket: "refract-proofs",
+      objectKey: "proofs/proof001.json",
+      region: "decentralized",
+      accessKey: "ak_demo",
+      secretKey: "sk_demo",
+      now: new Date("2026-12-25T03:11:00.000Z"),
+    });
+    expect(getSigned.headers.Authorization).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=ak_demo\/20261225\/decentralized\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[a-f0-9]{64}$/
     );
-    expect(result.byteLength).toBe(Buffer.byteLength(capturedBody, "utf8"));
+
+    const fetched = await fetchProofFromHippius({
+      id: "proof001",
+      accessKey: "ak_demo",
+      secretKey: "sk_demo",
+      fetchImpl: mockFetch,
+    });
+    expect(fetched.ok).toBe(true);
+    expect(fetched.fetchedSha256).toBe(result.sha256);
+    expect(fetched.byteLength).toBe(result.byteLength);
+    expect(fetched.envelope.receiptHash).toBe("a".repeat(64));
   });
 
-  it("throws on non-2xx upload responses and respects isHippiusConfigured gating", async () => {
+  it("throws on non-2xx PUT/GET responses and respects isHippiusConfigured gating", async () => {
     vi.stubEnv("HIPPIUS_S3_ACCESS_KEY", "");
     vi.stubEnv("HIPPIUS_S3_SECRET_KEY", "");
     expect(isHippiusConfigured()).toBe(false);
@@ -97,5 +119,14 @@ describe("SN75 Hippius pure-Node AWS SigV4 proof vault", () => {
         fetchImpl: async () => new Response("Forbidden", { status: 403 }),
       })
     ).rejects.toThrow("HIPPIUS_S3_PUT_FAILED_HTTP_403");
+
+    await expect(
+      fetchProofFromHippius({
+        id: "proof404",
+        accessKey: "ak",
+        secretKey: "sk",
+        fetchImpl: async () => new Response("Not Found", { status: 404 }),
+      })
+    ).rejects.toThrow("HIPPIUS_S3_GET_FAILED_HTTP_404");
   });
 });

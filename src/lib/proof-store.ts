@@ -2,7 +2,11 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { z } from "zod";
 import type { BittensorAttestation } from "./bittensor-attest";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
-import type { HippiusArchive } from "./subnets/sn75-hippius";
+import {
+  fetchProofFromHippius,
+  isHippiusConfigured,
+  type HippiusArchive,
+} from "./subnets/sn75-hippius";
 import { resolveBudgetStore } from "./route-guard";
 import {
   FinneyAnchorSchema,
@@ -442,7 +446,45 @@ export async function getStoredProof(
     };
   }
 
-  return await store.getJson<StoredProofRecord>(proofRedisKey(cleanId));
+  const existing = await store.getJson<StoredProofRecord>(proofRedisKey(cleanId));
+  if (existing) return existing;
+
+  // Read-through fallback from permanent SN75 Hippius S3 archive if Redis entry expired
+  if (isHippiusConfigured()) {
+    try {
+      const fetched = await fetchProofFromHippius({ id: cleanId, timeoutMs: 8_000 });
+      const env = fetched.envelope;
+      if (env && env.receiptHash && env.receipt) {
+        const archive: HippiusArchive = {
+          netUid: 75,
+          provider: "SN75_HIPPIUS",
+          status: "LIVE_SUBNET",
+          endpoint: fetched.endpoint,
+          bucket: fetched.bucket,
+          objectKey: fetched.objectKey,
+          objectUrl: fetched.objectUrl,
+          sha256: fetched.fetchedSha256,
+          byteLength: fetched.byteLength,
+          archivedAtUtc: env.archivedAtUtc,
+          latencyMs: fetched.latencyMs,
+        };
+        return {
+          id: cleanId,
+          kind: env.kind === "EMAIL" ? "EMAIL" : "CLAIM",
+          receiptHash: env.receiptHash,
+          createdAtUtc: env.archivedAtUtc,
+          expiresAtUtc: null,
+          isBuiltinSnapshot: false,
+          receipt: env.receipt as ProofReceipt | StoredEmailProofReceipt,
+          decentralizedArchive: archive,
+        };
+      }
+    } catch {
+      // Fail-open cleanly to null when object does not exist in SN75
+    }
+  }
+
+  return null;
 }
 
 let memoryRateFallback: BudgetStore | null = null;

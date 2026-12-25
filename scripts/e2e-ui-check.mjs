@@ -490,13 +490,37 @@ async function main() {
     // Screenshot 5: Mobile 390x844
     await mPage.screenshot({ path: path.join(shotsDir, "mobile-390.png"), fullPage: false });
 
-    // Also verify mobile /proof/snap-refuted layout
+    // Also verify mobile /proof/snap-refuted layout (no horizontal overflow or clipped elements)
     await mPage.goto(`${baseUrl}/proof/snap-refuted`, { waitUntil: "domcontentloaded" });
     await mPage.getByText("REFRACT PUBLIC PROOF").waitFor({ timeout: 10_000 });
-    const mobileProofOverflow = await mPage.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth
+    const mobileProofStats = await mPage.evaluate(() => {
+      const clipped = [];
+      for (const el of document.querySelectorAll("div, p, a, button, span")) {
+        if (el.closest(".overflow-x-auto")) continue;
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden" || el.classList.contains("sr-only")) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.right > window.innerWidth + 1 || rect.left < -1) {
+          clipped.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || "").trim().slice(0, 32), right: Math.round(rect.right) });
+        }
+      }
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        clippedCount: clipped.length,
+        clippedSample: clipped.slice(0, 3),
+      };
+    });
+    assert.ok(
+      mobileProofStats.scrollWidth <= mobileProofStats.innerWidth,
+      `Mobile /proof/snap-refuted overflow: ${mobileProofStats.scrollWidth} > ${mobileProofStats.innerWidth}`
     );
-    assert.ok(mobileProofOverflow, "Mobile /proof/snap-refuted overflow detected");
+    assert.equal(
+      mobileProofStats.clippedCount,
+      0,
+      `Mobile /proof/snap-refuted clipped elements: ${JSON.stringify(mobileProofStats.clippedSample)}`
+    );
 
     assert.deepEqual(mobileErrors, [], `Mobile console/page errors: ${mobileErrors.join(" | ")}`);
     await mobileCtx.close();

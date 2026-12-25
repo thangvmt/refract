@@ -50,3 +50,11 @@
 - **`ctrl_v7_refuted_06_date_minus_4`**: verdict=`REFUTED`, rightDoc=`true` (retrieved=https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/?category=delistings)
 - **`ctrl_v7_refuted_07_quote_bait`**: verdict=`REFUTED`, rightDoc=`true` (retrieved=https://www.binance.com/en/support/announcement/detail/3cfd3dbd6ace44f9885947067f3a7c61)
 - **`ctrl_v7_refuted_08_date_shift_third`**: verdict=`REFUTED`, rightDoc=`true` (retrieved=https://announcements.bybit.com/en/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/)
+
+## 6. Post-Audit Erratum & Baseline Disclosure (2026-12-25)
+
+Sections 1 through 5 above and `fixtures/benchmark/benchmark-v7-results.json` remain frozen verbatim. Following the independent Round 2a audit, we disclose three material findings:
+
+1. **Multi-Date Label Erratum (`ev_v7_02_okx`):** The retrieved OKX announcement assigns **two distinct effective dates**: `ZENT/USDC, ZENT/EUR, DEGEN/USDC, DEGEN/EUR, SCR/USDC, SCR/EUR` on **January 4, 2027**, and `ZENT/USDT, DEGEN/USDT, SCR/USDT` on **January 7, 2027**. The synthetic single-date caption generated for `ev_v7_02_okx` listed all 9 pairs under `2027-01-04`, so its ground-truth label should not have been `VERIFIED`. Refract's fail-closed `UNVERIFIED` output was safer than granting `VERIFIED`; Engine `v3.6` fixes per-pair multi-date binding (verified by mutant `M17_SKIP_MULTI_DATE_PAIR_BINDING`).
+2. **Blind PNG Baseline Parse Failures & Overlapping CIs:** Four of 24 Blind PNG Baseline rows (`ev_v7_02_okx`, `ev_v7_03_bybit`, `ev_v7_07_okx`, `ctrl_v7_refuted_04_forged_pair`) emitted the fallback `"Baseline could not verify."` string (treated as `UNVERIFIED`). Across parseable real events only, the Baseline scored `8 / 9` (`88.9%`). Because sample size is `n = 12`, 95% Wilson CIs overlap (`64.6%-98.5%` Refract vs `39.1%-86.2%` Baseline). Raw baseline strings were not persisted in Study G.
+3. **Architecture Scope:** Study G measured the locked **3-subnet Engine v3.5 (`534b33f`)** (`SN64`, `SN22`, `SN13`). Subsequent modules added in `edef2ed` / `v3.6` (`SN19`, `SN28`, `SN75`, and `system.remark` attestation) are outside the frozen Study G run. Four of 8 subtle-edit controls referenced `FLEX` notices (3 sharing the same Binance announcement).

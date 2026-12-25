@@ -423,6 +423,64 @@ function stripNonEffectiveDatePhrases(text: string): string {
     );
 }
 
+const EFFECTIVE_DATE_TOKEN_SRC =
+  "(?:\\d{4}[-/]\\d{2}[-/]\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2},?\\s+\\d{4})";
+
+/**
+ * Extracts per-pair effective dates when an announcement assigns different effective
+ * dates to distinct subsets of trading pairs (e.g. OKX multi-date delistings).
+ */
+export function extractMultiDatePairMap(bodyText: string): {
+  distinctDates: string[];
+  pairToDate: Map<string, string>;
+} {
+  const cleaned = stripNonEffectiveDatePhrases(bodyText);
+  const sentences = cleaned.split(/(?<=[.!?\n])\s+|(?=\b(?:Execution\s+time|Listing\s+timeline|Effective\s+date|Schedule)\s*:)/i);
+  const pairToDate = new Map<string, string>();
+  const distinctDateSet = new Set<string>();
+  const dateRe = new RegExp(`\\b(${EFFECTIVE_DATE_TOKEN_SRC})\\b`, "gi");
+  const clauseTrigger =
+    /\b(?:will\s+(?:delist|list|remove|launch|suspend)|cease\s+trading|spot\s+trading\s+opens?|execution\s+time|listing\s+timeline)\b/i;
+
+  for (const sentence of sentences) {
+    if (!clauseTrigger.test(sentence)) continue;
+    const matches = [...sentence.matchAll(dateRe)];
+    if (matches.length === 0) continue;
+
+    let prevEnd = 0;
+    for (const m of matches) {
+      const iso = parseDateToken(m[1] ?? "");
+      if (!iso) {
+        prevEnd = (m.index ?? 0) + m[0].length;
+        continue;
+      }
+      const rawSegment = sentence.slice(prevEnd, m.index ?? 0);
+      const colonParts = rawSegment.split(/:\s*(?=[A-Za-z])/);
+      const segment = colonParts.length > 1 && extractPairsFromText(colonParts[colonParts.length - 1]).length > 0
+        ? colonParts[colonParts.length - 1]
+        : rawSegment;
+      const segPairs = extractPairsFromText(segment);
+      if (segPairs.length > 0) {
+        distinctDateSet.add(iso);
+        for (const p of segPairs) {
+          const prev = pairToDate.get(p);
+          if (!prev) {
+            pairToDate.set(p, iso);
+          } else if (prev !== iso) {
+            pairToDate.set(p, "AMBIGUOUS");
+          }
+        }
+      }
+      prevEnd = (m.index ?? 0) + m[0].length;
+    }
+  }
+
+  return {
+    distinctDates: Array.from(distinctDateSet).sort(),
+    pairToDate,
+  };
+}
+
 export function extractDateFromText(title: string, bodyText: string): string | null {
   const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
 
@@ -880,7 +938,9 @@ export function detectMarketClass(
   if (
     scope === "ALL_SPOT" ||
     titleMentionsSpot ||
-    /\bspot\s+trading\b|\bspot\s+pairs?\b/i.test(lead) ||
+    /\bspot\s+trading\b|\bspot\s+pairs?\b|\bspot\s+platform\b|\bspot\s+market\b|\bspot\s+grid\b/i.test(
+      lead
+    ) ||
     (!titleMentionsPerp && /[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}/.test(`${title} ${lead}`))
   ) {
     return "SPOT";
@@ -892,7 +952,10 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
   if (claim.action === "REGULATORY_ACTION") return "REGULATORY";
   const quote = claim.quote ?? "";
   const mentionsPerp = /\bperpetual\b|\bfutures\b|\bx-perp\b|\bperp\b/i.test(quote);
-  const mentionsSpot = /\bspot\b/i.test(quote);
+  const mentionsSpot =
+    /\bspot\b|\bclose\s+withdrawals?\b|\bsuspend\s+withdrawals?\b|\bdelist\s+(?:the\s+)?[A-Z0-9]{2,12}\s+token\b/i.test(
+      quote
+    );
   if (claim.scope === "ALL_FUTURES" || (mentionsPerp && !mentionsSpot)) {
     return "PERP_FUTURES";
   }
@@ -1084,15 +1147,41 @@ export function evaluateClaim(
   const hasCrossProductMismatch =
     (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT");
+  const hasAsymmetricPerpMismatch =
+    (officialMarketClass === "PERP_FUTURES" && claimMarketClass === "UNKNOWN") ||
+    (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "UNKNOWN");
+
+  // P0-1: Bind effectiveDate per pair when a notice specifies >= 2 distinct effective dates
+  const multiDateMap = extractMultiDatePairMap(source.bodyText);
+  const isMultiDateNotice = multiDateMap.distinctDates.length >= 2;
+  let effectiveOfficialDate = officialClaim.effectiveDate;
+  let multiDateAmbiguous = false;
+  if (isMultiDateNotice) {
+    if (claimedPairs.length === 0) {
+      multiDateAmbiguous = true;
+    } else {
+      const boundDates = claimedPairs.map((p) => multiDateMap.pairToDate.get(p) ?? null);
+      const allResolved = boundDates.every((d) => d !== null && d !== "AMBIGUOUS");
+      const uniqueBound = Array.from(new Set(boundDates.filter((d): d is string => Boolean(d))));
+      if (allResolved && uniqueBound.length === 1) {
+        effectiveOfficialDate = uniqueBound[0];
+        officialClaim.effectiveDate = effectiveOfficialDate;
+      } else {
+        multiDateAmbiguous = true;
+      }
+    }
+  }
 
   const dateMatches =
+    !multiDateAmbiguous &&
     claimedDate !== null &&
-    officialClaim.effectiveDate !== null &&
-    claimedDate === officialClaim.effectiveDate;
+    effectiveOfficialDate !== null &&
+    claimedDate === effectiveOfficialDate;
   const dateContradiction =
+    !multiDateAmbiguous &&
     claimedDate !== null &&
-    officialClaim.effectiveDate !== null &&
-    claimedDate !== officialClaim.effectiveDate;
+    effectiveOfficialDate !== null &&
+    claimedDate !== effectiveOfficialDate;
 
   const officialPairsListStr = Array.from(officialPairs).join(", ");
   const pairDiffs: FieldDiff[] =
@@ -1181,13 +1270,14 @@ export function evaluateClaim(
     {
       field: "effectiveDate",
       claimedValue: claimedDate,
-      officialValue: officialClaim.effectiveDate,
-      status:
-        claimedDate === null || officialClaim.effectiveDate === null
-          ? "MISSING"
-          : dateMatches
-            ? "MATCH"
-            : "MISMATCH",
+      officialValue: multiDateAmbiguous
+        ? `MULTIPLE (${multiDateMap.distinctDates.join(", ")})`
+        : officialClaim.effectiveDate,
+      status: multiDateAmbiguous || claimedDate === null || officialClaim.effectiveDate === null
+        ? "MISSING"
+        : dateMatches
+          ? "MATCH"
+          : "MISMATCH",
     },
   ];
 
@@ -1218,6 +1308,17 @@ export function evaluateClaim(
     return {
       verdict: "UNVERIFIED",
       verdictReason: `Fail-closed (wrong source document): retrieved notice date ${officialClaim.effectiveDate} is >365 days from claimed date ${claimedDate}.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0-1: Multi-date notice fail-closed when claimed pair(s) cannot resolve to a single effective date
+  if (multiDateAmbiguous) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (multi-date notice): official announcement specifies multiple effective dates (${multiDateMap.distinctDates.join(", ")}); cannot verify a single date across claimed pair(s).`,
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -1373,6 +1474,20 @@ export function evaluateClaim(
     return {
       verdict: "UNVERIFIED",
       verdictReason: `Fail-closed: official announcement does not establish an effective date matching ${claimedDate} (publication timestamp is not treated as an effective date).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0-2: Asymmetric Perpetual/Futures guard (never VERIFIED when only one side confirms perpetual/futures)
+  if (hasAsymmetricPerpMismatch) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        officialMarketClass === "PERP_FUTURES"
+          ? "Fail-closed (market class unspecified): official notice applies exclusively to Perpetual/Futures contracts, whereas the claim does not specify perpetual/futures scope."
+          : "Fail-closed (market class unconfirmed): claim specifies Perpetual/Futures, whereas the retrieved notice does not confirm perpetual/futures scope.",
       officialClaim,
       fieldDiffs,
       sourceProof,

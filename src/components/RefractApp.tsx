@@ -1395,8 +1395,17 @@ export function RefractApp({
                   {/* Lower Chamber: Primary Source Ground Truth */}
                   <div className="px-5 pb-5 pt-4 sm:px-6">
                     {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (
-                      <div className="mb-3 rounded border border-sky-500/35 bg-sky-500/[0.06] px-3 py-2 font-mono text-xs text-sky-300">
-                        SN28 SayGM TDX Audit ({receipt.crossAudit.agreement}): {receipt.crossAudit.summary}
+                      <div
+                        className={`mb-3 rounded border px-3 py-2 font-mono text-xs ${
+                          receipt.crossAudit.agreement === "CONFLICT"
+                            ? "border-[#E5484D]/50 bg-[#E5484D]/10 text-[#FCA5A5]"
+                            : receipt.crossAudit.agreement === "CAVEAT"
+                              ? "border-amber-500/45 bg-amber-500/10 text-amber-200"
+                              : "border-sky-500/35 bg-sky-500/[0.06] text-sky-300"
+                        }`}
+                      >
+                        SN28 Blind Cross-Model Audit ({receipt.crossAudit.agreement}):{" "}
+                        {receipt.crossAudit.summary}
                       </div>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">

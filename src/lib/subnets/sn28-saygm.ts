@@ -36,7 +36,6 @@ function estimateCostUsd(usage?: Sn28ChatResponse["usage"]): number | null {
   const prompt = usage.prompt_tokens ?? 0;
   const completion = usage.completion_tokens ?? 0;
   if (prompt === 0 && completion === 0) return null;
-  // Conservative estimate for deepseek-v4.1-flash routed via SN28 cheapest miner
   const est = (prompt * 0.14 + completion * 0.28) / 1_000_000;
   return Number(est.toFixed(6));
 }
@@ -49,8 +48,22 @@ function sanitizeAuditSummary(raw: string): string {
     .slice(0, 200);
 }
 
-function parseAuditJson(rawContent: string): {
-  agreement: CrossAudit["agreement"];
+function mapBlindAgreement(
+  independentVerdict: Verdict,
+  refractVerdict: Verdict
+): CrossAudit["agreement"] {
+  if (independentVerdict === refractVerdict) return "AGREE";
+  if (
+    (independentVerdict === "VERIFIED" && refractVerdict === "REFUTED") ||
+    (independentVerdict === "REFUTED" && refractVerdict === "VERIFIED")
+  ) {
+    return "CONFLICT";
+  }
+  return "CAVEAT";
+}
+
+function parseBlindAuditJson(rawContent: string): {
+  independentVerdict: Verdict;
   summary: string;
 } | null {
   let text = rawContent.trim();
@@ -63,16 +76,16 @@ function parseAuditJson(rawContent: string): {
 
   try {
     const parsed = JSON.parse(text.slice(start, end + 1)) as {
-      agreement?: unknown;
+      independentVerdict?: unknown;
+      verdict?: unknown;
       summary?: unknown;
     };
-    const ag = String(parsed.agreement ?? "").toUpperCase();
-    const agreement: CrossAudit["agreement"] =
-      ag === "AGREE" || ag === "CAVEAT" || ag === "CONFLICT" ? ag : "UNAVAILABLE";
+    const v = String(parsed.independentVerdict ?? parsed.verdict ?? "").toUpperCase();
+    if (v !== "VERIFIED" && v !== "REFUTED" && v !== "UNVERIFIED") return null;
     const summary =
       typeof parsed.summary === "string" ? sanitizeAuditSummary(parsed.summary) : "";
-    if (agreement === "UNAVAILABLE" || !summary) return null;
-    return { agreement, summary };
+    if (!summary) return null;
+    return { independentVerdict: v, summary };
   } catch {
     return null;
   }
@@ -88,7 +101,7 @@ function unavailableResult(
     crossAudit: null,
     trace: {
       netUid: 28,
-      name: "SayGM TEE Cross-Auditor",
+      name: "SayGM Blind Cross-Auditor",
       endpoint: SN28_SAYGM_ENDPOINT,
       status: "UNAVAILABLE",
       httpStatus,
@@ -101,9 +114,10 @@ function unavailableResult(
 }
 
 /**
- * Runs an independent cross-subnet adversarial audit via Bittensor SN28 SayGM
- * (Intel TDX confidential gateway) using a separate model family.
- * Strictly advisory: never alters Refract's deterministic verdict.
+ * Runs a BLIND independent cross-model audit via Bittensor SN28 SayGM.
+ * Refract's deterministic verdict is NEVER passed into the prompt, preventing
+ * confirmation bias. Agreement (AGREE / CAVEAT / CONFLICT) is computed locally.
+ * Advisory only: never mutates Refract's deterministic verdict.
  */
 export async function auditClaimWithSn28(input: {
   claim: ClaimFields;
@@ -131,11 +145,11 @@ export async function auditClaimWithSn28(input: {
   const excerpt = input.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 1400);
 
   const systemPrompt =
-    "You are an independent adversarial fact-check auditor running inside an Intel TDX enclave. " +
-    "Compare the deterministic verdict against the verbatim official announcement excerpt. " +
-    "Respond strictly in JSON with keys {\"agreement\":\"AGREE|CAVEAT|CONFLICT\",\"summary\":\"<=180 chars plain English, no em-dash\"}. " +
-    "Use AGREE if the clause clearly supports the verdict, CAVEAT if a conditional detail or scope nuance matters, CONFLICT if you spot a clear contradiction.";
+    "You are an independent blind fact-check auditor. " +
+    "You are NOT given any prior verdict. Judge ONLY whether the official announcement excerpt confirms, contradicts, or fails to establish the claim fields. " +
+    "Respond strictly in JSON: {\"independentVerdict\":\"VERIFIED|REFUTED|UNVERIFIED\",\"summary\":\"<=180 chars plain English, no em-dash\"}.";
 
+  // Strictly blind: do NOT include input.verdict or input.verdictReason
   const userPrompt = JSON.stringify({
     claim: {
       exchange: input.claim.exchange,
@@ -145,8 +159,6 @@ export async function auditClaimWithSn28(input: {
       action: input.claim.action,
       effectiveDate: input.claim.effectiveDate,
     },
-    deterministicVerdict: input.verdict,
-    verdictReason: input.verdictReason.slice(0, 320),
     officialTitle: input.sourceProof.title,
     officialUrl: input.sourceProof.officialUrl,
     officialExcerpt: excerpt,
@@ -178,7 +190,7 @@ export async function auditClaimWithSn28(input: {
     if (!res.ok) {
       return unavailableResult(
         model,
-        `SN28 HTTP ${res.status} (fail-open advisory audit)`,
+        `SN28 HTTP ${res.status} (fail-open blind cross-audit)`,
         latencyMs,
         res.status
       );
@@ -186,7 +198,7 @@ export async function auditClaimWithSn28(input: {
 
     const parsedBody = JSON.parse(rawBody) as Sn28ChatResponse;
     const content = parsedBody.choices?.[0]?.message?.content ?? "";
-    const parsedAudit = parseAuditJson(content);
+    const parsedAudit = parseBlindAuditJson(content);
     if (!parsedAudit) {
       return unavailableResult(
         model,
@@ -196,6 +208,7 @@ export async function auditClaimWithSn28(input: {
       );
     }
 
+    const agreement = mapBlindAgreement(parsedAudit.independentVerdict, input.verdict);
     const usedModel = parsedBody.model || model;
     const actualCostUsd = estimateCostUsd(parsedBody.usage);
     const crossAudit: CrossAudit = {
@@ -203,8 +216,8 @@ export async function auditClaimWithSn28(input: {
       provider: "SN28_SAYGM",
       status: "LIVE_SUBNET",
       model: usedModel,
-      agreement: parsedAudit.agreement,
-      summary: parsedAudit.summary,
+      agreement,
+      summary: `Blind verdict ${parsedAudit.independentVerdict}: ${parsedAudit.summary}`.slice(0, 200),
       latencyMs,
       actualCostUsd,
     };
@@ -213,20 +226,20 @@ export async function auditClaimWithSn28(input: {
       crossAudit,
       trace: {
         netUid: 28,
-        name: "SayGM TEE Cross-Auditor",
+        name: "SayGM Blind Cross-Auditor",
         endpoint: SN28_SAYGM_ENDPOINT,
         status: "LIVE_SUBNET",
         httpStatus: res.status,
         latencyMs,
         actualCostUsd,
         payloadSha256: sha256Hex(rawBody),
-        role: `Intel TDX cross-model audit (${usedModel} -> ${parsedAudit.agreement})`,
+        role: `Blind cross-model audit (${usedModel}: ${parsedAudit.independentVerdict} -> ${agreement})`,
       },
     };
   } catch {
     return unavailableResult(
       model,
-      "SN28 timeout or network error (fail-open advisory audit)",
+      "SN28 timeout or network error (fail-open blind cross-audit)",
       Math.max(0, Date.now() - startedAt),
       null
     );

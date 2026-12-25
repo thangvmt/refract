@@ -231,3 +231,173 @@ export async function archiveProofToHippius(params: {
     latencyMs,
   };
 }
+
+export interface HippiusEnvelope {
+  schema?: string;
+  id: string;
+  kind: "CLAIM" | "EMAIL";
+  receiptHash: string;
+  archivedAtUtc: string;
+  receipt: unknown;
+}
+
+export interface HippiusFetchResult {
+  ok: true;
+  endpoint: string;
+  bucket: string;
+  objectKey: string;
+  objectUrl: string;
+  fetchedSha256: string;
+  byteLength: number;
+  latencyMs: number;
+  envelope: HippiusEnvelope;
+}
+
+/**
+ * Pure-Node AWS Signature V4 signer for Hippius (SN75) S3-compatible GET requests.
+ */
+export function signS3GetRequest(params: {
+  endpoint: string;
+  bucket: string;
+  objectKey: string;
+  region: string;
+  accessKey: string;
+  secretKey: string;
+  now?: Date;
+}): {
+  url: string;
+  headers: Record<string, string>;
+} {
+  const parsed = new URL(params.endpoint);
+  const host = parsed.host;
+  const payloadSha256 = sha256Hex("");
+  const { amzDate, dateStamp } = formatAmzDate(params.now ?? new Date());
+
+  const cleanBucket = params.bucket.replace(/^\/+|\/+$/g, "");
+  const cleanKey = params.objectKey.replace(/^\/+/, "");
+  const canonicalUri = `/${encodeS3Path(`${cleanBucket}/${cleanKey}`)}`;
+  const url = `${parsed.protocol}//${host}${canonicalUri}`;
+
+  const canonicalHeaders =
+    `host:${host}\n` +
+    `x-amz-content-sha256:${payloadSha256}\n` +
+    `x-amz-date:${amzDate}\n`;
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+
+  const canonicalRequest = [
+    "GET",
+    canonicalUri,
+    "",
+    canonicalHeaders,
+    signedHeaders,
+    payloadSha256,
+  ].join("\n");
+
+  const credentialScope = `${dateStamp}/${params.region}/s3/aws4_request`;
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+
+  const kDate = hmacSha256(`AWS4${params.secretKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, params.region);
+  const kService = hmacSha256(kRegion, "s3");
+  const kSigning = hmacSha256(kService, "aws4_request");
+  const signature = createHmac("sha256", kSigning)
+    .update(stringToSign, "utf8")
+    .digest("hex");
+
+  const authorization =
+    `AWS4-HMAC-SHA256 Credential=${params.accessKey}/${credentialScope}, ` +
+    `SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+  return {
+    url,
+    headers: {
+      Authorization: authorization,
+      "x-amz-content-sha256": payloadSha256,
+      "x-amz-date": amzDate,
+    },
+  };
+}
+
+/**
+ * Reads back a proof archive from Bittensor SN75 Hippius S3-compatible storage
+ * using signed GET and computes the exact SHA-256 of the returned object bytes.
+ */
+export async function fetchProofFromHippius(params: {
+  id: string;
+  endpoint?: string;
+  region?: string;
+  bucket?: string;
+  objectKey?: string;
+  accessKey?: string;
+  secretKey?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+}): Promise<HippiusFetchResult> {
+  const endpoint = (
+    params.endpoint ??
+    process.env.HIPPIUS_S3_ENDPOINT?.trim() ??
+    SN75_HIPPIUS_DEFAULT_ENDPOINT
+  ).replace(/\/+$/, "");
+  const region =
+    params.region ??
+    process.env.HIPPIUS_S3_REGION?.trim() ??
+    SN75_HIPPIUS_DEFAULT_REGION;
+  const bucket =
+    params.bucket ??
+    process.env.HIPPIUS_S3_BUCKET?.trim() ??
+    SN75_HIPPIUS_DEFAULT_BUCKET;
+  const objectKey = params.objectKey ?? `proofs/${params.id}.json`;
+  const accessKey =
+    params.accessKey ?? process.env.HIPPIUS_S3_ACCESS_KEY?.trim() ?? "";
+  const secretKey =
+    params.secretKey ?? process.env.HIPPIUS_S3_SECRET_KEY?.trim() ?? "";
+
+  if (!accessKey || !secretKey) {
+    throw new Error("HIPPIUS_S3_CREDENTIALS_MISSING");
+  }
+
+  const signed = signS3GetRequest({
+    endpoint,
+    bucket,
+    objectKey,
+    region,
+    accessKey,
+    secretKey,
+    now: params.now,
+  });
+
+  const startedAt = Date.now();
+  const fetchFn = params.fetchImpl ?? fetch;
+  const res = await fetchFn(signed.url, {
+    method: "GET",
+    headers: signed.headers,
+    signal: AbortSignal.timeout(params.timeoutMs ?? 8000),
+  });
+  const latencyMs = Math.max(0, Date.now() - startedAt);
+
+  if (!res.ok) {
+    throw new Error(`HIPPIUS_S3_GET_FAILED_HTTP_${res.status}`);
+  }
+
+  const rawBuf = Buffer.from(await res.arrayBuffer());
+  const fetchedSha256 = sha256Hex(rawBuf);
+  const envelope = JSON.parse(rawBuf.toString("utf8")) as HippiusEnvelope;
+
+  return {
+    ok: true,
+    endpoint,
+    bucket,
+    objectKey,
+    objectUrl: signed.url,
+    fetchedSha256,
+    byteLength: rawBuf.byteLength,
+    latencyMs,
+    envelope,
+  };
+}

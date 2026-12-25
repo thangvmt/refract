@@ -15,6 +15,7 @@ import type { EmailProofReceipt } from "@/lib/dkim-verify";
 import { getStoredProof } from "@/lib/proof-store";
 import type { ProofReceipt } from "@/lib/schemas";
 import type { HippiusArchive } from "@/lib/subnets/sn75-hippius";
+import { ProofSelfVerifyBar } from "@/components/ProofSelfVerifyBar";
 import {
   QrCodeSvg,
   RefractPrismMark,
@@ -27,77 +28,6 @@ export const dynamic = "force-dynamic";
 
 interface ProofPageProps {
   params: Promise<{ id: string }>;
-}
-
-function OnchainAttestationBar({
-  attestation,
-}: {
-  attestation?: BittensorAttestation | null;
-}) {
-  if (!attestation) {
-    return (
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.08] bg-[#090A0D] px-3.5 py-2 font-mono text-xs text-[#8E939E]">
-        <span>Bittensor Onchain Attestation: Off-chain receipt (live proofs anchor via system.remark)</span>
-      </div>
-    );
-  }
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-[#2EA06F]/35 bg-[#2EA06F]/[0.07] px-3.5 py-2.5 text-xs">
-      <div className="min-w-0 space-y-0.5 font-mono">
-        <div className="text-[#6EE7B7]">
-          Bittensor Testnet Anchored · Block #{attestation.blockNumber} · TX{" "}
-          {attestation.extrinsicHash.slice(0, 14)}...
-        </div>
-        <div className="truncate text-[#A1A5B0]">
-          Remark: {attestation.remarkPayload}
-        </div>
-      </div>
-      <a
-        href={attestation.explorerUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex shrink-0 items-center gap-1 rounded border border-[#2EA06F]/45 bg-[#090A0D] px-2.5 py-1 font-mono text-xs font-medium text-[#6EE7B7] hover:bg-[#2EA06F]/15"
-      >
-        Verify on Taostats Testnet
-        <ExternalLink className="h-3 w-3" />
-      </a>
-    </div>
-  );
-}
-
-function SN75HippiusVaultBar({
-  archive,
-}: {
-  archive?: HippiusArchive | null;
-}) {
-  if (!archive) {
-    return (
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.08] bg-[#090A0D] px-3.5 py-2 font-mono text-xs text-[#8E939E]">
-        <span>SN75 Hippius Permanent Vault: Redis 60d cache (live proofs archive to S3/IPFS when configured)</span>
-      </div>
-    );
-  }
-  return (
-    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded border border-sky-500/35 bg-sky-500/[0.06] px-3.5 py-2.5 text-xs">
-      <div className="min-w-0 space-y-0.5 font-mono">
-        <div className="text-sky-300">
-          SN75 Hippius Archived · {archive.bucket}/{archive.objectKey} · {archive.latencyMs} ms
-        </div>
-        <div className="truncate text-[#A1A5B0]">
-          Vault SHA-256: {archive.sha256} ({archive.byteLength} B)
-        </div>
-      </div>
-      <a
-        href={archive.objectUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex shrink-0 items-center gap-1 rounded border border-sky-500/45 bg-[#090A0D] px-2.5 py-1 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15"
-      >
-        Open Hippius S3
-        <ExternalLink className="h-3 w-3" />
-      </a>
-    </div>
-  );
 }
 
 function ClaimReceiptView({
@@ -292,10 +222,10 @@ function ClaimReceiptView({
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
-            <div className="space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
-              <div>SHA-256: {receipt.receiptHash}</div>
+            <div className="min-w-0 flex-1 space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
+              <div className="break-all">SHA-256: {receipt.receiptHash}</div>
               {receipt.spread.sampleSizeN > 0 && (
-                <div className="text-[#D7D9DF]">
+                <div className="break-words text-[#D7D9DF]">
                   SN13 X Spread: {receipt.spread.sampleSizeN} sampled posts
                   {receipt.spread.firstSeenUtc
                     ? ` · earliest ${receipt.spread.firstSeenUtc.slice(0, 16)}Z`
@@ -304,11 +234,20 @@ function ClaimReceiptView({
                 </div>
               )}
               {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (
-                <div className="text-sky-300">
-                  SN28 SayGM TDX Audit ({receipt.crossAudit.agreement}): {receipt.crossAudit.summary}
+                <div
+                  className={
+                    receipt.crossAudit.agreement === "CONFLICT"
+                      ? "rounded border border-[#E5484D]/50 bg-[#E5484D]/10 px-2.5 py-1.5 break-words text-[#FCA5A5]"
+                      : receipt.crossAudit.agreement === "CAVEAT"
+                        ? "rounded border border-amber-500/45 bg-amber-500/10 px-2.5 py-1.5 break-words text-amber-200"
+                        : "break-words text-sky-300"
+                  }
+                >
+                  SN28 Blind Cross-Model Audit ({receipt.crossAudit.agreement}):{" "}
+                  {receipt.crossAudit.summary}
                 </div>
               )}
-              <div>
+              <div className="break-words">
                 Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
                 {isBuiltinSnapshot
                   ? " · Permanent Preset"
@@ -326,8 +265,18 @@ function ClaimReceiptView({
             />
           </div>
 
-          <OnchainAttestationBar attestation={onchainAttestation} />
-          <SN75HippiusVaultBar archive={decentralizedArchive} />
+          <ProofSelfVerifyBar
+            proofId={id}
+            hasOnchain={Boolean(onchainAttestation)}
+            hasHippius={Boolean(decentralizedArchive)}
+            hasFinneyAnchor={Boolean(receipt.finneyAnchor)}
+            blockNumber={onchainAttestation?.blockNumber}
+            extrinsicHash={onchainAttestation?.extrinsicHash}
+            remarkPayload={onchainAttestation?.remarkPayload}
+            vaultBucket={decentralizedArchive?.bucket}
+            vaultKey={decentralizedArchive?.objectKey}
+            vaultSha256={decentralizedArchive?.sha256}
+          />
         </div>
       </section>
 
@@ -425,7 +374,9 @@ function EmailReceiptView({
             </span>
             {receipt.finneyAnchor && (
               <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-0.5 font-mono text-xs text-[#6EE7B7] tabular-nums">
-                Finney #{receipt.finneyAnchor.blockNumber}
+                {receipt.finneyAnchor.rpcProvider === "SN19_BLOCKMACHINE"
+                  ? `SN19 Finney #${receipt.finneyAnchor.blockNumber}`
+                  : `Finney #${receipt.finneyAnchor.blockNumber}`}
               </span>
             )}
           </div>
@@ -524,8 +475,18 @@ function EmailReceiptView({
           </div>
         </div>
 
-        <OnchainAttestationBar attestation={onchainAttestation} />
-        <SN75HippiusVaultBar archive={decentralizedArchive} />
+        <ProofSelfVerifyBar
+          proofId={id}
+          hasOnchain={Boolean(onchainAttestation)}
+          hasHippius={Boolean(decentralizedArchive)}
+          hasFinneyAnchor={Boolean(receipt.finneyAnchor)}
+          blockNumber={onchainAttestation?.blockNumber}
+          extrinsicHash={onchainAttestation?.extrinsicHash}
+          remarkPayload={onchainAttestation?.remarkPayload}
+          vaultBucket={decentralizedArchive?.bucket}
+          vaultKey={decentralizedArchive?.objectKey}
+          vaultSha256={decentralizedArchive?.sha256}
+        />
       </div>
     </section>
   );

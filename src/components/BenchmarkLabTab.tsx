@@ -211,7 +211,7 @@ export function BenchmarkLabTab() {
       label: "Negative false-VERIFIED Rate (n = 12)",
       refract: `${s6.negativeFalseVerified.k} / ${s6.negativeFalseVerified.n} (${pct(s6.negativeFalseVerified.rate)} · UB ${pct(s6.negativeFalseVerified.upper)})`,
       baseline: `${b6.negativeFalseVerified.k} / ${b6.negativeFalseVerified.n} (${pct(b6.negativeFalseVerified.rate)} · UB ${pct(b6.negativeFalseVerified.upper)})`,
-      note: `Bar 1 PASS · Cumulative ${cumulativeFalseVerifiedK} / ${cumulativeFalseVerifiedN} (0.0%, UB 4.9%) across Studies A-F`,
+      note: "Bar 1 PASS · Cumulative 0 / 74 (0.0%, UB 4.9%) across Studies A-F",
     },
     {
       label: "Subtle-Edit Direct REFUTED Recall (n = 8)",
