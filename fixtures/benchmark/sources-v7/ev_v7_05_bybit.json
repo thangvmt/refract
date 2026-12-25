@@ -1,0 +1,11 @@
+{
+  "event_id": "ev_v7_05_bybit",
+  "freshness_tier": "PRIMARY_48H",
+  "feed_page": 1,
+  "official_url": "https://announcements.bybit.com/en/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-23T09:58:19.000Z",
+  "title": "Delisting of FLEXUSDT Perpetual Contract",
+  "archived_excerpt": "BYBIT will delist FLEX/USDT (Perpetual Contract) effective 2026-12-25. Reference notice: Delisting of FLEXUSDT Perpetual Contract",
+  "body_text": "Bybit will be delisting the FLEXUSDT Perpetual Contract at Dec 25, 2026, 10:00AM UTC. Please note the following: - The FLEXUSDT Perpetual Contract will be delisted and trading will no longer be supported. - All active orders and conditional orders for the FLEXUSDT Perpetual Contract will be automatically canceled. - Any open positions in the FLEXUSDT Perpetual Contract will be automatically closed. The closing price will be based on the average index price in the 30 minutes prior to the delisting. - The FLEXUSDT Perpetual Contract will be delisted and no longer supported on Trading Bots. - All unfilled orders for the FLEXUSDT Perpetual Contract in Copy Trading will be automatically canceled. If you have any questions, please feel free to contact our [Customer Support](https://www.bybit.com/en/help-center/s/webform). Thank you for your continued support."
+}

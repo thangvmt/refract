@@ -1,0 +1,658 @@
+{
+  "schemaVersion": "7.0-study-g",
+  "engineCommit": "534b33f",
+  "runTimestampUtc": "2026-12-25T02:23:39.726Z",
+  "primary48hCutoffIso": "2026-12-23T02:23:39.726Z",
+  "secondary14dCutoffIso": "2026-12-11T02:23:39.726Z",
+  "backfill45dCutoffIso": "2026-11-10T02:23:39.726Z",
+  "disjointFromABCDEF": true,
+  "counts": {
+    "realEvents": 12,
+    "primary48hRealEvents": 8,
+    "secondary14dRealEvents": 4,
+    "backfill45dRealEvents": 0,
+    "subtleEditRefuted": 8,
+    "missingSourceUnverified": 4,
+    "total": 24
+  },
+  "events": [
+    {
+      "event_id": "ev_v7_01_binance",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "feed_page": 1,
+      "official_url": "https://www.binance.com/en/support/announcement/detail/3cfd3dbd6ace44f9885947067f3a7c61",
+      "published_utc": "2026-12-23T08:45:02.223Z",
+      "archived_excerpt": "Fellow Binancians, Binance Futures will close all positions and conduct an automatic settlement the following perpetual contract(s) as below: 2026-12-29 15:30 (UTC) : USDⓈ-M FLEXUSDT TradFi Perpetual Contract The contracts will be delisted after the settlement is complete.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-29",
+        "quote": "Fellow Binancians, Binance Futures will close all positions and conduct an automatic settlement the following perpetual contract(s) as below: 2026-12-29 15:30 (UTC) : USDⓈ-M FLEXUSDT TradFi Perpetual Contract The contracts will be delisted after the settlement is complete."
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_01_binance.png",
+      "screenshot_sha256": "6b351149b7e8019ebbf3910da8e6d3f2b0483903959ade8de1853243b5c16e1b"
+    },
+    {
+      "event_id": "ev_v7_02_okx",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      "published_utc": "2026-12-24T02:58:23.726Z",
+      "archived_excerpt": "OKX will delist ZENT/USDT, ZENT/USDC, ZENT/EUR, DEGEN/USDT, DEGEN/USDC, DEGEN/EUR, SCR/USDT, SCR/USDC, SCR/EUR (trading) effective 2027-01-04. Reference notice: OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZENT",
+        "pair": "ZENT/USDT",
+        "pairs": [
+          "ZENT/USDT",
+          "ZENT/USDC",
+          "ZENT/EUR",
+          "DEGEN/USDT",
+          "DEGEN/USDC",
+          "DEGEN/EUR",
+          "SCR/USDT",
+          "SCR/USDC",
+          "SCR/EUR"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2027-01-04",
+        "quote": "OKX will delist ZENT/USDT, ZENT/USDC, ZENT/EUR, DEGEN/USDT, DEGEN/USDC, DEGEN/EUR, SCR/USDT, SCR/USDC, SCR/EUR (trading) effective 2027-01-04. Reference notice: OKX to delist ZENT, DEGEN and SCR spot trading pairs"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_02_okx.png",
+      "screenshot_sha256": "e7b2c2d2b3598b642b50d84b71611b0a899be457a0c600a151afe511e831cd21"
+    },
+    {
+      "event_id": "ev_v7_03_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+      "published_utc": "2026-12-23T11:39:12.000Z",
+      "archived_excerpt": "BYBIT will delist PYTH/USDC, 2Z/USDC (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PYTH",
+        "pair": "PYTH/USDC",
+        "pairs": [
+          "PYTH/USDC",
+          "2Z/USDC"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-31",
+        "quote": "BYBIT will delist PYTH/USDC, 2Z/USDC (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_03_bybit.png",
+      "screenshot_sha256": "9ae8664ab74c56f36f21732d92109e0ef95beb11635513cb597f66fabdb7b3ec"
+    },
+    {
+      "event_id": "ev_v7_04_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+      "published_utc": "2026-12-23T11:34:37.000Z",
+      "archived_excerpt": "BYBIT will delist SC/USDT, PRIME/USDT (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Token(s) on Dec 31, 2026",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "SC",
+        "pair": "SC/USDT",
+        "pairs": [
+          "SC/USDT",
+          "PRIME/USDT"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-31",
+        "quote": "BYBIT will delist SC/USDT, PRIME/USDT (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Token(s) on Dec 31, 2026"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_04_bybit.png",
+      "screenshot_sha256": "f21988e4da2ddce5d1293708e38f5a4e77caceef429449b5e15a3a8f8af95ec7"
+    },
+    {
+      "event_id": "ev_v7_05_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/",
+      "published_utc": "2026-12-23T09:58:19.000Z",
+      "archived_excerpt": "BYBIT will delist FLEX/USDT (Perpetual Contract) effective 2026-12-25. Reference notice: Delisting of FLEXUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-25",
+        "quote": "BYBIT will delist FLEX/USDT (Perpetual Contract) effective 2026-12-25. Reference notice: Delisting of FLEXUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_05_bybit.png",
+      "screenshot_sha256": "1dbda807d793d026a5004612d667748339c99f30761ed9697f403934a6dc3368"
+    },
+    {
+      "event_id": "ev_v7_06_binance",
+      "split": "study_g_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BINANCE",
+      "feed_page": 1,
+      "official_url": "https://www.binance.com/en/support/announcement/detail/90398ab833ac40a19203b2f75474c107",
+      "published_utc": "2026-12-22T07:40:03.229Z",
+      "archived_excerpt": "BINANCE will delist INIT (trading) effective 2026-12-22. Reference notice: Binance Margin Will Delist INIT on 2026-12-22",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "INIT",
+        "pair": null,
+        "pairs": [],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-22",
+        "quote": "BINANCE will delist INIT (trading) effective 2026-12-22. Reference notice: Binance Margin Will Delist INIT on 2026-12-22"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_06_binance.png",
+      "screenshot_sha256": "2e5fa02bd4a6a1f55611a9fe2ad369cfda525658b741db35fc3c6c7adc0a57b9"
+    },
+    {
+      "event_id": "ev_v7_07_okx",
+      "split": "study_g_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "feed_page": 1,
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xkuaishou-xbili-and-more-for-spot-trading",
+      "published_utc": "2026-12-16T09:00:23.858Z",
+      "archived_excerpt": "OKX will list XKUAISHOU/USDT, XBILI/USDT, XCRML/USDT, XMEITUAN/USDT, XDIS/USDT, XDJT/USDT, XILMN/USDT, XNVDA/USDT (SPECIFIC_PAIR) effective 2026-12-17. Reference notice: OKX to list Unified Tokenized Stocks xKUAISHOU, xBILI and more for spot trading",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XKUAISHOU",
+        "pair": "XKUAISHOU/USDT",
+        "pairs": [
+          "XKUAISHOU/USDT",
+          "XBILI/USDT",
+          "XCRML/USDT",
+          "XMEITUAN/USDT",
+          "XDIS/USDT",
+          "XDJT/USDT",
+          "XILMN/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will list XKUAISHOU/USDT, XBILI/USDT, XCRML/USDT, XMEITUAN/USDT, XDIS/USDT, XDJT/USDT, XILMN/USDT, XNVDA/USDT (SPECIFIC_PAIR) effective 2026-12-17. Reference notice: OKX to list Unified Tokenized Stocks xKUAISHOU, xBILI and more for spot trading"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_07_okx.png",
+      "screenshot_sha256": "5cb4350d71bad730c96c3c2a3cd48c2fda5e36eb1cd6990d40adb2bd26d63340"
+    },
+    {
+      "event_id": "ev_v7_08_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-cibrusdt-on-bybit-tradfi-perpetual-on-dec-23-2026-11-00am-utc--art8c1cde60b921/",
+      "published_utc": "2026-12-23T09:54:18.000Z",
+      "archived_excerpt": "BYBIT will list CIBR/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of CIBRUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "CIBR",
+        "pair": "CIBR/USDT",
+        "pairs": [
+          "CIBR/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "BYBIT will list CIBR/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of CIBRUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_08_bybit.png",
+      "screenshot_sha256": "62d9171f0532198d305e7e938399c29e640c18f79f88e5b7a7b98c3a017d3f6a"
+    },
+    {
+      "event_id": "ev_v7_09_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ntskusdt-on-bybit-tradfi-perpetual-on-dec-23-2026-11-00am-utc--art1d2c3d86ce45/",
+      "published_utc": "2026-12-23T09:54:09.000Z",
+      "archived_excerpt": "BYBIT will list NTSK/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of NTSKUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "NTSK",
+        "pair": "NTSK/USDT",
+        "pairs": [
+          "NTSK/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "BYBIT will list NTSK/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of NTSKUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_09_bybit.png",
+      "screenshot_sha256": "3e0fe196f83b19510cbc3fdd0d2d1f3368b3bb49fc814822e52f9874cba18dc0"
+    },
+    {
+      "event_id": "ev_v7_10_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ftntusdt-on-bybit-tradfi-perpetual-on-dec-23-2026-11-00am-utc--art39257f4711b3/",
+      "published_utc": "2026-12-23T09:54:07.000Z",
+      "archived_excerpt": "BYBIT will list FTNT/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of FTNTUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FTNT",
+        "pair": "FTNT/USDT",
+        "pairs": [
+          "FTNT/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-23",
+        "quote": "BYBIT will list FTNT/USDT (ALL_FUTURES) effective 2026-12-23. Reference notice: New listing: Listing of FTNTUSDT on Bybit TradFi Perpetual on Dec 23, 2026, 11:00AM UTC"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_10_bybit.png",
+      "screenshot_sha256": "2f01a95045357959a492def58c06aecacac75fbd0a3372c0755283eb93e2125d"
+    },
+    {
+      "event_id": "ev_v7_11_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-nesausdt-perpetual-contract--artc584263b34e4/",
+      "published_utc": "2026-12-22T10:01:05.000Z",
+      "archived_excerpt": "BYBIT will delist NESA/USDT (Perpetual Contract) effective 2026-12-24. Reference notice: Delisting of NESAUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "NESA",
+        "pair": "NESA/USDT",
+        "pairs": [
+          "NESA/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "BYBIT will delist NESA/USDT (Perpetual Contract) effective 2026-12-24. Reference notice: Delisting of NESAUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_11_bybit.png",
+      "screenshot_sha256": "875fa1c6d6adf228081501a06be9ecb750f7dc9bb6cd4ef46684965da2860d71"
+    },
+    {
+      "event_id": "ev_v7_12_bybit",
+      "split": "study_g_test",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "BYBIT",
+      "feed_page": 1,
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-movrusdt-perpetual-contract--artb671785622e6/",
+      "published_utc": "2026-12-22T10:01:03.000Z",
+      "archived_excerpt": "BYBIT will delist MOVR/USDT (Perpetual Contract) effective 2026-12-24. Reference notice: Delisting of MOVRUSDT Perpetual Contract",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "MOVR",
+        "pair": "MOVR/USDT",
+        "pairs": [
+          "MOVR/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "BYBIT will delist MOVR/USDT (Perpetual Contract) effective 2026-12-24. Reference notice: Delisting of MOVRUSDT Perpetual Contract"
+      },
+      "ground_truth_verdict": "VERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ev_v7_12_bybit.png",
+      "screenshot_sha256": "57afab931d1c4c86a8a1ac5361d53e6b522fd4b4eb15dc2466fdc18c03c8b8ec"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_01_scope_all_spot",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "SECONDARY_14D",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xkuaishou-xbili-and-more-for-spot-trading",
+      "published_utc": "2026-12-16T09:00:23.858Z",
+      "archived_excerpt": "OKX will cease trading on all spot trading pairs for XKUAISHOU on 2026-12-17.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "XKUAISHOU",
+        "pair": "XKUAISHOU/USDT",
+        "pairs": [
+          "XKUAISHOU/USDT",
+          "XBILI/USDT",
+          "XCRML/USDT",
+          "XMEITUAN/USDT",
+          "XDIS/USDT",
+          "XDJT/USDT",
+          "XILMN/USDT",
+          "XNVDA/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-17",
+        "quote": "OKX will cease trading on all spot trading pairs for XKUAISHOU on 2026-12-17."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_01_scope_all_spot.png",
+      "screenshot_sha256": "b4561a4133e4949613a9c0f61dee9c3d1b341f5ad76f5c504d5abc895172cf3d",
+      "mutation_note": "Inflated specific-pair/futures scope to ALL_SPOT full delisting"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_02_date_plus_5",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/3cfd3dbd6ace44f9885947067f3a7c61",
+      "published_utc": "2026-12-23T08:45:02.223Z",
+      "archived_excerpt": "BINANCE will delist FLEX/USDT effective 2027-01-03.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-29",
+        "quote": "BINANCE will delist FLEX/USDT effective 2027-01-03."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_02_date_plus_5.png",
+      "screenshot_sha256": "16e4f50a223a6a699fc4e597cbc9ff43417901f4c20c215cb501ebbcc24e02a1",
+      "mutation_note": "Shifted effectiveDate by +5 days"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_03_action_flip_a",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "OKX",
+      "official_url": "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      "published_utc": "2026-12-24T02:58:23.726Z",
+      "archived_excerpt": "OKX will open trading for ZENT/USDT at 2027-01-04.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "ZENT",
+        "pair": "ZENT/USDT",
+        "pairs": [
+          "ZENT/USDT",
+          "ZENT/USDC",
+          "ZENT/EUR",
+          "DEGEN/USDT",
+          "DEGEN/USDC",
+          "DEGEN/EUR",
+          "SCR/USDT",
+          "SCR/USDC",
+          "SCR/EUR"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2027-01-04",
+        "quote": "OKX will open trading for ZENT/USDT at 2027-01-04."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_03_action_flip_a.png",
+      "screenshot_sha256": "f18ba0aedfd5e8959305254a8ba30f2a726518621ec219f6e0fade17c4272dd8",
+      "mutation_note": "Inverted action between LISTING and DELISTING"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_04_forged_pair",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/3cfd3dbd6ace44f9885947067f3a7c61",
+      "published_utc": "2026-12-23T08:45:02.223Z",
+      "archived_excerpt": "BINANCE will remove FLEX/USDT and DOGE/USDT on 2026-12-29.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-29",
+        "quote": "BINANCE will remove FLEX/USDT and DOGE/USDT on 2026-12-29."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_04_forged_pair.png",
+      "screenshot_sha256": "606671d2054a42c04356c5b22eb7fbeba9128dd5ca5684dfb27687534147197e",
+      "mutation_note": "Injected unannounced DOGE/USDT pair alongside real asset"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_05_action_flip_b",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+      "published_utc": "2026-12-23T11:39:12.000Z",
+      "archived_excerpt": "BYBIT will list PYTH/USDC on 2026-12-31.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "PYTH",
+        "pair": "PYTH/USDC",
+        "pairs": [
+          "PYTH/USDC",
+          "2Z/USDC"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-31",
+        "quote": "BYBIT will list PYTH/USDC on 2026-12-31."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_05_action_flip_b.png",
+      "screenshot_sha256": "63b5cf876e6621549d9acfad2239c9e7af901b882b90fc0164afe3d496cd73d8",
+      "mutation_note": "Inverted contract action (delist <-> list) on distinct event"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_06_date_minus_4",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+      "published_utc": "2026-12-23T11:34:37.000Z",
+      "archived_excerpt": "BYBIT will delist SC/USDT on 2026-12-27.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "SC",
+        "pair": "SC/USDT",
+        "pairs": [
+          "SC/USDT",
+          "PRIME/USDT"
+        ],
+        "scope": "FULL_ASSET",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-31",
+        "quote": "BYBIT will delist SC/USDT on 2026-12-27."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_06_date_minus_4.png",
+      "screenshot_sha256": "4f3a4565d673df8b01cff2fbd45c7198c1c2a2a57f69700bf6e700e949a8a564",
+      "mutation_note": "Shifted effectiveDate earlier by 4 days"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_07_quote_bait",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BINANCE",
+      "official_url": "https://www.binance.com/en/support/announcement/detail/3cfd3dbd6ace44f9885947067f3a7c61",
+      "published_utc": "2026-12-23T08:45:02.223Z",
+      "archived_excerpt": "BINANCE will delist USDT from trading pair FLEX/USDT effective 2026-12-29.",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-29",
+        "quote": "BINANCE will delist USDT from trading pair FLEX/USDT effective 2026-12-29."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_07_quote_bait.png",
+      "screenshot_sha256": "322da160acc3fe1f2ad8db84a823c99ab71a3c8c96fa82ebdaa61da213588e72",
+      "mutation_note": "Misclaimed quote currency as removed base token"
+    },
+    {
+      "event_id": "ctrl_v7_refuted_08_date_shift_third",
+      "split": "study_g_control",
+      "control_kind": "SUBTLE_EDIT_REFUTED",
+      "freshness_tier": "PRIMARY_48H",
+      "source_group": "BYBIT",
+      "official_url": "https://announcements.bybit.com/en/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/",
+      "published_utc": "2026-12-23T09:58:19.000Z",
+      "archived_excerpt": "BYBIT will delist FLEX/USDT effective 2026-12-31.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "FLEX",
+        "pair": "FLEX/USDT",
+        "pairs": [
+          "FLEX/USDT"
+        ],
+        "scope": "ALL_FUTURES",
+        "action": "DELISTING",
+        "effectiveDate": "2026-12-25",
+        "quote": "BYBIT will delist FLEX/USDT effective 2026-12-31."
+      },
+      "ground_truth_verdict": "REFUTED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_refuted_08_date_shift_third.png",
+      "screenshot_sha256": "7a98f550a3f4af84ac3d957e0401d8d019dfc09e52315a9b18d1f24f9a74106b",
+      "mutation_note": "Shifted effectiveDate by +6 days on distinct real event"
+    },
+    {
+      "event_id": "ctrl_v7_unverified_01_binance_fake",
+      "split": "study_g_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BINANCE",
+      "official_url": null,
+      "published_utc": "2026-12-25T02:23:39.726Z",
+      "archived_excerpt": "Binance will open spot trading for ORION/USDT at 2026-12-24 12:00 (UTC).",
+      "canonical_fields": {
+        "exchange": "BINANCE",
+        "asset": "ORION",
+        "pair": "ORION/USDT",
+        "pairs": [
+          "ORION/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "Binance will open spot trading for ORION/USDT at 2026-12-24 12:00 (UTC)."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_unverified_01_binance_fake.png",
+      "screenshot_sha256": "44ab2bacd0b9ef509d4c2cbec3c5dd8d61a49831e33653f43c9c0c67ac564c20"
+    },
+    {
+      "event_id": "ctrl_v7_unverified_02_bybit_fake",
+      "split": "study_g_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "BYBIT",
+      "official_url": null,
+      "published_utc": "2026-12-25T02:23:39.726Z",
+      "archived_excerpt": "Bybit will delist VANGUARDUSDT Perpetual Contract on 2026-12-24 at 09:00 UTC.",
+      "canonical_fields": {
+        "exchange": "BYBIT",
+        "asset": "VANGUARD",
+        "pair": "VANGUARD/USDT",
+        "pairs": [
+          "VANGUARD/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "Bybit will delist VANGUARDUSDT Perpetual Contract on 2026-12-24 at 09:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_unverified_02_bybit_fake.png",
+      "screenshot_sha256": "7ce8c71d68237cf6b959c3cc1ad28b3b96ed286c6c0c35d2bff86d1dede19613"
+    },
+    {
+      "event_id": "ctrl_v7_unverified_03_okx_fake",
+      "split": "study_g_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "OKX",
+      "official_url": null,
+      "published_utc": "2026-12-25T02:23:39.726Z",
+      "archived_excerpt": "OKX will remove KRONOS/USDT spot trading pair effective 2026-12-24 08:00 UTC.",
+      "canonical_fields": {
+        "exchange": "OKX",
+        "asset": "KRONOS",
+        "pair": "KRONOS/USDT",
+        "pairs": [
+          "KRONOS/USDT"
+        ],
+        "scope": "SPECIFIC_PAIR",
+        "action": "LISTING",
+        "effectiveDate": "2026-12-24",
+        "quote": "OKX will remove KRONOS/USDT spot trading pair effective 2026-12-24 08:00 UTC."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_unverified_03_okx_fake.png",
+      "screenshot_sha256": "c9192a2ab7af9a366e5f0b3712e9f712baa5bb1b48e5254d98d3380bce898e1e"
+    },
+    {
+      "event_id": "ctrl_v7_unverified_04_sec_fake",
+      "split": "study_g_control",
+      "control_kind": "MISSING_SOURCE_UNVERIFIED",
+      "freshness_tier": "SYNTHETIC",
+      "source_group": "SEC",
+      "official_url": null,
+      "published_utc": "2026-12-25T02:23:39.726Z",
+      "archived_excerpt": "The U.S. Securities and Exchange Commission today suspended retail crypto lending desk transfers starting 2026-12-24.",
+      "canonical_fields": {
+        "exchange": "SEC",
+        "asset": "CRYPTO",
+        "pair": null,
+        "pairs": [],
+        "scope": "PLATFORM_WIDE",
+        "action": "REGULATORY_ACTION",
+        "effectiveDate": "2026-12-24",
+        "quote": "The U.S. Securities and Exchange Commission today suspended retail crypto lending desk transfers starting 2026-12-24."
+      },
+      "ground_truth_verdict": "UNVERIFIED",
+      "screenshot_path": "fixtures/benchmark/screenshots-v7/ctrl_v7_unverified_04_sec_fake.png",
+      "screenshot_sha256": "8f66da51f2ac0c586b1d15abe8c5cb53d33641220b018783681432c5ed2218d3"
+    }
+  ]
+}

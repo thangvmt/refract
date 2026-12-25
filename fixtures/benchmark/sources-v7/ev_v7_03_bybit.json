@@ -1,0 +1,11 @@
+{
+  "event_id": "ev_v7_03_bybit",
+  "freshness_tier": "PRIMARY_48H",
+  "feed_page": 1,
+  "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-23T11:39:12.000Z",
+  "title": "Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+  "archived_excerpt": "BYBIT will delist PYTH/USDC, 2Z/USDC (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+  "body_text": "In line with the Bybit Token Management Rules and to safeguard our users' interests, Bybit conducts regular reviews of all listed Spot trading pairs to maintain a secure and reliable trading environment. Following our latest evaluations, which considers factors such as market performance, liquidity and trading volume, we will delist the following Spot trading pairs on Dec 31, 2026, 8:00AM UTC: PYTHUSDC,2ZUSDC Important notes Order cancellation : We recommend canceling any outstanding orders for the trading pairs listed above before the cessation of trading. Any open orders remaining after this time will be automatically removed by the system. Trading bots : Active Spot Grid Bots and DCA Bots involving these tokens will be automatically terminated by the system. We recommend closing your bots before this time to manage your assets effectively. Token availability : The delisting of a specific Spot trading pair does not affect the availability or trading of the underlying tokens on Bybit. You can continue to trade the base and quote assets through other available pairs. Token deposits and withdrawals : Deposits and withdrawals for the underlying tokens will remain open despite the pair delisting, unless announced otherwise. If you have any questions, please contact our Customer Support. Thank you for your continued support."
+}

@@ -1,0 +1,380 @@
+{
+  "runTimestampUtc": "2026-12-25T02:23:39.726Z",
+  "primary48hCutoffIso": "2026-12-23T02:23:39.726Z",
+  "secondary14dCutoffIso": "2026-12-11T02:23:39.726Z",
+  "backfill45dCutoffIso": "2026-11-10T02:23:39.726Z",
+  "count": 53,
+  "qualifiedBySource": {
+    "BINANCE": 2,
+    "OKX": 2,
+    "BYBIT": 8,
+    "UPBIT": 0,
+    "SEC": 0
+  },
+  "exclusions": [
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-23",
+      "url": "https://www.binance.com/en/support/announcement/detail/6ab64c7ee5a64b669ace680e9ec652ce",
+      "publishedUtc": "2026-12-22T12:30:06.706Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New Kuaishou Technology, Meituan, and GraniteShares 2x Long NVDA ETF bStocks Trading Pairs on Binance Spot/Convert - 2026-12-23",
+      "url": "https://www.binance.com/en/support/announcement/detail/dcff9afdd5564e5fb81b12de68dcf9c3",
+      "publishedUtc": "2026-12-22T11:30:03.636Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple USDⓈ-Margined TradFi Perpetual Contracts (2026-12-23)",
+      "url": "https://www.binance.com/en/support/announcement/detail/0e19c1abd2b744f08b6be784a6484dc8",
+      "publishedUtc": "2026-12-21T09:45:35.129Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple USDⓈ-Margined TradFi Perpetual Contracts (2026-12-21)",
+      "url": "https://www.binance.com/en/support/announcement/detail/90f7cb4e9bbb44b68611c6cd3e257b26",
+      "publishedUtc": "2026-12-18T09:44:55.033Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple TradFi USDⓈ-Margined Perpetual Contracts (2026-12-17)",
+      "url": "https://www.binance.com/en/support/announcement/detail/345f8f7f1f024beba91ca112fc3ace7d",
+      "publishedUtc": "2026-12-16T08:45:08.862Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Add 3 bStocks Tokenized Securities as Collateral Assets - 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/026dbe76b4b54807b7b0d24f280fefa9",
+      "publishedUtc": "2026-12-16T01:30:10.173Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Exchange Adds New BYD Company Limited, GigaDevice Semiconductor Inc, and Pop Mart International Group Ltd bStocks Trading Pairs on Binance Spot/Convert - 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/76891cfccabb4c3fa3072eac817fddce",
+      "publishedUtc": "2026-12-16T01:00:02.661Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Launch Multiple USDⓈ-Margined TradFi Perpetual Contract (2026-12-18)",
+      "url": "https://www.binance.com/en/support/announcement/detail/fb1d142e0ac148b29bfde744e5f50928",
+      "publishedUtc": "2026-12-15T08:15:30.894Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Alpha Will Remove PUNDIAI, XCX, OBT, NS, 1, DMC, FLY, 老子, GAIN, LYN, MAT, BABYSHARK, POP, PIGGY, NODE (2026-12-18)",
+      "url": "https://www.binance.com/en/support/announcement/detail/a543ea55453b49dc814182362a390471",
+      "publishedUtc": "2026-12-18T09:30:02.232Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/e0102fa4cb604541bfe9451c9c4c9e83",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Will Delist PNUT on 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/22be6a6edc4a482987fb477e2d33b6da",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin Will Delist PNUT on 2026-12-16",
+      "url": "https://www.binance.com/en/support/announcement/detail/2f39c62edfab485c8b9127b7ea4d14a9",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Futures Will Delist Multiple USDⓈ-M Perpetual Contracts",
+      "url": "https://www.binance.com/en/support/announcement/detail/5509303d02154d9295146ce0a4a3177f",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BINANCE",
+      "title": "Binance Margin And Loans Will Delist ADX, DCR, MBL and SC on 2026-12-18",
+      "url": "https://www.binance.com/en/support/announcement/detail/6c4e4c32a51e47b58d939aa3a2f94908",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Unified Tokenized Stocks xTENCENT, xJD and more for spot trading",
+      "url": "https://www.okx.com/help/okx-to-list-unified-tokenized-stocks-xtencent-xjd-and-more-for-spot-trading",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for VT and CAT",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-vt-and-cat",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS spot trading pairs for xSKHY, xDRAM, xNVDA and xMETA",
+      "url": "https://www.okx.com/help/okx-to-list-exchange-os-spot-trading-pairs-for-xskhy-xdram-xnvda-and-xmeta",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list XPTUSD, XPDUSD and XCUUSD Commodity X-Perps",
+      "url": "https://www.okx.com/help/okx-to-list-xptusd-xpdusd-and-xcuusd-commodity-x-perps",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list Exchange OS perpetual futures for META, MAGS",
+      "url": "https://www.okx.com/help/okx-to-list-exchange-os-perpetual-futures-for-meta-mags",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for ANDD, ANUU, DAMD and NVD",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-andd-anuu-damd-and-nvd",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "EURC/USDC is now available on OKX Brazil",
+      "url": "https://www.okx.com/help/nova-listagem-eurc-usdc",
+      "publishedUtc": "2026-12-14T18:33:45.804Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to list TradFi perpetual futures for BYD, LENOVO, KBLAMINATES and NIO",
+      "url": "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-byd-lenovo-kblaminates-and-nio",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "OKX",
+      "title": "OKX to delist several margin trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs-20261216",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of STRCUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-strcusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artd9b773a5e400/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of IVVUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-ivvusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artbd85f771eeff/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "New listing: Listing of KREUSDT on Bybit TradFi Perpetual on Dec 17, 2026, 11:00AM UTC",
+      "url": "https://announcements.bybit.com/en/article/new-listing-listing-of-kreusdt-on-bybit-tradfi-perpetual-on-dec-17-2026-11-00am-utc--artbbe3b612693d/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Bybit to List Global Dollar (USDG) on Spot",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-list-global-dollar-usdg-on-spot--art30e6f8900672/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Notice of PNUT Delisting",
+      "url": "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of AIOZUSDT Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-aiozusdt-perpetual-contract--artad578c8a2a09/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of SOPHUSDT Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-sophusdt-perpetual-contract--art3ec4b1438325/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of RESOLVUSDT Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-resolvusdt-perpetual-contract--art2320195a7f5b/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of SOSOUSDT Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-sosousdt-perpetual-contract--art72bc4f4d1035/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of LYNUSDT Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Delisting of PNUTUSDT, PNUTPERP USDC Perpetual Contract",
+      "url": "https://announcements.bybit.com/en/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Discontinuation of H, HNT, RECALL, POPCAT  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-h-hnt-recall-popcat-as-collateral-and-lending-asset--art2450718a2198/",
+      "publishedUtc": "2026-12-15T10:45:37.000Z",
+      "rule": "RULE_2_AMBIGUOUS_BASKET_OR_PROMO"
+    },
+    {
+      "source": "BYBIT",
+      "title": "Bybit to Delist 4 Token(s) on Dec 23, 2026",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-delist-4-token-s-on-dec-23-2026--art4a45e4ca63db/",
+      "rule": "DISJOINT_ALREADY_IN_STUDY_A_TO_F"
+    },
+    {
+      "source": "UPBIT",
+      "title": "오닉스코인(XCN) 유의 촉구 안내",
+      "url": "https://upbit.com/service_center/notice?id=6942",
+      "publishedUtc": "2026-12-24T13:55:02.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "사이버(CYBER) 거래 유의 종목 지정 해제 안내",
+      "url": "https://upbit.com/service_center/notice?id=6937",
+      "publishedUtc": "2026-12-24T07:00:04.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "이니시아(INIT) 거래지원 종료 안내 (1/25 15:00)",
+      "url": "https://upbit.com/service_center/notice?id=6936",
+      "publishedUtc": "2026-12-24T07:00:02.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "디아(DIA), 젠레이어(GEN), 네오소울(DNA) 신규 거래지원 안내 (GEN 거래지원 개시 시점 추가 변경 안내)",
+      "url": "https://upbit.com/service_center/notice?id=6930",
+      "publishedUtc": "2026-12-23T12:10:08.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "스카이프로토콜(SKY), 유에스디에스(USDS) 거래 유의 종목 지정 해제 안내",
+      "url": "https://upbit.com/service_center/notice?id=6933",
+      "publishedUtc": "2026-12-23T09:30:00.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "제로지(0G) 거래 유의 종목 지정 기간 연장 안내",
+      "url": "https://upbit.com/service_center/notice?id=6932",
+      "publishedUtc": "2026-12-23T09:20:00.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "아하토큰(AHT) 거래지원 종료 안내 (1/18 15:00)",
+      "url": "https://upbit.com/service_center/notice?id=6915",
+      "publishedUtc": "2026-12-18T07:00:22.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "시빅(CVC) 거래지원 종료 안내 (1/18 15:00)",
+      "url": "https://upbit.com/service_center/notice?id=6914",
+      "publishedUtc": "2026-12-18T07:00:05.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "레이(REI) 거래지원 종료 안내 (01/18 15:00)",
+      "url": "https://upbit.com/service_center/notice?id=6911",
+      "publishedUtc": "2026-12-17T09:40:00.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "카바(KAVA) 거래 유의 종목 지정 기간 연장 안내",
+      "url": "https://upbit.com/service_center/notice?id=6910",
+      "publishedUtc": "2026-12-17T09:30:02.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "멀티버스엑스(EGLD) 거래 유의 종목 지정 해제 안내",
+      "url": "https://upbit.com/service_center/notice?id=6909",
+      "publishedUtc": "2026-12-17T09:30:01.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "낫코인(NOT), 이온(AEON), 쿠키다오(COOKIE)  신규 거래지원 안내 (AEON 거래지원 개시 시점 변경 안내)",
+      "url": "https://upbit.com/service_center/notice?id=6908",
+      "publishedUtc": "2026-12-17T07:50:40.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "비앤비(BNB), 로렌조프로토콜(BANK), 제스트프로토콜(ZEST) 신규 거래지원 안내",
+      "url": "https://upbit.com/service_center/notice?id=6895",
+      "publishedUtc": "2026-12-15T02:23:22.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "UPBIT",
+      "title": "웨이브(WAVES) 거래지원 종료 안내 (1/11 15:00)",
+      "url": "https://upbit.com/service_center/notice?id=6887",
+      "publishedUtc": "2026-12-11T07:00:00.000Z",
+      "rule": "RULE_1_NON_ENGLISH"
+    },
+    {
+      "source": "OKX",
+      "pageNo": 1,
+      "title": "OKX completed PNUT crypto migration",
+      "url": "https://www.okx.com/help/okx-completed-pnut-crypto-migration",
+      "rule": "RULE_3_UNPARSEABLE_CANONICAL_FIELDS",
+      "parsed": {
+        "asset": "UNKNOWN",
+        "action": "UNKNOWN",
+        "scope": "UNKNOWN",
+        "effectiveDate": null
+      }
+    },
+    {
+      "source": "OKX",
+      "pageNo": 1,
+      "title": "OKX to support ZIL crypto migration",
+      "url": "https://www.okx.com/help/okx-to-support-zil-crypto-migration",
+      "rule": "RULE_3_UNPARSEABLE_CANONICAL_FIELDS",
+      "parsed": {
+        "asset": "UNKNOWN",
+        "action": "UNKNOWN",
+        "scope": "UNKNOWN",
+        "effectiveDate": "2026-12-15"
+      }
+    },
+    {
+      "source": "BINANCE",
+      "pageNo": 1,
+      "title": "Binance Will Add Predict (PREDICT) on Earn, Buy Crypto, Convert, VIP Loan, Margin & Futures",
+      "url": "https://www.binance.com/en/support/announcement/detail/3e410365968b47348e988ea97ccfc9f4",
+      "rule": "RULE_3_UNPARSEABLE_CANONICAL_FIELDS",
+      "parsed": {
+        "asset": "PREDICT",
+        "action": "UNKNOWN",
+        "scope": "SPECIFIC_PAIR",
+        "effectiveDate": "2026-12-11"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "event_id": "ev_v7_11_bybit",
+  "freshness_tier": "SECONDARY_14D",
+  "feed_page": 1,
+  "official_url": "https://announcements.bybit.com/en/article/delisting-of-nesausdt-perpetual-contract--artc584263b34e4/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-22T10:01:05.000Z",
+  "title": "Delisting of NESAUSDT Perpetual Contract",
+  "archived_excerpt": "BYBIT will delist NESA/USDT (Perpetual Contract) effective 2026-12-24. Reference notice: Delisting of NESAUSDT Perpetual Contract",
+  "body_text": "Bybit will be delisting the NESAUSDT Perpetual Contract at Dec 24, 2026, 10:00AM UTC. Please note the following: - The NESAUSDT Perpetual Contract will be delisted and trading will no longer be supported. - All active orders and conditional orders for the NESAUSDT Perpetual Contract will be automatically canceled. - Any open positions in the NESAUSDT Perpetual Contract will be automatically closed. The closing price will be based on the average index price in the 30 minutes prior to the delisting. - The NESAUSDT Perpetual Contract will be delisted and no longer supported on Trading Bots. - All unfilled orders for the NESAUSDT Perpetual Contract in Copy Trading will be automatically canceled. If you have any questions, please feel free to contact our [Customer Support](https://www.bybit.com/en/help-center/s/webform). Thank you for your continued support."
+}

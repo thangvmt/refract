@@ -1,0 +1,11 @@
+{
+  "event_id": "ev_v7_04_bybit",
+  "freshness_tier": "PRIMARY_48H",
+  "feed_page": 1,
+  "official_url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+  "domain": "announcements.bybit.com",
+  "published_utc": "2026-12-23T11:34:37.000Z",
+  "title": "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+  "archived_excerpt": "BYBIT will delist SC/USDT, PRIME/USDT (trading) effective 2026-12-31. Reference notice: Bybit to Delist 2 Token(s) on Dec 31, 2026",
+  "body_text": "Bybit is committed to maintaining a secure and reliable trading environment for our community. In line with the [Bybit Token Management Rules](https://www.bybit.com/en/help-center/article/Bybit-Token-Management-Rules), we conduct regular reviews of all listed tokens and projects to make sure they meet our performance and compliance standards. Following our latest review, we will delist and end trading for the following tokens. Delisted tokens: SC,PRIME Delisted trading pairs: SCUSDT,PRIMEUSDT Delisting timeline Spot : Trading of SCUSDT,PRIMEUSDT pairs on Bybit’s Spot platform will end after Dec 31, 2026, 8:00AM UTC, and all open orders will be automatically removed. Convert : SC,PRIME tokens will be removed from Bybit Convert after Dec 31, 2026, 8:00AM UTC. Deposits : Deposits for SC,PRIME will close after Dec 30, 2026, 8:00AM UTC . DCA Bot & Spot Grid Bot : If you have active Spot Grid Bots or DCA Bots on SCUSDT,PRIMEUSDT pairs, please close them beforeDec 31, 2026, 8:00AM UTC . Otherwise, they will be automatically terminated by the system. Withdrawals: You can continue to withdraw your assets after the PRIME trading pairs are closed, but we recommend doing so early to manage your assets effectively. Asset retirement: Withdrawals for SC will no longer be available after 2027-03-01 08:00:00UTC. Once the withdrawal function closes, SC tokens may be converted into stablecoins on your behalf, though this is not guaranteed. Any converted stablecoins will be credited to your Bybit account. If you have any questions, please contact our Customer Support. Thank you for your continued support."
+}
