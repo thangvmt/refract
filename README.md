@@ -3,6 +3,7 @@
 > **"Does this viral crypto exchange-listing, delisting, trading-halt, or regulator screenshot match an official primary announcement?"**
 
 - **Live Production App:** https://refract-dusky.vercel.app *(defaults to zero-cost deterministic `SNAPSHOT` replay via [`?source=snapshot`](https://refract-dusky.vercel.app/?source=snapshot))*
+- **Pitch Deck PDF (8 Slides):** [`docs/REFRACT_PITCH_DECK.pdf`](docs/REFRACT_PITCH_DECK.pdf) *(commercial Optical Bench v4 deck with 6-subnet architecture, Study G `5/5 BARS PASS`, and measured unit economics)*
 - **CP#2 Demo Video (`1m 53s`, V2 interface):** [Watch / Download MP4 (`v0.2.0-cp2-ready`)](https://github.com/thangvmt/refract/releases/tag/v0.2.0-cp2-ready) *(Final V3 walkthrough video `<= 90s` will be recorded after Final UI freeze)*
 
 Refract is a fail-closed verification web application, JSON proof API (`POST /api/verify`), and cryptographic RFC 6376 payout verifier built for **Track 3: Build with Bittensor Subnets** of the **2026 Bittensor Global Hackathon**.
