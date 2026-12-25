@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { fetchOfficialSource, isAllowlistedUrl, isPrimaryAnnouncementPath } from "./allowlist";
-import { fetchFinneyBlockAnchor } from "./finney-anchor";
+import { fetchFinneyBlockAnchor, SN19_BLOCKMACHINE_RPC_URL, FINNEY_RPC_URL } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
 import { queryDirectOfficialFeeds } from "./official-feeds";
 import {
@@ -29,6 +29,7 @@ import {
 import { runSnapshotReplay, type SnapshotScenario } from "./snapshots";
 import { buildSn13Keywords, fetchSpreadWithSn13 } from "./subnets/sn13-macrocosmos";
 import { searchOfficialSourcesWithSn22 } from "./subnets/sn22-desearch";
+import { auditClaimWithSn28 } from "./subnets/sn28-saygm";
 import { extractClaimWithSn64, summarizeWithSn64 } from "./subnets/sn64-chutes";
 
 export interface VerificationPipelineInput {
@@ -44,12 +45,14 @@ export interface VerificationPipelineInput {
   sn64ExtractFn?: typeof extractClaimWithSn64;
   directFeedsFn?: typeof queryDirectOfficialFeeds;
   sn22SearchFn?: typeof searchOfficialSourcesWithSn22;
+  sn28AuditFn?: typeof auditClaimWithSn28;
   sourceFetchFn?: typeof fetchOfficialSource;
   byokOnly?: boolean;
   byok?: {
     chutesApiKey?: string;
     desearchApiKey?: string;
     macrocosmosApiKey?: string;
+    saygmApiKey?: string;
   };
 }
 
@@ -211,8 +214,10 @@ export async function runVerificationPipeline(
     traces.push(sn64Res.trace);
   }
 
-  // Run Finney block anchor & SN13 social spread check in parallel with official source lookup
-  const finneyAnchorPromise = (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
+  // Run SN19 Blockmachine Finney block anchor & SN13 social spread check in parallel with official source lookup
+  const finneyAnchorPromise = disabled.has(19)
+    ? Promise.resolve(null)
+    : (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
   const claimedPairsForLookup = parseClaimPairs(claim.pair, claim.pairs).validPairs;
   const parsedAssets = parseClaimAssets(claim.asset);
   const nonQuoteClaimAssets = parsedAssets.filter(
@@ -565,12 +570,79 @@ export async function runVerificationPipeline(
     role: "Fail-closed primary-source comparator",
   });
 
-  const [spreadResult, finneyAnchor] = await Promise.all([
+  const resolvedSaygmKey =
+    input.byok?.saygmApiKey?.trim() ||
+    (allowServerEnvKey ? process.env.SAYGM_API_KEY?.trim() : "") ||
+    "";
+  const shouldRunSn28 =
+    Boolean(evaluation.sourceProof) &&
+    !disabled.has(28) &&
+    Boolean(resolvedSaygmKey || input.sn28AuditFn);
+  const sn28Promise = shouldRunSn28
+    ? (input.sn28AuditFn ?? auditClaimWithSn28)({
+        claim,
+        verdict: evaluation.verdict,
+        verdictReason: finalReason,
+        sourceProof: evaluation.sourceProof!,
+        officialTextExcerpt:
+          sourceRecord?.bodyText?.slice(0, 1400) ||
+          evaluation.sourceProof!.decisiveClause,
+        apiKey: resolvedSaygmKey,
+      })
+    : Promise.resolve(null);
+
+  const [spreadResult, finneyAnchor, sn28Result] = await Promise.all([
     spreadPromise,
     finneyAnchorPromise,
+    sn28Promise,
   ]);
   totalCostUsd += spreadResult.trace.actualCostUsd ?? 0;
   traces.push(spreadResult.trace);
+
+  if (disabled.has(19)) {
+    traces.push({
+      netUid: 19,
+      name: "Blockmachine Finney RPC",
+      endpoint: SN19_BLOCKMACHINE_RPC_URL,
+      status: "UNAVAILABLE",
+      httpStatus: null,
+      latencyMs: 0,
+      actualCostUsd: 0,
+      payloadSha256: null,
+      role: "SN19 disabled via Toggle Ablation",
+    });
+  } else if (finneyAnchor?.rpcProvider === "SN19_BLOCKMACHINE") {
+    traces.push({
+      netUid: 19,
+      name: "Blockmachine Finney RPC",
+      endpoint: SN19_BLOCKMACHINE_RPC_URL,
+      status: "LIVE_SUBNET",
+      httpStatus: 200,
+      latencyMs: finneyAnchor.latencyMs ?? 0,
+      actualCostUsd: 0,
+      payloadSha256: finneyAnchor.blockHash.slice(2),
+      role: `Decentralized Finney block #${finneyAnchor.blockNumber} timestamp anchor`,
+    });
+  } else if (finneyAnchor) {
+    traces.push({
+      netUid: null,
+      name: "Opentensor Finney RPC",
+      endpoint: FINNEY_RPC_URL,
+      status: "LOCAL_RULE",
+      httpStatus: 200,
+      latencyMs: finneyAnchor.latencyMs ?? 0,
+      actualCostUsd: 0,
+      payloadSha256: finneyAnchor.blockHash.slice(2),
+      role: `Fallback Finney block #${finneyAnchor.blockNumber} timestamp anchor`,
+    });
+  }
+
+  let crossAudit = null;
+  if (sn28Result) {
+    totalCostUsd += sn28Result.trace.actualCostUsd ?? 0;
+    traces.push(sn28Result.trace);
+    crossAudit = sn28Result.crossAudit;
+  }
 
   const receiptBody = {
     receiptVersion: "1.0" as const,
@@ -585,6 +657,7 @@ export async function runVerificationPipeline(
     mediaSignals,
     subnetTrace: traces,
     ...(finneyAnchor ? { finneyAnchor } : {}),
+    ...(crossAudit ? { crossAudit } : {}),
   };
 
   return {

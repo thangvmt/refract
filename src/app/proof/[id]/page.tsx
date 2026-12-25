@@ -14,6 +14,7 @@ import type { BittensorAttestation } from "@/lib/bittensor-attest";
 import type { EmailProofReceipt } from "@/lib/dkim-verify";
 import { getStoredProof } from "@/lib/proof-store";
 import type { ProofReceipt } from "@/lib/schemas";
+import type { HippiusArchive } from "@/lib/subnets/sn75-hippius";
 import {
   QrCodeSvg,
   RefractPrismMark,
@@ -64,18 +65,55 @@ function OnchainAttestationBar({
   );
 }
 
+function SN75HippiusVaultBar({
+  archive,
+}: {
+  archive?: HippiusArchive | null;
+}) {
+  if (!archive) {
+    return (
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.08] bg-[#090A0D] px-3.5 py-2 font-mono text-xs text-[#8E939E]">
+        <span>SN75 Hippius Permanent Vault: Redis 60d cache (live proofs archive to S3/IPFS when configured)</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded border border-sky-500/35 bg-sky-500/[0.06] px-3.5 py-2.5 text-xs">
+      <div className="min-w-0 space-y-0.5 font-mono">
+        <div className="text-sky-300">
+          SN75 Hippius Archived · {archive.bucket}/{archive.objectKey} · {archive.latencyMs} ms
+        </div>
+        <div className="truncate text-[#A1A5B0]">
+          Vault SHA-256: {archive.sha256} ({archive.byteLength} B)
+        </div>
+      </div>
+      <a
+        href={archive.objectUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex shrink-0 items-center gap-1 rounded border border-sky-500/45 bg-[#090A0D] px-2.5 py-1 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15"
+      >
+        Open Hippius S3
+        <ExternalLink className="h-3 w-3" />
+      </a>
+    </div>
+  );
+}
+
 function ClaimReceiptView({
   id,
   receipt,
   isBuiltinSnapshot,
   expiresAtUtc,
   onchainAttestation,
+  decentralizedArchive,
 }: {
   id: string;
   receipt: ProofReceipt;
   isBuiltinSnapshot: boolean;
   expiresAtUtc: string | null;
   onchainAttestation?: BittensorAttestation | null;
+  decentralizedArchive?: HippiusArchive | null;
 }) {
   const verdictMeta =
     receipt.verdict === "VERIFIED"
@@ -120,7 +158,9 @@ function ClaimReceiptView({
               </span>
               {receipt.finneyAnchor && (
                 <span className="rounded border border-[#2EA06F]/45 bg-[#2EA06F]/10 px-2.5 py-0.5 font-mono text-xs text-[#6EE7B7] tabular-nums">
-                  Finney #{receipt.finneyAnchor.blockNumber}
+                  {receipt.finneyAnchor.rpcProvider === "SN19_BLOCKMACHINE"
+                    ? `SN19 Finney #${receipt.finneyAnchor.blockNumber}`
+                    : `Finney #${receipt.finneyAnchor.blockNumber}`}
                 </span>
               )}
             </div>
@@ -263,6 +303,11 @@ function ClaimReceiptView({
                   (context only)
                 </div>
               )}
+              {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (
+                <div className="text-sky-300">
+                  SN28 SayGM TDX Audit ({receipt.crossAudit.agreement}): {receipt.crossAudit.summary}
+                </div>
+              )}
               <div>
                 Media EXIF/C2PA: {receipt.mediaSignals.status} · Generated: {receipt.generatedAtUtc}
                 {isBuiltinSnapshot
@@ -282,6 +327,7 @@ function ClaimReceiptView({
           </div>
 
           <OnchainAttestationBar attestation={onchainAttestation} />
+          <SN75HippiusVaultBar archive={decentralizedArchive} />
         </div>
       </section>
 
@@ -333,11 +379,13 @@ function EmailReceiptView({
   receipt,
   expiresAtUtc,
   onchainAttestation,
+  decentralizedArchive,
 }: {
   id: string;
   receipt: EmailProofReceipt;
   expiresAtUtc: string | null;
   onchainAttestation?: BittensorAttestation | null;
+  decentralizedArchive?: HippiusArchive | null;
 }) {
   const isVerified = receipt.verdict === "VERIFIED";
   const isRefuted = receipt.verdict === "REFUTED";
@@ -477,6 +525,7 @@ function EmailReceiptView({
         </div>
 
         <OnchainAttestationBar attestation={onchainAttestation} />
+        <SN75HippiusVaultBar archive={decentralizedArchive} />
       </div>
     </section>
   );
@@ -531,6 +580,7 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
             isBuiltinSnapshot={record.isBuiltinSnapshot}
             expiresAtUtc={record.expiresAtUtc}
             onchainAttestation={record.onchainAttestation}
+            decentralizedArchive={record.decentralizedArchive}
           />
         ) : (
           <EmailReceiptView
@@ -538,6 +588,7 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
             receipt={record.receipt as EmailProofReceipt}
             expiresAtUtc={record.expiresAtUtc}
             onchainAttestation={record.onchainAttestation}
+            decentralizedArchive={record.decentralizedArchive}
           />
         )}
       </main>

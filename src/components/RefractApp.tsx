@@ -823,9 +823,13 @@ export function RefractApp({
       meta: receipt.sourceProof ? receipt.sourceProof.domain : "No match",
     },
     {
-      step: "4. Rule + Finney",
+      step: "4. Rule + SN19 RPC",
       status: ruleEngineTrace?.status ?? "LOCAL_RULE",
-      meta: receipt.finneyAnchor ? `Finney #${receipt.finneyAnchor.blockNumber}` : "Deterministic",
+      meta: receipt.finneyAnchor
+        ? receipt.finneyAnchor.rpcProvider === "SN19_BLOCKMACHINE"
+          ? `SN19 #${receipt.finneyAnchor.blockNumber}`
+          : `Finney #${receipt.finneyAnchor.blockNumber}`
+        : "Deterministic",
     },
     {
       step: "5. SN13 Spread",
@@ -1242,7 +1246,9 @@ export function RefractApp({
 
                       {receipt.finneyAnchor && (
                         <span className="rounded border border-white/[0.12] bg-[#090A0D] px-2.5 py-0.5 font-mono text-xs text-[#C5C7CE] tabular-nums">
-                          Finney #{receipt.finneyAnchor.blockNumber}
+                          {receipt.finneyAnchor.rpcProvider === "SN19_BLOCKMACHINE"
+                            ? `SN19 Finney #${receipt.finneyAnchor.blockNumber}`
+                            : `Finney #${receipt.finneyAnchor.blockNumber}`}
                         </span>
                       )}
                     </div>
@@ -1388,6 +1394,11 @@ export function RefractApp({
 
                   {/* Lower Chamber: Primary Source Ground Truth */}
                   <div className="px-5 pb-5 pt-4 sm:px-6">
+                    {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (
+                      <div className="mb-3 rounded border border-sky-500/35 bg-sky-500/[0.06] px-3 py-2 font-mono text-xs text-sky-300">
+                        SN28 SayGM TDX Audit ({receipt.crossAudit.agreement}): {receipt.crossAudit.summary}
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold tracking-wider text-[#8E939E]">
                         {receipt.sourceProof

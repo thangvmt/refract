@@ -5,6 +5,7 @@ import {
 } from "@/lib/bittensor-attest";
 import { hashIpAddress } from "@/lib/budget-guard";
 import {
+  attachDecentralizedArchive,
   attachOnchainAttestation,
   checkProofPublishRateLimit,
   getStoredProof,
@@ -13,6 +14,11 @@ import {
   saveStoredProof,
 } from "@/lib/proof-store";
 import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
+import {
+  archiveProofToHippius,
+  isHippiusConfigured,
+  type HippiusArchive,
+} from "@/lib/subnets/sn75-hippius";
 
 export async function POST(request: NextRequest) {
   let rawBody: unknown;
@@ -42,23 +48,42 @@ export async function POST(request: NextRequest) {
   try {
     const record = await saveStoredProof(rawBody, store);
     let onchainAttestation: BittensorAttestation | null = record.onchainAttestation ?? null;
+    let decentralizedArchive: HippiusArchive | null = record.decentralizedArchive ?? null;
 
-    if (
+    const shouldAttest =
       !onchainAttestation &&
-      process.env.BITTENSOR_ATTESTOR_SEED?.trim() &&
-      process.env.BITTENSOR_ONCHAIN_ATTEST_ENABLED !== "false"
-    ) {
-      try {
-        onchainAttestation = await submitBittensorAttestation({
-          kind: record.kind,
-          verdict: record.receipt.verdict,
-          receiptHash: record.receiptHash,
-          timeoutMs: 25_000,
-        });
+      Boolean(process.env.BITTENSOR_ATTESTOR_SEED?.trim()) &&
+      process.env.BITTENSOR_ONCHAIN_ATTEST_ENABLED !== "false";
+    const shouldArchive = !decentralizedArchive && isHippiusConfigured();
+
+    if (shouldAttest || shouldArchive) {
+      const [attestRes, archiveRes] = await Promise.allSettled([
+        shouldAttest
+          ? submitBittensorAttestation({
+              kind: record.kind,
+              verdict: record.receipt.verdict,
+              receiptHash: record.receiptHash,
+              timeoutMs: 25_000,
+            })
+          : Promise.resolve(null),
+        shouldArchive
+          ? archiveProofToHippius({
+              id: record.id,
+              kind: record.kind,
+              receiptHash: record.receiptHash,
+              recordPayload: record.receipt,
+              timeoutMs: 8_000,
+            })
+          : Promise.resolve(null),
+      ]);
+
+      if (attestRes.status === "fulfilled" && attestRes.value) {
+        onchainAttestation = attestRes.value;
         await attachOnchainAttestation(record.id, onchainAttestation, store);
-      } catch {
-        // Fail-open: never block /proof publishing if testnet wallet is unfunded or offline
-        onchainAttestation = null;
+      }
+      if (archiveRes.status === "fulfilled" && archiveRes.value) {
+        decentralizedArchive = archiveRes.value;
+        await attachDecentralizedArchive(record.id, decentralizedArchive, store);
       }
     }
 
@@ -70,6 +95,7 @@ export async function POST(request: NextRequest) {
         kind: record.kind,
         expiresInDays: Math.round(PROOF_TTL_SECONDS / 86_400),
         onchainAttestation,
+        decentralizedArchive,
       },
       { status: 201, headers: NO_STORE_HEADERS }
     );

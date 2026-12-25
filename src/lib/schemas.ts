@@ -119,8 +119,22 @@ export const FinneyAnchorSchema = z.object({
   blockNumber: z.number().int().positive(),
   blockHash: z.string().regex(/^0x[a-f0-9]{64}$/),
   anchoredAtUtc: z.string(),
+  rpcProvider: z.enum(["SN19_BLOCKMACHINE", "OPENTENSOR_FINNEY"]).optional(),
+  latencyMs: z.number().nonnegative().optional(),
 });
 export type FinneyAnchor = z.infer<typeof FinneyAnchorSchema>;
+
+export const CrossAuditSchema = z.object({
+  netUid: z.literal(28),
+  provider: z.literal("SN28_SAYGM"),
+  status: z.enum(["LIVE_SUBNET", "SNAPSHOT_REPLAY", "UNAVAILABLE"]),
+  model: z.string().nullable(),
+  agreement: z.enum(["AGREE", "CAVEAT", "CONFLICT", "UNAVAILABLE"]),
+  summary: z.string().min(1),
+  latencyMs: z.number().nonnegative(),
+  actualCostUsd: z.number().nonnegative().nullable(),
+});
+export type CrossAudit = z.infer<typeof CrossAuditSchema>;
 
 export const ProofReceiptSchema = z.object({
   receiptVersion: z.literal("1.0"),
@@ -136,6 +150,7 @@ export const ProofReceiptSchema = z.object({
   mediaSignals: MediaSignalsSchema,
   subnetTrace: z.array(SubnetTraceEntrySchema),
   finneyAnchor: FinneyAnchorSchema.nullable().optional(),
+  crossAudit: CrossAuditSchema.nullable().optional(),
   generatedAtUtc: z.string(),
 });
 export type ProofReceipt = z.infer<typeof ProofReceiptSchema>;

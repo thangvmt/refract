@@ -71,10 +71,10 @@
     },
     {
       "id": "finney-mainnet-block-anchor",
-      "claim": "Every live verification receipt queries Bittensor Finney Mainnet RPC (chain_getHeader) with an 1800ms timeout to stamp the verification block height and hash reference.",
+      "claim": "Every live verification receipt queries Bittensor SN19 Blockmachine decentralized RPC (https://rpc.blockmachine.io/) first with automatic fallback to Opentensor Finney Mainnet RPC to stamp the verification block height and hash reference.",
       "file": "src/lib/finney-anchor.ts",
-      "lineRange": [34, 77],
-      "verifier": "scripts/benchmark-run.mjs"
+      "lineRange": [1, 105],
+      "verifier": "tests/finney-anchor.test.ts"
     },
     {
       "id": "async-sn13-spread-endpoint",
@@ -166,6 +166,20 @@
       "file": "scripts/corpus-monitor.mjs",
       "lineRange": [1, 231],
       "verifier": "fixtures/corpus/primary-source-ledger.json"
+    },
+    {
+      "id": "sn75-hippius-decentralized-vault",
+      "claim": "Pure-Node AWS Signature V4 adapter archives strictly PII-free Refract Proof Receipt envelopes to Bittensor SN75 Hippius decentralized S3/IPFS object storage (exact payload SHA-256) fail-open from POST /api/proof.",
+      "file": "src/lib/subnets/sn75-hippius.ts",
+      "lineRange": [1, 210],
+      "verifier": "tests/sn75-hippius.test.ts"
+    },
+    {
+      "id": "sn28-saygm-tdx-cross-audit",
+      "claim": "Bittensor SN28 SayGM Intel TDX confidential gateway performs an independent cross-model adversarial audit (AGREE/CAVEAT/CONFLICT via X-GM-Routing cheapest) without mutating deterministic verdicts.",
+      "file": "src/lib/subnets/sn28-saygm.ts",
+      "lineRange": [1, 216],
+      "verifier": "tests/sn28-saygm.test.ts"
     }
   ]
 }

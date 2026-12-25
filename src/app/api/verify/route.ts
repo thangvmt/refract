@@ -32,6 +32,7 @@ const VerifyRequestSchema = z.object({
       chutesApiKey: z.string().max(256).optional(),
       desearchApiKey: z.string().max(256).optional(),
       macrocosmosApiKey: z.string().max(256).optional(),
+      saygmApiKey: z.string().max(256).optional(),
     })
     .optional(),
 });

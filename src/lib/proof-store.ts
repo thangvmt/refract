@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { z } from "zod";
 import type { BittensorAttestation } from "./bittensor-attest";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
+import type { HippiusArchive } from "./subnets/sn75-hippius";
 import { resolveBudgetStore } from "./route-guard";
 import {
   FinneyAnchorSchema,
@@ -138,6 +139,7 @@ export interface StoredProofRecord {
   isBuiltinSnapshot: boolean;
   receipt: ProofReceipt | StoredEmailProofReceipt;
   onchainAttestation?: BittensorAttestation | null;
+  decentralizedArchive?: HippiusArchive | null;
 }
 
 const RAW_EML_OR_PII_FORBIDDEN_KEYS = new Set([
@@ -396,6 +398,22 @@ export async function attachOnchainAttestation(
   const updated: StoredProofRecord = {
     ...existing,
     onchainAttestation,
+  };
+  await store.setJson(key, updated, PROOF_TTL_SECONDS);
+  return updated;
+}
+
+export async function attachDecentralizedArchive(
+  id: string,
+  decentralizedArchive: HippiusArchive,
+  store: BudgetStore = resolveBudgetStore()
+): Promise<StoredProofRecord | null> {
+  const key = proofRedisKey(id);
+  const existing = await store.getJson<StoredProofRecord>(key);
+  if (!existing) return null;
+  const updated: StoredProofRecord = {
+    ...existing,
+    decentralizedArchive,
   };
   await store.setJson(key, updated, PROOF_TTL_SECONDS);
   return updated;
