@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0-corpus-ledger",
   "genesisHash": "0000000000000000000000000000000000000000000000000000000000000000",
-  "chainHeadSha256": "4a611179cbb62e5a71e07060f3e9937bf7167c1cfc9604d173c5b4c27eb2118b",
-  "totalEntries": 420,
+  "chainHeadSha256": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5",
+  "totalEntries": 424,
   "bySource": {
     "BINANCE": 160,
-    "OKX": 100,
-    "BYBIT": 160,
-    "UPBIT": 0,
+    "OKX": 101,
+    "BYBIT": 162,
+    "UPBIT": 1,
     "SEC": 0
   },
-  "lastSyncUtc": "2026-12-23T17:54:33.906Z",
+  "lastSyncUtc": "2026-12-25T02:23:24.120Z",
   "dailyRuns": [
     {
       "runAtUtc": "2026-12-23T17:54:33.906Z",
@@ -22,6 +22,19 @@
         "OKX": 100,
         "BYBIT": 160,
         "UPBIT": 0,
+        "SEC": 0
+      }
+    },
+    {
+      "runAtUtc": "2026-12-25T02:23:24.120Z",
+      "addedCount": 4,
+      "totalEntries": 424,
+      "chainHeadSha256": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5",
+      "bySource": {
+        "BINANCE": 160,
+        "OKX": 101,
+        "BYBIT": 162,
+        "UPBIT": 1,
         "SEC": 0
       }
     }
@@ -5066,6 +5079,54 @@
       "capturedAtUtc": "2026-12-23T17:54:33.906Z",
       "prevHash": "8b4964d2a9097874fe3505e1c42ac477bf51a8eed7567b4628f67ff46b25274e",
       "entryHash": "4a611179cbb62e5a71e07060f3e9937bf7167c1cfc9604d173c5b4c27eb2118b"
+    },
+    {
+      "index": 421,
+      "source": "BYBIT",
+      "category": "delisting",
+      "title": "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+      "canonicalUrl": "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4",
+      "publishedUtc": "2026-12-23T11:34:37.000Z",
+      "capturedAtUtc": "2026-12-25T02:23:24.120Z",
+      "prevHash": "4a611179cbb62e5a71e07060f3e9937bf7167c1cfc9604d173c5b4c27eb2118b",
+      "entryHash": "46f16d123b6066e1faa8c11a1ed19a63546e4d60689a09a97fbce405c82253ea"
+    },
+    {
+      "index": 422,
+      "source": "BYBIT",
+      "category": "delisting",
+      "title": "Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+      "url": "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+      "canonicalUrl": "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61",
+      "publishedUtc": "2026-12-23T11:39:12.000Z",
+      "capturedAtUtc": "2026-12-25T02:23:24.120Z",
+      "prevHash": "46f16d123b6066e1faa8c11a1ed19a63546e4d60689a09a97fbce405c82253ea",
+      "entryHash": "02ea32a9fd9819bf5a06703287806f123aba0fe10956611c42644f205cd677ab"
+    },
+    {
+      "index": 423,
+      "source": "OKX",
+      "category": "delisting",
+      "title": "OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+      "url": "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      "canonicalUrl": "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      "publishedUtc": "2026-12-24T02:58:23.726Z",
+      "capturedAtUtc": "2026-12-25T02:23:24.120Z",
+      "prevHash": "02ea32a9fd9819bf5a06703287806f123aba0fe10956611c42644f205cd677ab",
+      "entryHash": "1b850e6a45b96f5b63aa386f80c0ff7bdc89b0a422e93fc4f91d828d8f1757fe"
+    },
+    {
+      "index": 424,
+      "source": "UPBIT",
+      "category": "trade",
+      "title": "오닉스코인(XCN) 유의 촉구 안내",
+      "url": "https://upbit.com/service_center/notice?id=6942",
+      "canonicalUrl": "https://upbit.com/service_center/notice",
+      "publishedUtc": "2026-12-24T13:55:02.000Z",
+      "capturedAtUtc": "2026-12-25T02:23:24.120Z",
+      "prevHash": "1b850e6a45b96f5b63aa386f80c0ff7bdc89b0a422e93fc4f91d828d8f1757fe",
+      "entryHash": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5"
     }
   ]
 }
