@@ -265,7 +265,7 @@ async function main() {
       page.waitForResponse((r) => r.url().includes("/api/proof") && r.status() === 201),
       page.getByRole("button", { name: /Publish \/proof Link/i }).click(),
     ]);
-    const openProofAnchor = page.locator('a[href^="/proof/"]');
+    const openProofAnchor = page.getByRole("link", { name: /^Open \/proof\//i });
     await openProofAnchor.waitFor({ timeout: 5000 });
     const proofHref = await openProofAnchor.getAttribute("href");
     assert.ok(proofHref && proofHref.startsWith("/proof/"), "Missing generated /proof/<id> anchor");

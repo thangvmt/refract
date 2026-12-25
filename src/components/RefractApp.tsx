@@ -912,6 +912,12 @@ export function RefractApp({
           </div>
 
           <div className="flex h-14 items-center gap-3">
+            <a
+              href="/proof/51987c64da3d"
+              className="hidden rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20 lg:inline-flex"
+            >
+              Live 6/6 Proof
+            </a>
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
               A-G 0/86 False-Verified · G 8/8 Refuted · 11/12 Real
             </span>
