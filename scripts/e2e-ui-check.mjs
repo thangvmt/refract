@@ -321,9 +321,11 @@ async function main() {
     }
     await page.getByLabel("Close email proof card modal").click();
 
-    // Benchmarks (Studies A+B+C+D+E) & Bots tabs
+    // Benchmarks (Studies A+B+C+D+E+F+G) & Bots tabs
     await page.getByRole("button", { name: /^Benchmarks$/i }).click();
     const benchBody = await page.locator("body").innerText();
+    assert.ok(benchBody.includes("Study G: Zero-Amendment"), "Benchmark tab missing Study G table");
+    assert.ok(benchBody.includes("0 / 86 (0.0%)"), "Benchmark tab missing combined 0/86 A-G headline");
     assert.ok(benchBody.includes("0 / 14 (0.0%"), "Benchmark tab missing v1 headline");
     assert.ok(benchBody.includes("0 / 62 (0.0%)"), "Benchmark tab missing combined 0/62 A-E headline");
     assert.ok(benchBody.includes("Study E: Zero-Amendment Fresh Multi-Source Holdout v3.3"), "Benchmark tab missing Study E table");

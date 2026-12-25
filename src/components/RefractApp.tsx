@@ -909,7 +909,7 @@ export function RefractApp({
 
           <div className="flex h-14 items-center gap-3">
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
-              A-F 0/74 False-Verified · F 8/8 Edit Labels · 7/12 Real
+              A-G 0/86 False-Verified · G 8/8 Refuted · 11/12 Real
             </span>
             <span className="inline-flex items-center gap-2 rounded border border-white/[0.12] bg-[#101216] px-2.5 py-1 font-mono text-xs text-[#D7D9DF] tabular-nums">
               <span

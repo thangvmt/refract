@@ -145,6 +145,27 @@
       "file": "src/lib/proof-store.ts",
       "lineRange": [1, 420],
       "verifier": "tests/proof-store.test.ts"
+    },
+    {
+      "id": "study-g-fresh-holdout-results",
+      "claim": "Zero-amendment 100%-recent Study G on locked Engine v3.5 (534b33f, 8 PRIMARY_48H + 4 SECONDARY_14D) passed all 5/5 preregistered bars: 0/12 false-VERIFIED (0/86 cumulative A-G, UB 4.3%), 0/12 real false-REFUTED, 11/12 vs 8/12 real (right-doc 12/12), 8/8 right-doc REFUTED vs 4/8, 4/4 vs 2/4 missing-source UNVERIFIED, and 0/24 Refract ERROR vs 0/24 baseline empty queries.",
+      "file": "fixtures/benchmark/benchmark-v7-results.json",
+      "lineRange": [1, 160],
+      "verifier": "scripts/benchmark-v7-study-g.mjs"
+    },
+    {
+      "id": "bittensor-testnet-onchain-attestation",
+      "claim": "Bittensor testnet system.remark attestation encodes REFRACT:v1:<CLAIM|EMAIL>:<VERDICT>:<receiptHash> with zero PII, integrates fail-open into POST /api/proof, and independently verifies extrinsics via getBlock read-back (live verified at finney-testnet block #8,725,423).",
+      "file": "src/lib/bittensor-attest.ts",
+      "lineRange": [1, 334],
+      "verifier": "tests/bittensor-attest.test.ts"
+    },
+    {
+      "id": "hash-chained-corpus-monitor",
+      "claim": "Zero-token primary-source corpus monitor continuously archives official exchange/regulator announcements into a deterministic SHA-256 hash-chained ledger displayed in BenchmarkLabTab.",
+      "file": "scripts/corpus-monitor.mjs",
+      "lineRange": [1, 231],
+      "verifier": "fixtures/corpus/primary-source-ledger.json"
     }
   ]
 }
