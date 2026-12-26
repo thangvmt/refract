@@ -76,10 +76,11 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
     typeof parsed.scope === "string" ? parsed.scope.toUpperCase() : "UNKNOWN"
   );
 
-  const rawQuote =
+  const rawQuote = (
     typeof parsed.quote === "string" && parsed.quote.trim()
       ? parsed.quote.trim()
-      : fallbackQuote;
+      : fallbackQuote
+  ).replace(/\u2014/g, " - ");
   const dateFromField =
     typeof parsed.effectiveDate === "string"
       ? normalizeDate(parsed.effectiveDate)

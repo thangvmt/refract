@@ -40,12 +40,21 @@ function estimateCostUsd(usage?: Sn28ChatResponse["usage"]): number | null {
   return Number(est.toFixed(6));
 }
 
+function truncateAtWordBoundary(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const budget = Math.max(0, maxLen - 3);
+  const sliced = text.slice(0, budget);
+  const lastSpace = sliced.search(/\s+\S*$/);
+  const trimmed = lastSpace > Math.floor(budget * 0.5) ? sliced.slice(0, lastSpace) : sliced;
+  return `${trimmed.replace(/[,.;:\s]+$/, "")}...`;
+}
+
 function sanitizeAuditSummary(raw: string): string {
-  return raw
+  const normalized = raw
     .replace(/\u2014/g, "-")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 200);
+    .trim();
+  return truncateAtWordBoundary(normalized, 240);
 }
 
 function mapBlindAgreement(
@@ -217,7 +226,10 @@ export async function auditClaimWithSn28(input: {
       status: "LIVE_SUBNET",
       model: usedModel,
       agreement,
-      summary: `Blind verdict ${parsedAudit.independentVerdict}: ${parsedAudit.summary}`.slice(0, 200),
+      summary: truncateAtWordBoundary(
+        `Blind verdict ${parsedAudit.independentVerdict}: ${parsedAudit.summary}`,
+        260
+      ),
       latencyMs,
       actualCostUsd,
     };

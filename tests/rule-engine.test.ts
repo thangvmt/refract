@@ -6,6 +6,7 @@ import {
   computeReceiptHash,
   evaluateClaim,
   extractOfficialFieldsFromText,
+  isPayoutOrPrivateRevenueClaim,
   normalizePair,
   parseClaimPairs,
   textMatchesAssetToken,
@@ -1772,5 +1773,151 @@ describe("deterministic rule engine", () => {
     );
     expect(fullErratumClaim.verdict).toBe("UNVERIFIED");
     expect(fullErratumClaim.verdictReason).toContain("multi-date notice");
+  });
+
+  it("closes v3.7.1 real-user regressions (APR rate collision, USDT/USDC issuer disclaimer, UNKNOWN-action fail-closed, payout detection, timed decisiveClause)", () => {
+    // (a) Financial APR/APY rates must NOT match ticker APR, while Capricorn (APR) and APR/USDT DO match
+    expect(textMatchesAssetToken("Enjoy up to 35% APR for new users on Binance Earn.", "APR")).toBe(false);
+    expect(textMatchesAssetToken("Simple Earn APR offers boost rewards on deposits.", "APR")).toBe(false);
+    expect(textMatchesAssetToken("Trade Capricorn (APR) to share rewards.", "APR")).toBe(true);
+    expect(textMatchesAssetToken("Listing APR/USDT for spot trading.", "APR")).toBe(true);
+
+    // (b) Disclaimer "issuer of USDT/USDC" must NOT be extracted as a trading pair
+    const earnSrc: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/earn-apr-2026-12-11",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-11T00:00:00.000Z",
+      title: "Binance Earn: Enjoy up to 35% APR for New Users",
+      bodyText:
+        "Starting 2026-12-11, eligible new users can subscribe for up to 35% APR. This Promotion is not associated with the issuer of USDT/USDC in any manner.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const earnParsed = extractOfficialFieldsFromText(earnSrc, "APR");
+    expect(earnParsed.detectedPairs).toEqual([]);
+    expect(earnParsed.decisiveClause).not.toContain("USDT/USDC");
+
+    // (c) Binance Alpha Capricorn (APR) competition (UNKNOWN action, 2026-12-24) vs Earn (UNKNOWN, 2026-12-11) -> UNVERIFIED (never REFUTED)
+    const alphaRes = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24).",
+      },
+      earnSrc
+    );
+    expect(alphaRes.verdict).toBe("UNVERIFIED");
+    expect(alphaRes.verdictReason).toContain("APR");
+
+    // When a notice DOES contain the token (APR) with UNKNOWN action on a different date, must fail closed UNVERIFIED (never REFUTED)
+    const alphaTokenInNotice = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) on 2026-12-24.",
+      },
+      {
+        officialUrl: "https://www.binance.com/en/support/announcement/detail/capricorn-apr-old",
+        domain: "www.binance.com",
+        publishedUtc: "2026-12-11T00:00:00.000Z",
+        title: "Binance Wallet Campaign: Trade Capricorn (APR)",
+        bodyText: "Starting 2026-12-11, trade Capricorn (APR) to share rewards.",
+        fetchedVia: "BINANCE_CMS_API",
+      }
+    );
+    expect(alphaTokenInNotice.verdict).toBe("UNVERIFIED");
+    expect(alphaTokenInNotice.verdictReason).toContain("out-of-scope");
+
+    // Also guard UNKNOWN claim action directly even when official notice IS a valid delisting
+    const unknownClaimOnReal = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "CHR",
+        pair: "CHR/BTC",
+        pairs: ["CHR/BTC"],
+        scope: "SPECIFIC_PAIR",
+        action: "UNKNOWN",
+        effectiveDate: "2025-12-12",
+        quote: "Binance promotion referencing CHR/BTC on 2025-12-12.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(unknownClaimOnReal.verdict).toBe("UNVERIFIED");
+    expect(unknownClaimOnReal.verdictReason).toContain("out-of-scope");
+
+    // (d) OKX Europe narrative marketing page (asset UNKNOWN, action UNKNOWN) -> UNVERIFIED
+    const okxNarrative = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: null,
+        quote: "Our year of commitment in Europe. OKX Shield up to EUR 500,000. Global Proof of Reserves $33.8B.",
+      },
+      {
+        officialUrl: "https://www.okx.com/help/some-notice",
+        domain: "www.okx.com",
+        publishedUtc: "2026-12-20T00:00:00.000Z",
+        title: "OKX Update",
+        bodyText: "General platform announcement.",
+        fetchedVia: "DIRECT_HTML",
+      }
+    );
+    expect(okxNarrative.verdict).toBe("UNVERIFIED");
+
+    // (e) isPayoutOrPrivateRevenueClaim positive & negative cases
+    expect(
+      isPayoutOrPrivateRevenueClaim({
+        exchange: "UNKNOWN",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2027-01-01",
+        quote: "Original Content Rewards - $5,424.10 Total payouts; Next payout Jan 1, 2027",
+      })
+    ).toBe(true);
+    expect(
+      isPayoutOrPrivateRevenueClaim({
+        exchange: "BINANCE",
+        asset: "CHR",
+        pair: "CHR/BTC",
+        pairs: ["CHR/BTC"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2025-12-12",
+        quote: "Binance will remove CHR/BTC spot pair on 2025-12-12.",
+      })
+    ).toBe(false);
+
+    // (f) OKX multi-sentence pickDecisiveClause prefers execution-time/pair sentence over intro
+    const okxDegenParsed = extractOfficialFieldsFromText(
+      {
+        officialUrl: "https://www.okx.com/en-us/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+        domain: "www.okx.com",
+        publishedUtc: "2026-12-24T02:58:23.000Z",
+        title: "OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+        bodyText:
+          "Published on Dec 24, 2026. In order to maintain a robust spot trading environment, we constantly monitor DEGEN and delist pairs that fail review. Execution time: OKX will delist DEGEN/USDT spot trading pair at 8:00 am - 9:00 am UTC on January 7, 2027.",
+        fetchedVia: "DIRECT_HTML",
+      },
+      "DEGEN",
+      ["DEGEN/USDT"]
+    );
+    expect(okxDegenParsed.decisiveClause).toContain("January 7, 2027");
+    expect(okxDegenParsed.decisiveClause).not.toMatch(/^Published on\b/i);
   });
 });

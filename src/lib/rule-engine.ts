@@ -62,6 +62,14 @@ export function normalizeExchange(raw: string): string {
   return raw.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_");
 }
 
+export function isPayoutOrPrivateRevenueClaim(claim: ClaimFields): boolean {
+  if (normalizeExchange(claim.exchange) !== "UNKNOWN") return false;
+  if (claim.action !== "UNKNOWN") return false;
+  return /\b(?:original content rewards|total payouts?|next payout|creator revenue|revenue sharing|ad revenue|stripe payout|payout history|payout summary|estimated earnings?|monthly earnings?)\b/i.test(
+    claim.quote
+  );
+}
+
 export function normalizeAsset(raw: string): string {
   return raw.trim().toUpperCase().replace(/^\$/, "").replace(/\s+/g, "");
 }
@@ -123,8 +131,17 @@ export function textMatchesAssetToken(text: string, rawAsset: string): boolean {
     return false;
   }
 
+  // Strip financial-rate phrases when ticker collides with APR/APY terminology
+  const textForExactWord =
+    token === "APR" || token === "APY"
+      ? text.replace(
+          /\b\d+(?:\.\d+)?%\s*(?:APR|APY)\b|\b(?:real[- ]?time|bonus|tiered|simple\s+earn|earn|flexible|locked|staking|annual|est\.?|estimated|high|higher|up\s+to\s+\d+(?:\.\d+)?%?)\s+(?:APR|APY)\b|\b(?:APR|APY)\s+(?:offers?|rates?|rewards?|boost|bonus|tiers?|up\s+to)\b/gi,
+          " "
+        )
+      : text;
+
   // 1. Exact uppercase word boundary (prevents lowercase English words like "on", "in", "for", "all" matching tickers)
-  if (new RegExp(`\\b${escapeRegex(token)}\\b`).test(text)) {
+  if (new RegExp(`\\b${escapeRegex(token)}\\b`).test(textForExactWord)) {
     return true;
   }
 
@@ -347,7 +364,14 @@ const NON_PAIR_SIDE_TOKENS = new Set([
 ]);
 
 function extractPairsFromText(text: string): string[] {
-  const normalized = text.replace(/\b([A-Za-z0-9]{2,10})\s+\/\s*([A-Za-z0-9]{2,10})\b/g, "$1/$2");
+  const withoutDisclaimers = text.replace(
+    /\bissuers?\s+of\s+(?:USDT\/USDC|USDC\/USDT)\b|\b(?:USDT\/USDC|USDC\/USDT)\s+issuers?\b/gi,
+    " "
+  );
+  const normalized = withoutDisclaimers.replace(
+    /\b([A-Za-z0-9]{2,10})\s+\/\s*([A-Za-z0-9]{2,10})\b/g,
+    "$1/$2"
+  );
   const matches = normalized.match(/\b[A-Za-z0-9]{2,10}\/[A-Za-z0-9]{2,10}\b/g) ?? [];
   const filtered = matches
     .filter((raw) => {
@@ -618,6 +642,17 @@ function pickDecisiveClause(title: string, bodyText: string, claimedAsset: strin
 
   const assetUpper = claimedAsset.toUpperCase();
   const assetRegex = new RegExp(`\\b${assetUpper.replace(/[^A-Z0-9]/g, "")}(?:\\/[A-Z0-9]+)?\\b`, "i");
+  const dateOrTimeRegex =
+    /\b(?:UTC|GMT|20\d{2}-\d{2}-\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2})\b/i;
+
+  const withPairAndActionTimed = sentences.find(
+    (s) =>
+      !/^Published on\b/i.test(s) &&
+      assetRegex.test(s) &&
+      /(remove|cease|delist|list|halt|suspend|charge|approv)/i.test(s) &&
+      (pairs.some((p) => s.includes(p)) || dateOrTimeRegex.test(s))
+  );
+  if (withPairAndActionTimed) return withPairAndActionTimed;
 
   const withPairAndAction = sentences.find(
     (s) =>
@@ -1589,6 +1624,20 @@ export function evaluateClaim(
     }
   }
 
+  // Fail-closed out-of-scope guard: never emit REFUTED when either side has UNKNOWN action
+  if (normalizedClaim.action === "UNKNOWN" || officialClaim.action === "UNKNOWN") {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        normalizedClaim.action === "UNKNOWN"
+          ? "Fail-closed (out-of-scope notice type): claim does not specify a supported listing, delisting, pair-removal, trading-halt, or regulatory action."
+          : `Fail-closed: retrieved notice does not establish an official ${normalizedClaim.action} event matching the claim.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
   // Same exchange & asset, decisive field falsified -> REFUTED
   if (scopeCheck.contradictory) {
     return {
@@ -1617,19 +1666,6 @@ export function evaluateClaim(
     return {
       verdict: "REFUTED",
       verdictReason: `Refuted: screenshot claims action ${normalizedClaim.action}, whereas primary announcement states ${officialClaim.action}.`,
-      officialClaim,
-      fieldDiffs,
-      sourceProof,
-    };
-  }
-
-  if (
-    officialClaim.action === "UNKNOWN" &&
-    normalizedClaim.action !== "UNKNOWN"
-  ) {
-    return {
-      verdict: "UNVERIFIED",
-      verdictReason: `Fail-closed: retrieved notice does not establish an official ${normalizedClaim.action} event matching the claim.`,
       officialClaim,
       fieldDiffs,
       sourceProof,

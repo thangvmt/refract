@@ -270,9 +270,9 @@ export async function fetchSpreadWithSn13(params: {
         source: "X",
         keywords: cleanKeywords,
         keyword_mode: "any",
-        limit: 20,
+        limit: 12,
       },
-      params.timeoutMs ?? 15_000
+      params.timeoutMs ?? 22_000
     );
 
     if (res.status < 200 || res.status >= 300) {

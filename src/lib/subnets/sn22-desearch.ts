@@ -43,7 +43,8 @@ function extractDistinctiveQuoteTerms(quote: string, maxTerms = 4): string[] {
   return out;
 }
 
-const PROMO_OR_MARGIN_RE = /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan|collateral|margin)\b/i;
+const PROMO_OR_MARGIN_RE =
+  /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan|collateral|margin)\b/i;
 
 function isFuturesInstrument(claim: ClaimFields): boolean {
   return (
@@ -89,6 +90,19 @@ export function buildDesearchQuery(
 
     if (isFuturesInstrument(claim)) {
       parts.push("perpetual");
+    }
+
+    if (
+      claim.action === "UNKNOWN" ||
+      cleanAsset === "APR" ||
+      cleanAsset === "APY"
+    ) {
+      const extraTerms = extractDistinctiveQuoteTerms(claim.quote, 2);
+      for (const term of extraTerms) {
+        if (!parts.some((p) => p.toLowerCase() === term.toLowerCase())) {
+          parts.push(term);
+        }
+      }
     }
 
     if (broadMode || !includeSiteHint) {

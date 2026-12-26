@@ -9,6 +9,7 @@ import {
   detectMarketClass,
   evaluateClaim,
   extractOfficialFieldsFromText,
+  isPayoutOrPrivateRevenueClaim,
   parseClaimAssets,
   parseClaimPairs,
   textMatchesAnyClaimAsset,
@@ -219,6 +220,96 @@ export async function runVerificationPipeline(
   const finneyAnchorPromise = disabled.has(19)
     ? Promise.resolve(null)
     : (input.finneyAnchorFn ?? fetchFinneyBlockAnchor)();
+
+  // Short-circuit private creator payout/revenue dashboards before querying public exchange or SEC feeds
+  const isPayoutScreenshot =
+    !input.officialUrlHint && isPayoutOrPrivateRevenueClaim(claim);
+  if (isPayoutScreenshot) {
+    const finneyAnchor = await finneyAnchorPromise;
+    traces.push({
+      netUid: null,
+      name: "Deterministic Rule Engine",
+      endpoint: "local://rule-engine/payout-route",
+      status: "LOCAL_RULE",
+      httpStatus: null,
+      latencyMs: 1,
+      actualCostUsd: 0,
+      payloadSha256: null,
+      role: "Detected private payout/revenue screenshot; skipped public exchange/SEC lookup (route to Prove My Payout DKIM tab)",
+    });
+    if (disabled.has(19)) {
+      traces.push({
+        netUid: 19,
+        name: "Blockmachine Finney RPC",
+        endpoint: SN19_BLOCKMACHINE_RPC_URL,
+        status: "UNAVAILABLE",
+        httpStatus: null,
+        latencyMs: 0,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "SN19 disabled via Toggle Ablation",
+      });
+    } else if (finneyAnchor?.rpcProvider === "SN19_BLOCKMACHINE") {
+      traces.push({
+        netUid: 19,
+        name: "Blockmachine Finney RPC",
+        endpoint: SN19_BLOCKMACHINE_RPC_URL,
+        status: "LIVE_SUBNET",
+        httpStatus: 200,
+        latencyMs: finneyAnchor.latencyMs ?? 0,
+        actualCostUsd: 0,
+        payloadSha256: finneyAnchor.blockHash.slice(2),
+        role: `Decentralized Finney block #${finneyAnchor.blockNumber} timestamp anchor`,
+      });
+    } else if (finneyAnchor) {
+      traces.push({
+        netUid: null,
+        name: "Opentensor Finney RPC",
+        endpoint: FINNEY_RPC_URL,
+        status: "LOCAL_RULE",
+        httpStatus: 200,
+        latencyMs: finneyAnchor.latencyMs ?? 0,
+        actualCostUsd: 0,
+        payloadSha256: finneyAnchor.blockHash.slice(2),
+        role: `Fallback Finney block #${finneyAnchor.blockNumber} timestamp anchor`,
+      });
+    }
+    const receiptBody = {
+      receiptVersion: "1.0" as const,
+      mode: "LIVE" as const,
+      verdict: "UNVERIFIED" as const,
+      verdictReason:
+        "Unverified (private payout screenshot): creator payout dashboards have no public primary source and can be edited via browser DevTools. Switch to Prove My Payout and upload the DKIM-signed .eml email from X or Stripe.",
+      claim,
+      officialClaim: null,
+      fieldDiffs: [
+        {
+          field: "exchange" as const,
+          claimedValue: claim.exchange,
+          officialValue: null,
+          status: "MISSING" as const,
+        },
+      ],
+      sourceProof: null,
+      spread: {
+        status: "UNAVAILABLE" as const,
+        sampleSizeN: 0,
+        firstSeenUtc: null,
+        earliestPosts: [],
+      },
+      mediaSignals,
+      subnetTrace: traces,
+      finneyAnchor: finneyAnchor ?? null,
+    };
+    return {
+      receipt: ProofReceiptSchema.parse({
+        ...receiptBody,
+        receiptHash: computeReceiptHash(receiptBody),
+        generatedAtUtc: new Date().toISOString(),
+      }),
+      totalCostUsd: Number(totalCostUsd.toFixed(6)),
+    };
+  }
   const claimedPairsForLookup = parseClaimPairs(claim.pair, claim.pairs).validPairs;
   const parsedAssets = parseClaimAssets(claim.asset);
   const nonQuoteClaimAssets = parsedAssets.filter(
@@ -433,7 +524,7 @@ export async function runVerificationPipeline(
               effectiveAssetTokens,
               claimedPairList
             )
-          : true;
+          : claim.action === "REGULATORY_ACTION";
       const officialParsed = extractOfficialFieldsFromText(
         rec,
         effectiveAssetTokens[0],
@@ -469,11 +560,11 @@ export async function runVerificationPipeline(
         rec.title
       );
       const claimMentionsPromoOrMargin =
-        /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan|margin)\b/i.test(
+        /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan|margin)\b/i.test(
           claim.quote
         );
       const isPromoOrMarginTitle =
-        /\b(?:zero[- ]?fees?|promotion|stake|staking|apr|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
+        /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
           titleUrl
         ) ||
         (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin && !hasActionNoticeVerb) ||
@@ -562,8 +653,8 @@ export async function runVerificationPipeline(
           marketClassMismatch,
           dateMatched,
         } = scoreCandidate(rec);
-        // Never bind an unrelated asset's notice as sourceProof; fail closed UNVERIFIED instead.
-        if (!matchesAsset) {
+        // Never bind an unrelated asset's notice or heavily penalized promo/earn notice as sourceProof; fail closed UNVERIFIED instead.
+        if (!matchesAsset || sc <= 0 || (penalized && sc < 10)) {
           continue;
         }
         if (!sourceRecord || sc > bestScore) {

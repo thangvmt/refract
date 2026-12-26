@@ -16,6 +16,7 @@ declare global {
         }
       ) => string;
       remove?: (widgetId: string) => void;
+      reset?: (widgetId: string) => void;
     };
   }
 }
@@ -24,6 +25,7 @@ interface TurnstileWidgetProps {
   visible: boolean;
   onToken: (token: string) => void;
   onExpire: () => void;
+  resetNonce?: number;
 }
 
 const TURNSTILE_SCRIPT_ID = "cf-turnstile-api-script";
@@ -32,11 +34,13 @@ export function TurnstileWidget({
   visible,
   onToken,
   onExpire,
+  resetNonce = 0,
 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const onExpireRef = useRef(onExpire);
+  const mountWidgetRef = useRef<(() => void) | null>(null);
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   useEffect(() => {
@@ -77,6 +81,7 @@ export function TurnstileWidget({
         },
       });
     };
+    mountWidgetRef.current = mountWidget;
 
     if (window.turnstile) {
       mountWidget();
@@ -106,12 +111,36 @@ export function TurnstileWidget({
 
     return () => {
       cancelled = true;
+      mountWidgetRef.current = null;
       if (widgetIdRef.current && window.turnstile?.remove) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
     };
   }, [visible, siteKey, isLocalhost]);
+
+  useEffect(() => {
+    if (resetNonce <= 0 || !visible || !siteKey || isLocalhost) return;
+    onExpireRef.current();
+    if (!window.turnstile) return;
+    if (widgetIdRef.current && typeof window.turnstile.reset === "function") {
+      try {
+        window.turnstile.reset(widgetIdRef.current);
+        return;
+      } catch {
+        // Fall through to full remove + re-render
+      }
+    }
+    if (widgetIdRef.current && window.turnstile.remove) {
+      try {
+        window.turnstile.remove(widgetIdRef.current);
+      } catch {
+        // Ignore cleanup error before re-mount
+      }
+      widgetIdRef.current = null;
+    }
+    mountWidgetRef.current?.();
+  }, [resetNonce, visible, siteKey, isLocalhost]);
 
   if (!visible || isLocalhost) return null;
 

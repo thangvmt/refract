@@ -10,6 +10,7 @@ import { runVerificationPipeline } from "../src/lib/pipeline";
 import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
+import { auditClaimWithSn28 } from "../src/lib/subnets/sn28-saygm";
 import { parseChutesClaimJson, extractClaimWithSn64 } from "../src/lib/subnets/sn64-chutes";
 
 describe("snapshot replay, toggle ablation, and T2 contracts", () => {
@@ -1076,5 +1077,254 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(allNoise.relevantSampleSizeN).toBe(0);
     expect(allNoise.sampleSizeN).toBe(0);
     expect(allNoise.firstSeenUtc).toBeNull();
+  });
+
+  it("closes v3.7.1 pipeline regressions (payout short-circuit, no SEC binding on UNKNOWN, reject penalized Earn APR, SN28 word-boundary truncation)", async () => {
+    // (a) X Payout screenshot short-circuits cleanly without calling feeds, SN22, or SN28
+    let feedCalls = 0;
+    let sn22Calls = 0;
+    let sn28Calls = 0;
+    const payoutRes = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      claimOverride: {
+        exchange: "UNKNOWN",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2027-01-01",
+        quote: "Original Content Rewards - $5,424.10 Total payouts; Next payout Jan 1, 2027",
+      },
+      finneyAnchorFn: async () => null,
+      directFeedsFn: async () => {
+        feedCalls++;
+        return {
+          urls: ["https://www.sec.gov/newsroom/press-releases/2026-132"],
+          trace: {
+            netUid: null,
+            name: "Direct Official Feed",
+            endpoint: "local://direct-official-feeds",
+            status: "LOCAL_RULE",
+            httpStatus: 200,
+            latencyMs: 1,
+            actualCostUsd: 0,
+            payloadSha256: null,
+            role: "Mock feed",
+          },
+        };
+      },
+      sn22SearchFn: async () => {
+        sn22Calls++;
+        return {
+          hits: [],
+          trace: {
+            netUid: 22,
+            name: "Desearch",
+            endpoint: "https://api.desearch.ai/web",
+            status: "LIVE_SUBNET",
+            httpStatus: 200,
+            latencyMs: 1,
+            actualCostUsd: 0.005,
+            payloadSha256: null,
+            role: "Mock SN22",
+          },
+        };
+      },
+      sn28AuditFn: async () => {
+        sn28Calls++;
+        return {
+          crossAudit: null,
+          trace: {
+            netUid: 28,
+            name: "SayGM Blind Cross-Auditor",
+            endpoint: "https://api.saygm.com/v1/chat/completions",
+            status: "UNAVAILABLE",
+            httpStatus: null,
+            latencyMs: 1,
+            actualCostUsd: 0,
+            payloadSha256: null,
+            role: "Mock SN28",
+          },
+        };
+      },
+    });
+    expect(payoutRes.receipt.verdict).toBe("UNVERIFIED");
+    expect(payoutRes.receipt.sourceProof).toBeNull();
+    expect(payoutRes.receipt.verdictReason).toContain("Prove My Payout");
+    expect(feedCalls).toBe(0);
+    expect(sn22Calls).toBe(0);
+    expect(sn28Calls).toBe(0);
+
+    // (b) Non-payout UNKNOWN exchange/asset/action never binds random SEC PCAOB budget release
+    const secNoiseRes = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      claimOverride: {
+        exchange: "UNKNOWN",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2027-01-01",
+        quote: "Dashboard summary updated for Jan 1, 2027.",
+      },
+      finneyAnchorFn: async () => null,
+      directFeedsFn: async () => ({
+        urls: ["https://www.sec.gov/newsroom/press-releases/2026-132"],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 1,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock SEC feed",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 1,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock empty",
+        },
+      }),
+      sourceFetchFn: async (url) => ({
+        officialUrl: url,
+        domain: "www.sec.gov",
+        title: "SEC Approves 2027 PCAOB Budget and Accounting Support Fee",
+        publishedUtc: "2026-12-20T00:00:00.000Z",
+        bodyText: "For Immediate Release 2026-132. SEC approves 2027 PCAOB budget.",
+        fetchedVia: "DIRECT_HTML",
+        httpStatus: 200,
+        byteLength: 80,
+      }),
+    });
+    expect(secNoiseRes.receipt.verdict).toBe("UNVERIFIED");
+    expect(secNoiseRes.receipt.sourceProof).toBeNull();
+
+    // (c) Penalized Binance Earn 35% APR notice is rejected for Capricorn (APR) competition claim
+    const earnRejected = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24).",
+      },
+      finneyAnchorFn: async () => null,
+      directFeedsFn: async () => ({
+        urls: [],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 1,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock empty",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [
+          {
+            title: "Binance Earn: Enjoy up to 35% APR for New Users",
+            link: "https://www.binance.com/en/support/announcement/detail/earn-apr-2026-12-11",
+            snippet: "Up to 35% APR on Simple Earn",
+          },
+        ],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 1,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock Earn hit",
+        },
+      }),
+      sourceFetchFn: async (url) => ({
+        officialUrl: url,
+        domain: "www.binance.com",
+        title: "Binance Earn: Enjoy up to 35% APR for New Users",
+        publishedUtc: "2026-12-11T00:00:00.000Z",
+        bodyText: "Simple Earn promotion offering up to 35% APR starting 2026-12-11.",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 80,
+      }),
+    });
+    expect(earnRejected.receipt.verdict).toBe("UNVERIFIED");
+    expect(earnRejected.receipt.sourceProof).toBeNull();
+
+    // (d) SN28 summary >200 chars truncates cleanly at word boundary (never mid-word like "unsuppo")
+    const longReason =
+      "Excerpt covers SEC approval of 2027 PCAOB budget and accounting support fee for the upcoming fiscal year; it does not address any cryptocurrency exchange, digital asset ticker, trading pair, listing, or delisting action, so the claim fields are unsupported by the cited press release document.";
+    const sn28Res = await auditClaimWithSn28({
+      claim: {
+        exchange: "UNKNOWN",
+        asset: "UNKNOWN",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: null,
+        quote: "Test quote",
+      },
+      verdict: "UNVERIFIED",
+      verdictReason: "Unverified",
+      sourceProof: {
+        officialUrl: "https://www.sec.gov/newsroom/press-releases/2026-132",
+        domain: "www.sec.gov",
+        publishedUtc: "2026-12-20T00:00:00.000Z",
+        title: "SEC Approves 2027 PCAOB Budget",
+        decisiveClause: "SEC approves 2027 PCAOB budget.",
+        fetchedVia: "DIRECT_HTML",
+      },
+      officialTextExcerpt: "SEC approves 2027 PCAOB budget.",
+      apiKey: "test-key",
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            model: "deepseek-v4.1-flash",
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    independentVerdict: "UNVERIFIED",
+                    summary: longReason,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        ),
+    });
+    expect(sn28Res.crossAudit?.summary).toContain("...");
+    expect(sn28Res.crossAudit?.summary).not.toMatch(/unsuppo$/i);
+    const lastToken = sn28Res.crossAudit!.summary.replace(/\.\.\.$/, "").trim().split(/\s+/).pop()!;
+    const sourceWords = longReason.split(/\s+/).map((w) => w.replace(/[,.;:]/g, ""));
+    expect(sourceWords).toContain(lastToken);
   });
 });

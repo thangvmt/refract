@@ -30,6 +30,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
+import { isPayoutOrPrivateRevenueClaim } from "@/lib/rule-engine";
 import type {
   ClaimFields,
   ProofReceipt,
@@ -260,6 +261,8 @@ export function RefractApp({
   const [byokDesearch, setByokDesearch] = useState("");
   const [byokMacrocosmos, setByokMacrocosmos] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetNonce, setTurnstileResetNonce] = useState(0);
+  const [isResultStaleForUpload, setIsResultStaleForUpload] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -374,6 +377,8 @@ export function RefractApp({
     payload: Record<string, unknown>,
     options?: { hydrateSpreadAsync?: boolean; blockedSubnets?: number[] }
   ) => {
+    const usedTurnstile =
+      payload.mode === "LIVE" && !hasJudgeToken && !hasByokKey;
     setIsLoading(true);
     setErrorBanner(null);
     setPublishedProofUrl(null);
@@ -394,6 +399,7 @@ export function RefractApp({
             `Verification request failed (${res.status})`
         );
       }
+      setIsResultStaleForUpload(false);
       activeReceiptHashRef.current = data.receipt.receiptHash;
       setReceipt(data.receipt);
       setProofSignature(data.proofSignature ?? null);
@@ -418,6 +424,10 @@ export function RefractApp({
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : "Failed to verify claim");
     } finally {
+      if (usedTurnstile) {
+        setTurnstileToken(null);
+        setTurnstileResetNonce((n) => n + 1);
+      }
       setIsLoading(false);
     }
   };
@@ -476,6 +486,7 @@ export function RefractApp({
     setIsClaimEdited(false);
     setDisabledSubnets([]);
     setErrorBanner(null);
+    setIsResultStaleForUpload(false);
     setUploadedImageDataUrl(null);
     setUploadedImageMeta(null);
     setUploadPreviewError(false);
@@ -655,6 +666,7 @@ export function RefractApp({
       setUploadedImageMeta(
         `${file.name || "pasted-screenshot.png"} (${Math.round(originalBytes / 1024)} KB -> <= 1280px)`
       );
+      setIsResultStaleForUpload(true);
       setIsLiveMode(true);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : "Failed to process uploaded image");
@@ -696,6 +708,20 @@ export function RefractApp({
     if (!claimTextInput.trim() && !uploadedImageDataUrl) {
       setErrorBanner(
         "Upload a screenshot or paste an exchange/SEC announcement claim first."
+      );
+      return;
+    }
+    const isLocalHost =
+      typeof window !== "undefined" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+    if (
+      showTurnstile &&
+      !turnstileToken &&
+      !isLocalHost &&
+      Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim())
+    ) {
+      setErrorBanner(
+        "Waiting for Cloudflare Turnstile check to complete. Please wait a second and click Verify again."
       );
       return;
     }
@@ -853,7 +879,7 @@ export function RefractApp({
   const canQuickFlip =
     receipt.verdict === "VERIFIED" ||
     isClaimEdited ||
-    activeScenarioId === "binance_chr_all_spot_refuted";
+    (!isLiveMode && activeScenarioId === "binance_chr_all_spot_refuted");
 
   const quickFlipLabel =
     !isLiveMode && activeScenarioId === "binance_chr_all_spot_refuted" && !isClaimEdited
@@ -989,8 +1015,8 @@ export function RefractApp({
                     Verify the screenshot against the source.
                   </h1>
                   <p className="mt-2.5 max-w-[44ch] text-sm leading-relaxed text-[#8E939E] [text-wrap:pretty]">
-                    Drop an exchange screenshot or paste a claim. Refract splits claimed text
-                    against official announcements and fails closed.
+                    Drop an exchange listing, delisting, halt, or SEC/CFTC notice screenshot.
+                    Refract splits claimed text against official sources and fails closed.
                   </p>
                 </div>
 
@@ -1136,6 +1162,7 @@ export function RefractApp({
                     visible={showTurnstile}
                     onToken={setTurnstileToken}
                     onExpire={() => setTurnstileToken(null)}
+                    resetNonce={turnstileResetNonce}
                   />
                   {showTurnstile && (
                     <p className="max-w-[46ch] text-xs text-[#8E939E] [text-wrap:pretty]">
@@ -1223,7 +1250,21 @@ export function RefractApp({
                   </div>
                 )}
 
-                <section className="overflow-hidden rounded-md border border-white/[0.11] bg-[#101216]">
+                {isResultStaleForUpload && (
+                  <div className="flex items-center gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      New screenshot staged · click Verify Against Official Source (previous
+                      result shown below).
+                    </span>
+                  </div>
+                )}
+
+                <section
+                  className={`overflow-hidden rounded-md border border-white/[0.11] bg-[#101216] transition-opacity ${
+                    isResultStaleForUpload && errorBanner ? "opacity-60" : ""
+                  }`}
+                >
                   <div className="prism-seam" />
 
                   {/* Upper Chamber: Incoming Screenshot Claim */}
@@ -1272,6 +1313,24 @@ export function RefractApp({
                     <p className="mt-2 max-w-[54ch] text-xs leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
                       {receipt.verdictReason}
                     </p>
+
+                    {receipt.verdict === "UNVERIFIED" &&
+                      isPayoutOrPrivateRevenueClaim(receipt.claim) && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#2EA06F]/35 bg-[#2EA06F]/10 px-3.5 py-2.5 text-xs text-[#D7D9DF]">
+                          <p className="max-w-[46ch] leading-relaxed text-[#C5E8D5]">
+                            Private payout dashboards cannot be verified from a screenshot because
+                            browser DevTools edits leave no trace. Use the DKIM-signed email flow
+                            instead.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectTab("SELF_PROVE")}
+                            className="shrink-0 rounded border border-[#2EA06F]/55 bg-[#090A0D] px-3 py-1.5 font-semibold text-[#6EE7B7] hover:bg-[#2EA06F]/20"
+                          >
+                            Prove My Payout via DKIM Email -&gt;
+                          </button>
+                        </div>
+                      )}
 
                     <p className="mt-2 font-mono text-xs text-[#8E939E] tabular-nums">
                       {isSpreadLoading

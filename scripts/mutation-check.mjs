@@ -183,6 +183,22 @@ const MUTANTS = [
     target: "  if (hasCompoundClauseHazard) {",
     replacement: "  if (false && hasCompoundClauseHazard) {",
   },
+  {
+    id: "M22_ALLOW_UNKNOWN_ACTION_REFUTED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.7.1 out-of-scope UNKNOWN-action guard preventing false REFUTED",
+    target: '  if (normalizedClaim.action === "UNKNOWN" || officialClaim.action === "UNKNOWN") {',
+    replacement: '  if (false && (normalizedClaim.action === "UNKNOWN" || officialClaim.action === "UNKNOWN")) {',
+  },
+  {
+    id: "M23_MATCH_FINANCIAL_APR_AS_TOKEN",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.7.1 stripping of financial APR/APY phrases in textMatchesAssetToken",
+    target: '    token === "APR" || token === "APY"',
+    replacement: '    false && (token === "APR" || token === "APY")',
+  },
 ];
 
 const originals = new Map();
