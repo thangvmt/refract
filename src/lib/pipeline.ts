@@ -79,7 +79,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.7.1";
+export const PIPELINE_CACHE_VERSION = "v3.8";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -91,6 +91,7 @@ export function buildPipelineCacheKey(input: VerificationPipelineInput): string 
     officialUrlHint: input.officialUrlHint?.trim() ?? "",
     claimOverride: input.claimOverride ?? null,
     disabledSubnets: [...(input.disabledSubnets ?? [])].sort((a, b) => a - b),
+    keepDirectFeedsWhenSn22Disabled: Boolean(input.keepDirectFeedsWhenSn22Disabled),
     ...(input.deferSpread ? { deferSpread: true } : {}),
   });
   return `refract:cache:receipt:${PIPELINE_CACHE_VERSION}:${createHash("sha256").update(payload).digest("hex")}`;

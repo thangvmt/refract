@@ -1334,5 +1334,20 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     // (e) Cache key includes PIPELINE_CACHE_VERSION so deploys never serve stale 24h receipts
     const cacheKey = buildPipelineCacheKey({ mode: "LIVE", claimText: "test" });
     expect(cacheKey).toContain(PIPELINE_CACHE_VERSION);
+
+    // (f) Cache key differentiates keepDirectFeedsWhenSn22Disabled flag (v3.8)
+    const keyDirectOff = buildPipelineCacheKey({
+      mode: "LIVE",
+      claimText: "test",
+      disabledSubnets: [22],
+      keepDirectFeedsWhenSn22Disabled: false,
+    });
+    const keyDirectOn = buildPipelineCacheKey({
+      mode: "LIVE",
+      claimText: "test",
+      disabledSubnets: [22],
+      keepDirectFeedsWhenSn22Disabled: true,
+    });
+    expect(keyDirectOff).not.toBe(keyDirectOn);
   });
 });

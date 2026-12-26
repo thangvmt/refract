@@ -282,10 +282,21 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
     return "UNKNOWN";
   }
 
+  const hasPairOnlyDisclaimer =
+    /(?:delisting|removal)\s+of\s+(?:a\s+specific\s+|a\s+)?(?:spot\s+)?trading\s+pair\s+does\s+not\s+affect\s+the\s+availability/i.test(
+      combined
+    );
+  const hasExplicitPairOnlyTitle =
+    /\bto\s+delist\s+\d+\s+trading\s+pair\(s\)/i.test(title) &&
+    !/\bdelist(?:ing)?\s+(?:the\s+)?(?:underlying\s+)?tokens?\b|\bdiscontinue\s+its\s+spot\s+trading\s+pair\b|\ball\s+spot\s+trading\s+pairs\s+for\b/i.test(
+      combined
+    );
   if (
     /removal of spot trading pairs|will remove and cease trading on the following spot trading pairs|cease trading on the following trading pairs/i.test(
       combined
-    )
+    ) ||
+    hasPairOnlyDisclaimer ||
+    hasExplicitPairOnlyTitle
   ) {
     return "PAIR_REMOVAL";
   }
@@ -432,7 +443,7 @@ function parseDateToken(token: string): string | null {
 }
 
 function stripNonEffectiveDatePhrases(text: string): string {
-  return text
+  let out = text
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(
       /\b(?:published|posted|updated|announced|released|created|last\s+updated)\s*(?:on|at|:)?\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
@@ -444,6 +455,14 @@ function stripNonEffectiveDatePhrases(text: string): string {
     )
     .replace(
       /\b(?:deposits?|withdrawals?)\s*(?:and\s+withdrawals?)?\s*(?:for\s+[A-Z0-9,\s]{1,40})?\s*:?\s*(?:open\s+)?(?:starting|from|close\s+after|will\s+(?:open|close))[^.\n]{0,90}/gi,
+      " "
+    )
+    .replace(
+      /\bsuspension\s+on\s+crypto\s+(?:deposits?|withdrawals?)\s*:[^.\n]{0,220}/gi,
+      " "
+    )
+    .replace(
+      /\bat\s+(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})(?:\s+\d{1,2}:\d{2}\s*\(?UTC\)?)?\s*,?\s*(?:binance\s+margin|okx|bybit)?\s*will\s+(?:suspend|cease|disable|stop)\s+borrowings?[^.\n]{0,160}/gi,
       " "
     )
     .replace(
@@ -467,6 +486,18 @@ function stripNonEffectiveDatePhrases(text: string): string {
     .replace(/\bdca\s+bot\b[^.\n]{0,160}/gi, " ")
     .replace(/\bspot\s+grid\s+bot\b[^.\n]{0,160}/gi, " ")
     .replace(/\bbybit\s+convert\b[^.\n]{0,140}/gi, " ");
+
+  if (/\bcease\s+borrowing\s+feature\s+delisting\s+time\b/i.test(out)) {
+    out = out.replace(
+      new RegExp(
+        `([A-Z0-9]{2,12}\\/[A-Z0-9]{2,10})\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:,?\\s*\\d{1,2}:\\d{2}(?:\\s*[-~–]\\s*\\d{1,2}:\\d{2})?\\s*(?:\\(?UTC\\)?)?)?\\s+(${EFFECTIVE_DATE_TOKEN_SRC})`,
+        "gi"
+      ),
+      "$1 $2"
+    );
+  }
+
+  return out;
 }
 
 const SLASHLESS_STOP_BASES = new Set([
@@ -502,30 +533,53 @@ function recordBinding(map: Map<string, string>, key: string, iso: string): void
   }
 }
 
+const PRIMARY_TRADING_OVERRIDE_RE =
+  /\b(?:cease\s+trading\s+on\s+all\s+spot\s+trading\s+pairs|will\s+delist\s+the\s+following\s+spot\s+trading\s+pairs|execution\s+time\s*:|trading\s+of\s+the\s+[A-Z0-9]{2,12}\/[A-Z0-9]{2,10}\s+pair\s+on\s+[A-Za-z]+\s+spot\s+will\s+cease)\b/i;
+
+const ANCILLARY_SERVICE_RE =
+  /\b(?:copy\s+trading|simple\s+earn|easy\s+earn|dual\s+investment|auto[- ]?invest|binance\s+pay|gift\s+card|funding\s+rate\s+arbitrage\s+bot|buy\s*(?:&amp;|&)\s*sell\s+crypto|convert\s+low-?value\s+assets|vip\s+loans?|flexible\s+loans?|crypto\s+loans?|binance\s+loans?|collateral(?:ized)?\s+lending|lending\s+and\s+borrowing|suspend\s+borrowings?|cease\s+borrowings?|disable\s+borrowings?|stop\s+borrowings?|borrowing\s+on\s+the\s+aforementioned|mining\s+pool|staking|launchpool|binance\s+convert|bybit\s+convert|buy\/sell\s+and\s+convert|convert\s+market|trading\s+bots?|dca\s+bots?|spot\s+grid\s+bots?|rebalancing\s+bot|suspension\s+on\s+crypto\s+(?:deposits?|withdrawals?)|deposits?\s+(?:and\s+withdrawals?|for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer))|withdrawals?\s+(?:for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer|not\s+be))|will\s+(?:suspend|close|cease|halt|discontinue|end)\s+(?:the\s+)?(?:deposits?|withdrawals?)|unified\s+trading\s+account\s+collateral|collateral\s+value\s+ratio|institutional\s+loans?|bybit\s+earn|bybit\s+savings|shark\s+fin|liquidity\s+mining)\b/i;
+
 /**
  * Extracts per-pair and per-asset effective dates when an announcement assigns
  * different effective dates to distinct subsets of trading pairs.
  * Counts distinct trading dates independently of pair binding so unbindable
  * multi-date notices fail closed to UNVERIFIED instead of confirming a wrong date.
  */
-export function extractMultiDatePairMap(bodyText: string): {
+export function extractMultiDatePairMap(
+  bodyText: string,
+  title = ""
+): {
   distinctDates: string[];
   pairToDate: Map<string, string>;
   assetToDate: Map<string, string>;
 } {
   const cleaned = stripNonEffectiveDatePhrases(bodyText);
   const sentences = cleaned.split(
-    /(?<=[.!?\n])\s+|(?=\b(?:Execution\s+time|Listing\s+timeline|Effective\s+date|Schedule)\s*:)/i
+    /(?<=[.!?\n])\s+|\s*\u2022\s*|(?=\b(?:Execution\s+time|Listing\s+timeline|Delisting\s+Timeline|Effective\s+date|Schedule)\s*:)/i
   );
+  const isSpotPrimaryTitle =
+    title.trim().length > 0 && !/\bmargin\b|\bperpetual\b|\bfutures\b|\bloans?\b/i.test(title);
   const pairToDate = new Map<string, string>();
   const assetToDate = new Map<string, string>();
   const distinctDateSet = new Set<string>();
   const dateRe = new RegExp(`\\b(${EFFECTIVE_DATE_TOKEN_SRC})\\b`, "gi");
   const clauseTrigger =
-    /\b(?:will\s+(?:delist|list|remove|launch|suspend|be\s+(?:delisted|listed|removed|suspended|halted|launched|closed|settled))|cease\s+trading|spot\s+trading\s+opens?|execution\s+time|listing\s+timeline|close\s+all\s+positions|automatic\s+settlement|delisting\s+of|perpetual\s+contract)\b/i;
+    /\b(?:will\s+(?:delist|list|remove|launch|suspend|be\s+(?:delisted|listed|removed|suspended|halted|launched|closed|settled))|cease\s+trading|spot\s+trading\s+opens?|execution\s+time|listing\s+timeline|close\s+all\s+positions|automatic\s+settlement|delisting\s+of|perpetual\s+contract)\b|\btrading\s+(?:of|for)\b[^.\n]{0,80}\b(?:will\s+cease|will\s+end|will\s+be\s+(?:halted|suspended|terminated|discontinued))\b/i;
 
   for (const sentence of sentences) {
     if (!clauseTrigger.test(sentence)) continue;
+    if (ANCILLARY_SERVICE_RE.test(sentence) && !PRIMARY_TRADING_OVERRIDE_RE.test(sentence)) {
+      continue;
+    }
+    if (
+      isSpotPrimaryTitle &&
+      /\b(?:binance\s+margin|cross\s+margin|isolated\s+margin|portfolio\s+margin|binance\s+futures|usd[sⓈ]-?m|coin-?m|perpetual\s+contracts?|bybit\s+futures)\b/i.test(
+        sentence
+      ) &&
+      !/\bspot\s+trading\b/i.test(sentence)
+    ) {
+      continue;
+    }
     const matches = [...sentence.matchAll(dateRe)];
     if (matches.length === 0) continue;
 
@@ -545,10 +599,10 @@ export function extractMultiDatePairMap(bodyText: string): {
 
     // Step 2: detect Date-Before-Pair mode (e.g. "At 2026-12-16 11:30 (UTC): PNUTUSDT", "on Jan 4, 2027: ZENT/USDC").
     const dateBeforeColonCount = parsedDates.filter((d) => {
-      const lookahead = sentence.slice(d.end, d.end + 45);
-      return /^[^A-Za-z]{0,12}(?:\d{1,2}:\d{2}(?:\s*[ap]m)?\s*(?:\(?UTC\)?)?\s*)?:/i.test(
-        lookahead
-      ) || /^\s*(?:\d{1,2}:\d{2}(?:\s*[ap]m)?\s*(?:\(?UTC\)?)?\s*)?(?:[-–]\s*\d{1,2}:\d{2}(?:\s*[ap]m)?\s*(?:\(?UTC\)?)?\s*)?:/i.test(
+      const beforeSlice = sentence.slice(Math.max(0, d.start - 25), d.start);
+      if (/[A-Z0-9]{2,10}\/[A-Z0-9]{2,10}\s*$/i.test(beforeSlice)) return false;
+      const lookahead = sentence.slice(d.end, d.end + 48);
+      return /^[^A-Za-z0-9:]{0,12}(?:\d{1,2}:\d{2}(?:\s*[ap]m)?\s*(?:\(?UTC\)?)?\s*)?(?:[-–]\s*\d{1,2}:\d{2}(?:\s*[ap]m)?\s*(?:\(?UTC\)?)?\s*)?:(?=\s*[A-Za-z])/i.test(
         lookahead
       );
     }).length;
@@ -636,7 +690,7 @@ export function extractDateFromText(title: string, bodyText: string): string | n
 
 function pickDecisiveClause(title: string, bodyText: string, claimedAsset: string, pairs: string[]): string {
   const sentences = bodyText
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])\s+|(?=\b(?:Execution\s+time|Delisting\s+Timeline|Listing\s+timeline|Effective\s+date)\s*:)/i)
     .map((s) => s.trim())
     .filter((s) => s.length >= 20);
 
@@ -647,7 +701,7 @@ function pickDecisiveClause(title: string, bodyText: string, claimedAsset: strin
 
   const withPairAndActionTimed = sentences.find(
     (s) =>
-      !/^Published on\b/i.test(s) &&
+      !/\bPublished\s+on\b|\b\d+\s+min\s+read\b/i.test(s) &&
       assetRegex.test(s) &&
       /(remove|cease|delist|list|halt|suspend|charge|approv)/i.test(s) &&
       (pairs.some((p) => s.includes(p)) || dateOrTimeRegex.test(s))
@@ -684,12 +738,17 @@ export function extractOfficialFieldsFromText(
   const action = detectActionFromOfficialText(source.title, source.bodyText, source.domain);
   const detectedPairs =
     action === "REGULATORY_ACTION" ? [] : extractPairsFromText(combined);
-  const scope = detectScopeFromOfficialText(source.title, source.bodyText, action, detectedPairs);
+  const prelimScope = detectScopeFromOfficialText(
+    source.title,
+    source.bodyText,
+    action,
+    detectedPairs
+  );
   const effectiveDate = extractDateFromText(source.title, source.bodyText);
 
   // Extract slashless pairs like PTBUSDT (futures) or A8USDT,ZKJUSDT,xKOUSDC (spot trading pairs lists)
   const slashlessPairs: string[] = [];
-  if (scope === "ALL_FUTURES" || /\btrading pairs?\b|\bpair\(s\)\b/i.test(combined)) {
+  if (prelimScope === "ALL_FUTURES" || /\btrading pairs?\b|\bpair\(s\)\b/i.test(combined)) {
     const contractMatches =
       combined.match(/\b([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
     for (const tok of contractMatches) {
@@ -710,6 +769,12 @@ export function extractOfficialFieldsFromText(
     }
   }
   const effectivePairs = detectedPairs.length > 0 ? detectedPairs : slashlessPairs;
+  const scope =
+    detectedPairs.length === 0 &&
+    slashlessPairs.length > 0 &&
+    action === "PAIR_REMOVAL"
+      ? detectScopeFromOfficialText(source.title, source.bodyText, action, effectivePairs)
+      : prelimScope;
 
   let matchedPair: string | null = null;
   let asset = "UNKNOWN";
@@ -1104,7 +1169,10 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
   if (claim.action === "REGULATORY_ACTION") return "REGULATORY";
   const quote = claim.quote ?? "";
   const mentionsPerp = /\bperpetuals?\b|\bfutures\b|\bx-perp\b|\bperp\b/i.test(quote);
-  const mentionsMargin = /\bmargin\b/i.test(quote);
+  const mentionsMargin =
+    /\b(?:binance\s+margin|cross\s+margin|isolated\s+margin|portfolio\s+margin|margin\s+trading|margin\s+pairs?|margin\s+account|from\s+margin|on\s+margin)\b|\bmargin\b(?!\s+(?:assets?|mode|ratio|rate|requirements?)\b)/i.test(
+      quote
+    );
   const mentionsSpot = /\bspot\b/i.test(quote);
   const explicitCount = [mentionsSpot, mentionsPerp, mentionsMargin].filter(Boolean).length;
   if (explicitCount >= 2) {
@@ -1125,14 +1193,37 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
 export function detectClaimCompoundHazards(claim: ClaimFields): {
   assertsWithdrawalClosure: boolean;
   assertsDualMarket: boolean;
+  assertsUnverifiedExtraClause: boolean;
 } {
   const quote = claim.quote ?? "";
-  const assertsWithdrawalClosure =
-    /\b(?:close|halt|suspend|stop|cease|disable|end)\s+(?:all\s+)?withdrawals?\b|\bwithdrawals?\s+(?:will\s+)?(?:close|halt|suspend|stop|cease|end|be\s+(?:closed|halted|suspended|disabled))\b/i.test(
+  const isTradingClaim = claim.action !== "REGULATORY_ACTION";
+  const mentionsWithdrawalOrDeposit = /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(quote);
+  const onlyBenignWithdrawalNote =
+    /\b(?:does\s+not\s+affect|will\s+not\s+affect|unaffected)\b[^.\n]{0,40}\b(?:deposits?|withdrawals?)\b|\b(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open\b/i.test(
+      quote
+    ) &&
+    !/\b(?:close|halt|suspend|stop|cease|disable|end|freeze|discontinue|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|after\s+this\s+date)\b/i.test(
       quote
     );
+  const assertsWithdrawalClosure =
+    isTradingClaim && mentionsWithdrawalOrDeposit && !onlyBenignWithdrawalNote;
   const assertsDualMarket = detectClaimMarketClass(claim) === "COMPOUND";
-  return { assertsWithdrawalClosure, assertsDualMarket };
+  const assertsUnverifiedExtraClause =
+    isTradingClaim &&
+    (/\b(?:will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds)\b/i.test(
+      quote
+    ) ||
+      /\b(?:airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|claim\s+(?:free|your\s+)?(?:reward|bonus|tokens?|airdrop)|send\s+\d+\s+[A-Z0-9]+\s+to\s+receive)\b/i.test(
+        quote
+      ) ||
+      /\b(?:charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
+        quote
+      ));
+  return {
+    assertsWithdrawalClosure,
+    assertsDualMarket,
+    assertsUnverifiedExtraClause,
+  };
 }
 
 function isHistoricalDateMismatch(
@@ -1322,13 +1413,15 @@ export function evaluateClaim(
     (claimMarketClass === "MARGIN" && officialMarketClass !== "MARGIN");
   const compoundHazards = detectClaimCompoundHazards(normalizedClaim);
   const hasCompoundClauseHazard =
-    compoundHazards.assertsWithdrawalClosure || compoundHazards.assertsDualMarket;
+    compoundHazards.assertsWithdrawalClosure ||
+    compoundHazards.assertsDualMarket ||
+    compoundHazards.assertsUnverifiedExtraClause;
   const hasAsymmetricPerpMismatch =
     (officialMarketClass === "PERP_FUTURES" && claimMarketClass === "UNKNOWN") ||
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "UNKNOWN");
 
   // P0-1: Bind effectiveDate per pair when a notice specifies >= 2 distinct effective dates
-  const multiDateMap = extractMultiDatePairMap(source.bodyText);
+  const multiDateMap = extractMultiDatePairMap(source.bodyText, source.title);
   const isMultiDateNotice = multiDateMap.distinctDates.length >= 2;
   let effectiveOfficialDate = officialClaim.effectiveDate;
   let multiDateAmbiguous = false;
@@ -1501,13 +1594,15 @@ export function evaluateClaim(
     };
   }
 
-  // P0-C: Compound clause guard (never VERIFIED when claim combines withdrawal closure or multiple market classes)
+  // P0-C: Compound clause guard (never VERIFIED when claim combines withdrawal/deposit, multiple market classes, or unverified secondary claims)
   if (hasCompoundClauseHazard) {
     return {
       verdict: "UNVERIFIED",
       verdictReason: compoundHazards.assertsWithdrawalClosure
-        ? "Fail-closed (compound clause): claim asserts withdrawal closure alongside trading removal; withdrawal dates require separate verification and cannot be confirmed by a single trading notice date."
-        : "Fail-closed (compound clause): claim spans multiple market classes (e.g. spot and perpetual/margin); each market requires independent verification.",
+        ? "Fail-closed (compound clause): claim asserts withdrawal/deposit status alongside trading removal; withdrawal/deposit dates require separate verification and cannot be confirmed by a single trading notice date."
+        : compoundHazards.assertsUnverifiedExtraClause
+          ? "Fail-closed (unverified secondary claim): quote includes additional claims (e.g. token burn, airdrop, wallet-connect, or fraud/insolvency allegations) beyond verifiable exchange trading fields."
+          : "Fail-closed (compound clause): claim spans multiple market classes (e.g. spot and perpetual/margin); each market requires independent verification.",
       officialClaim,
       fieldDiffs,
       sourceProof,

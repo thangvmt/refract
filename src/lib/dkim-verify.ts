@@ -344,6 +344,7 @@ export function redactEmailPii(text: string): string {
       /(^|\n)\s*(?:hi|hello|dear)\s+[A-Z][A-Za-z.' -]{1,48}(?=[,!\n])/gi,
       "$1Hi [redacted-name]"
     )
+    .replace(/\b\d(?:[ -]?\d){12,18}\b/g, "[redacted-card]")
     .replace(/\b\d{8,}\b/g, "[redacted-id]")
     .trim();
 }

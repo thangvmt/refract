@@ -108,6 +108,12 @@ function ClaimReceiptView({
           <p className="mt-2.5 max-w-[56ch] text-sm leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
             {receipt.verdictReason}
           </p>
+          {receipt.verdict === "VERIFIED" && (
+            <p className="mt-1.5 max-w-[56ch] text-xs leading-relaxed text-[#8E939E]">
+              Verified fields: Exchange, Asset/Pair, Action, Scope, Effective Date only. Narrative
+              claims outside these fields are not endorsed.
+            </p>
+          )}
 
           {/* Center Optical Split Seam */}
           <div className="my-5 flex items-center">
@@ -170,7 +176,60 @@ function ClaimReceiptView({
             </div>
           )}
 
-          <div className="mt-4 overflow-x-auto border-y border-white/[0.09]">
+          {/* Mobile 390px stacked diff cards (shows Claimed, Official, and Status without horizontal scroll) */}
+          <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.09] sm:hidden">
+            {receipt.fieldDiffs.map((diff, idx) => {
+              const isSubsetScopeMatch =
+                diff.field === "scope" &&
+                diff.status === "MATCH" &&
+                Boolean(diff.claimedValue) &&
+                Boolean(diff.officialValue) &&
+                diff.claimedValue !== diff.officialValue;
+              const statusLabel = isSubsetScopeMatch ? "MATCH (subset)" : diff.status;
+              return (
+                <div
+                  key={`${diff.field}-m-${idx}`}
+                  className={`space-y-1 px-3 py-2.5 text-xs ${
+                    diff.status === "MISMATCH"
+                      ? "bg-[#E5484D]/[0.08]"
+                      : diff.status === "MISSING"
+                        ? "bg-amber-500/[0.05]"
+                        : "bg-[#101216]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#D7D9DF]">
+                      {humanizeFieldLabel(diff.field)}{" "}
+                      <span className="font-mono text-[#8E939E]">({diff.field})</span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono font-semibold ${
+                        diff.status === "MATCH"
+                          ? "text-[#6EE7B7]"
+                          : diff.status === "MISMATCH"
+                            ? "text-[#FCA5A5]"
+                            : "text-amber-200"
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-0.5 font-mono">
+                    <div className="min-w-0 break-words">
+                      <span className="block text-[10px] uppercase text-[#8E939E]">Claimed</span>
+                      <span className="text-[#F3F2EE]">{diff.claimedValue ?? "null"}</span>
+                    </div>
+                    <div className="min-w-0 break-words">
+                      <span className="block text-[10px] uppercase text-[#8E939E]">Official</span>
+                      <span className="text-[#F3F2EE]">{diff.officialValue ?? "null"}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 hidden overflow-x-auto border-y border-white/[0.09] sm:block">
             <table className="w-full min-w-[460px] border-collapse text-left text-xs">
               <thead className="border-b border-white/[0.09] bg-[#090A0D] text-[#8E939E]">
                 <tr>
@@ -181,42 +240,51 @@ function ClaimReceiptView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
-                {receipt.fieldDiffs.map((diff, idx) => (
-                  <tr
-                    key={`${diff.field}-${idx}`}
-                    className={
-                      diff.status === "MISMATCH"
-                        ? "bg-[#E5484D]/[0.08]"
-                        : diff.status === "MISSING"
-                          ? "bg-amber-500/[0.05]"
-                          : "bg-[#101216]"
-                    }
-                  >
-                    <td className="px-3 py-2 text-[#D7D9DF]">
-                      {humanizeFieldLabel(diff.field)}{" "}
-                      <span className="font-mono text-[#8E939E]">({diff.field})</span>
-                    </td>
-                    <td className="px-3 py-2 font-mono text-[#F3F2EE]">
-                      {diff.claimedValue ?? "null"}
-                    </td>
-                    <td className="px-3 py-2 font-mono text-[#F3F2EE]">
-                      {diff.officialValue ?? "null"}
-                    </td>
-                    <td className="px-3 py-2 font-mono font-semibold">
-                      <span
-                        className={
-                          diff.status === "MATCH"
-                            ? "text-[#6EE7B7]"
-                            : diff.status === "MISMATCH"
-                              ? "text-[#FCA5A5]"
-                              : "text-amber-200"
-                        }
-                      >
-                        {diff.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {receipt.fieldDiffs.map((diff, idx) => {
+                  const isSubsetScopeMatch =
+                    diff.field === "scope" &&
+                    diff.status === "MATCH" &&
+                    Boolean(diff.claimedValue) &&
+                    Boolean(diff.officialValue) &&
+                    diff.claimedValue !== diff.officialValue;
+                  const statusLabel = isSubsetScopeMatch ? "MATCH (subset)" : diff.status;
+                  return (
+                    <tr
+                      key={`${diff.field}-${idx}`}
+                      className={
+                        diff.status === "MISMATCH"
+                          ? "bg-[#E5484D]/[0.08]"
+                          : diff.status === "MISSING"
+                            ? "bg-amber-500/[0.05]"
+                            : "bg-[#101216]"
+                      }
+                    >
+                      <td className="px-3 py-2 text-[#D7D9DF]">
+                        {humanizeFieldLabel(diff.field)}{" "}
+                        <span className="font-mono text-[#8E939E]">({diff.field})</span>
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[#F3F2EE]">
+                        {diff.claimedValue ?? "null"}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[#F3F2EE]">
+                        {diff.officialValue ?? "null"}
+                      </td>
+                      <td className="px-3 py-2 font-mono font-semibold">
+                        <span
+                          className={
+                            diff.status === "MATCH"
+                              ? "text-[#6EE7B7]"
+                              : diff.status === "MISMATCH"
+                                ? "text-[#FCA5A5]"
+                                : "text-amber-200"
+                          }
+                        >
+                          {statusLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -224,20 +292,29 @@ function ClaimReceiptView({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
             <div className="min-w-0 flex-1 space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
               <div className="break-all">SHA-256: {receipt.receiptHash}</div>
-              {receipt.spread.rawSampleSizeN &&
-              receipt.spread.rawSampleSizeN > 0 &&
-              receipt.spread.sampleSizeN === 0 ? (
-                <div className="break-words text-[#A1A5B0]">
-                  SN13 X Spread: {receipt.spread.rawSampleSizeN} raw matches, 0 confirmed relevant
-                  (earliest hidden; context only)
-                </div>
+              {typeof receipt.spread.relevantSampleSizeN === "number" ? (
+                (receipt.spread.rawSampleSizeN ?? 0) > 0 &&
+                receipt.spread.relevantSampleSizeN === 0 ? (
+                  <div className="break-words text-[#A1A5B0]">
+                    SN13 X Spread: {receipt.spread.rawSampleSizeN} raw matches, 0 confirmed relevant
+                    (earliest hidden; context only)
+                  </div>
+                ) : receipt.spread.relevantSampleSizeN > 0 ? (
+                  <div className="break-words text-[#D7D9DF]">
+                    SN13 X Spread: {receipt.spread.relevantSampleSizeN} confirmed relevant posts
+                    {typeof receipt.spread.rawSampleSizeN === "number"
+                      ? ` (of ${receipt.spread.rawSampleSizeN} sampled)`
+                      : ""}
+                    {receipt.spread.firstSeenUtc
+                      ? ` · earliest ${receipt.spread.firstSeenUtc.slice(0, 16)}Z`
+                      : ""}{" "}
+                    (context only)
+                  </div>
+                ) : null
               ) : receipt.spread.sampleSizeN > 0 ? (
-                <div className="break-words text-[#D7D9DF]">
-                  SN13 X Spread: {receipt.spread.sampleSizeN} confirmed relevant posts
-                  {receipt.spread.firstSeenUtc
-                    ? ` · earliest ${receipt.spread.firstSeenUtc.slice(0, 16)}Z`
-                    : ""}{" "}
-                  (context only)
+                <div className="break-words text-[#A1A5B0]">
+                  SN13 X Spread: {receipt.spread.sampleSizeN} legacy unfiltered posts (not
+                  relevance-checked; earliest hidden; context only)
                 </div>
               ) : null}
               {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (

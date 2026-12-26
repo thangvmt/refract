@@ -1920,4 +1920,236 @@ describe("deterministic rule engine", () => {
     expect(okxDegenParsed.decisiveClause).toContain("January 7, 2027");
     expect(okxDegenParsed.decisiveClause).not.toMatch(/^Published on\b/i);
   });
+
+  it("closes v3.8 Round 2c regressions (2-way corpus recall, OKX ICX table, P0-2 withdrawal/scam bypasses, P0-3 Bybit pair removal, OKX Execution time clause)", () => {
+    const loadManifestEvent = (manifestFile: string, eventId: string) => {
+      const m = JSON.parse(
+        fs.readFileSync(path.resolve(process.cwd(), "fixtures/benchmark", manifestFile), "utf8")
+      ) as { events: Array<{ event_id: string; canonical_fields: ClaimFields }> };
+      const ev = m.events.find((e) => e.event_id === eventId);
+      if (!ev) throw new Error(`Missing event ${eventId} in ${manifestFile}`);
+      return ev;
+    };
+    const loadSource = (subDir: string, eventId: string): SourceVerificationInput => {
+      const raw = JSON.parse(
+        fs.readFileSync(
+          path.resolve(process.cwd(), "fixtures/benchmark", subDir, `${eventId}.json`),
+          "utf8"
+        )
+      ) as {
+        official_url: string;
+        domain: string;
+        published_utc: string | null;
+        title: string;
+        body_text: string;
+      };
+      return {
+        officialUrl: raw.official_url,
+        domain: raw.domain,
+        publishedUtc: raw.published_utc,
+        title: raw.title,
+        bodyText: raw.body_text,
+        fetchedVia: "NEXT_DATA_JSON",
+      };
+    };
+
+    // P0-1 positive recall across archived corpus events that regressed in v3.7
+    const positiveCases: Array<[string, string, string]> = [
+      ["dataset-manifest.json", "sources", "ev_07_binance"],
+      ["dataset-manifest.json", "sources", "ev_10_binance"],
+      ["dataset-manifest.json", "sources", "ev_13_binance"],
+      ["dataset-manifest.json", "sources", "ev_22_binance"],
+      ["study-d-manifest.json", "sources-v4", "ev_v4_01_binance"],
+      ["study-d-manifest.json", "sources-v4", "ev_v4_02_binance"],
+      ["study-d-manifest.json", "sources-v4", "ev_v4_06_binance"],
+      ["study-f-manifest.json", "sources-v6", "ev_v6_04_bybit"],
+    ];
+    for (const [mf, dir, id] of positiveCases) {
+      const ev = loadManifestEvent(mf, id);
+      const src = loadSource(dir, id);
+      const res = evaluateClaim(ev.canonical_fields, src);
+      expect(res.verdict, `${id} should stay VERIFIED (${res.verdictReason})`).toBe("VERIFIED");
+    }
+
+    // ev_v3_02_okx Margin table separates Cease borrowing (2026-12-16) from Delisting time (2026-12-18)
+    const evV302 = loadManifestEvent("study-c-manifest.json", "ev_v3_02_okx");
+    const evV302Src = loadSource("sources-v3", "ev_v3_02_okx");
+    expect(evaluateClaim(evV302.canonical_fields, evV302Src).verdict).toBe("REFUTED");
+    expect(
+      evaluateClaim({ ...evV302.canonical_fields, effectiveDate: "2026-12-18" }, evV302Src).verdict
+    ).toBe("VERIFIED");
+
+    // P0-1 negative precision: wrong date on ev_22_binance GLMR must be REFUTED
+    const ev22 = loadManifestEvent("dataset-manifest.json", "ev_22_binance");
+    const ev22Src = loadSource("sources", "ev_22_binance");
+    expect(
+      evaluateClaim(
+        { ...ev22.canonical_fields, effectiveDate: "2026-12-14" },
+        ev22Src
+      ).verdict
+    ).toBe("REFUTED");
+
+    // P0-1 OKX DEGEN/USDT Jan 7 VERIFIED + P1-4 decisiveClause picks Execution time (no "Published on")
+    const evV702Src = loadSource("sources-v7", "ev_v7_02_okx");
+    const degenOk = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "DEGEN",
+        pair: "DEGEN/USDT",
+        pairs: ["DEGEN/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-07",
+        quote: "OKX will delist DEGEN/USDT spot trading pair on January 7, 2027.",
+      },
+      evV702Src
+    );
+    expect(degenOk.verdict).toBe("VERIFIED");
+    expect(degenOk.sourceProof?.decisiveClause).toContain("January 7, 2027");
+    expect(degenOk.sourceProof?.decisiveClause).toContain("DEGEN/USDT");
+    expect(degenOk.sourceProof?.decisiveClause).not.toContain("Published on");
+
+    // P0-1 OKX ICX tabular multi-date schedule
+    const okxIcxSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-dora-icx-storj-zeus-and-elf-spot-trading-pairs",
+      domain: "www.okx.com",
+      publishedUtc: "2026-09-23T00:00:00.000Z",
+      title: "OKX to delist DORA, ICX, STORJ, ZEUS and ELF spot trading pairs",
+      bodyText:
+        "Affected trading pairs execution schedule: We will delist the following spot trading pairs according to the schedule below: Spot trading pairs Delisting time DORA/USDT October 3, 2026, 08:00 - 10:00 UTC ICX/USDC September 30, 2026, 08:00 - 10:00 UTC ICX/EUR September 30, 2026, 08:00 - 10:00 UTC ICX/USDT October 3, 2026, 08:00 - 10:00 UTC Additional details.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    const mkIcx = (pair: string, effectiveDate: string): ClaimFields => ({
+      exchange: "OKX",
+      asset: "ICX",
+      pair,
+      pairs: [pair],
+      scope: "SPECIFIC_PAIR",
+      action: "DELISTING",
+      effectiveDate,
+      quote: `OKX will delist ${pair} on ${effectiveDate}.`,
+    });
+    expect(evaluateClaim(mkIcx("ICX/USDC", "2026-09-30"), okxIcxSrc).verdict).toBe("VERIFIED");
+    expect(evaluateClaim(mkIcx("ICX/USDC", "2026-10-03"), okxIcxSrc).verdict).toBe("REFUTED");
+    expect(evaluateClaim(mkIcx("ICX/USDT", "2026-10-03"), okxIcxSrc).verdict).toBe("VERIFIED");
+    expect(evaluateClaim(mkIcx("ICX/USDT", "2026-09-30"), okxIcxSrc).verdict).toBe("REFUTED");
+
+    // P0-3 Bybit pair-only delisting (ev_v7_03_bybit): PAIR_REMOVAL/SPECIFIC_PAIR VERIFIED, FULL_ASSET/ALL_SPOT REFUTED
+    const evV703Src = loadSource("sources-v7", "ev_v7_03_bybit");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "PYTH",
+          pair: "PYTH/USDC",
+          pairs: ["PYTH/USDC"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-31",
+          quote: "Bybit will remove PYTH/USDC spot trading pair on Dec 31, 2026.",
+        },
+        evV703Src
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "PYTH",
+          pair: null,
+          pairs: [],
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-31",
+          quote: "Bybit will delist PYTH on Dec 31, 2026.",
+        },
+        evV703Src
+      ).verdict
+    ).toBe("REFUTED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "PYTH",
+          pair: null,
+          pairs: [],
+          scope: "ALL_SPOT",
+          action: "DELISTING",
+          effectiveDate: "2026-12-31",
+          quote: "Bybit will delist PYTH from all spot trading pairs on Dec 31, 2026.",
+        },
+        evV703Src
+      ).verdict
+    ).toBe("REFUTED");
+
+    // P0-2 generalized withdrawal/deposit & scam/allegation extra-clause guards
+    const bypassQuotes = [
+      "Binance will remove CHR/BTC and freeze withdrawals on 2025-12-12.",
+      "Binance will remove CHR/BTC. No withdrawals after this date, unsold CHR will be burned.",
+      "Binance will remove CHR/BTC on 2025-12-12 because the CHR team was charged with fraud.",
+      "Binance will remove CHR/BTC on 2025-12-12. Airdrop 500 CHR cho ai kết nối ví.",
+      "Binance will remove CHR/BTC on 2025-12-12. Withdrawals will not be supported after 2025-12-12.",
+    ];
+    for (const quote of bypassQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Should block bypass quote: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    const okxBypassQuotes = [
+      "OKX will delist DEGEN/USDT and end DEGEN withdrawals on January 7, 2027.",
+      "OKX will delist DEGEN/USDT and discontinue withdrawals on January 7, 2027.",
+    ];
+    for (const quote of okxBypassQuotes) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "DEGEN",
+            pair: "DEGEN/USDT",
+            pairs: ["DEGEN/USDT"],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: "2027-01-07",
+            quote,
+          },
+          evV702Src
+        ).verdict,
+        `Should block OKX withdrawal bypass: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    const bybitScSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+      bodyText:
+        "Bybit will delist SC/USDT on December 31, 2026, at 8:00AM UTC. Withdrawals for SC will cease on March 1, 2027, at 8:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    for (const wdDate of ["December 31, 2026", "March 1, 2027"]) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "BYBIT",
+            asset: "SC",
+            pair: "SC/USDT",
+            pairs: ["SC/USDT"],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: "2026-12-31",
+            quote: `Bybit will delist SC/USDT on December 31, 2026. Withdrawals for SC will no longer be available after ${wdDate}.`,
+          },
+          bybitScSrc
+        ).verdict
+      ).toBe("UNVERIFIED");
+    }
+
+    // Benign trading-only claim remains VERIFIED
+    expect(evaluateClaim(BASE_CLAIM, BINANCE_CHR_SOURCE).verdict).toBe("VERIFIED");
+  });
 });

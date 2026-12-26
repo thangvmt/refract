@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSignedEmlForTesting,
   createDemoSignedEmail,
+  redactEmailPii,
   verifyDkimEmail,
 } from "../src/lib/dkim-verify";
 
@@ -237,5 +238,13 @@ describe("DKIM Email Verification (RFC 6376)", () => {
     });
     expect(hiddenReceipt.verdict).toBe("VERIFIED");
     expect(hiddenReceipt.extracted.redactedExcerpt).toBeNull();
+  });
+
+  it("9. redacts spaced and hyphenated payment card numbers (P1-3)", () => {
+    const out = redactEmailPii(
+      "Card 4242 4242 4242 4242 and backup 4242-4242-4242-4242 charged successfully."
+    );
+    expect(out).not.toContain("4242");
+    expect(out).toBe("Card [redacted-card] and backup [redacted-card] charged successfully.");
   });
 });

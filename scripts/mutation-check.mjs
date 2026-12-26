@@ -199,6 +199,30 @@ const MUTANTS = [
     target: '    token === "APR" || token === "APY"',
     replacement: '    false && (token === "APR" || token === "APY")',
   },
+  {
+    id: "M24_ALLOW_WITHDRAWAL_BYPASS_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.8 generalized withdrawal/deposit compound clause check",
+    target: "  const mentionsWithdrawalOrDeposit = /\\b(?:withdrawals?|withdraw|deposits?)\\b/i.test(quote);",
+    replacement: "  const mentionsWithdrawalOrDeposit = false;",
+  },
+  {
+    id: "M25_ALLOW_SCAM_EXTRA_CLAUSE_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.8 unverified extra-clause guard (burn, airdrop, wallet-connect, fraud)",
+    target: "  const assertsUnverifiedExtraClause =\n    isTradingClaim &&",
+    replacement: "  const assertsUnverifiedExtraClause =\n    false && isTradingClaim &&",
+  },
+  {
+    id: "M26_BYBIT_PAIR_REMOVAL_AS_FULL_ASSET",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.8 Bybit pair-only delisting guard preventing FULL_ASSET inflation",
+    target: "    hasPairOnlyDisclaimer ||\n    hasExplicitPairOnlyTitle",
+    replacement: "    false",
+  },
 ];
 
 const originals = new Map();

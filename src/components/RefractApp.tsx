@@ -262,7 +262,7 @@ export function RefractApp({
   const [byokMacrocosmos, setByokMacrocosmos] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetNonce, setTurnstileResetNonce] = useState(0);
-  const [isResultStaleForUpload, setIsResultStaleForUpload] = useState(false);
+  const [isInputStaleForReceipt, setIsInputStaleForReceipt] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -399,7 +399,7 @@ export function RefractApp({
             `Verification request failed (${res.status})`
         );
       }
-      setIsResultStaleForUpload(false);
+      setIsInputStaleForReceipt(false);
       activeReceiptHashRef.current = data.receipt.receiptHash;
       setReceipt(data.receipt);
       setProofSignature(data.proofSignature ?? null);
@@ -486,7 +486,7 @@ export function RefractApp({
     setIsClaimEdited(false);
     setDisabledSubnets([]);
     setErrorBanner(null);
-    setIsResultStaleForUpload(false);
+    setIsInputStaleForReceipt(false);
     setUploadedImageDataUrl(null);
     setUploadedImageMeta(null);
     setUploadPreviewError(false);
@@ -666,7 +666,7 @@ export function RefractApp({
       setUploadedImageMeta(
         `${file.name || "pasted-screenshot.png"} (${Math.round(originalBytes / 1024)} KB -> <= 1280px)`
       );
-      setIsResultStaleForUpload(true);
+      setIsInputStaleForReceipt(true);
       setIsLiveMode(true);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : "Failed to process uploaded image");
@@ -701,6 +701,9 @@ export function RefractApp({
     setUploadedImageDataUrl(null);
     setUploadedImageMeta(null);
     setUploadPreviewError(false);
+    if (!claimTextInput.trim() && !officialUrlHint.trim()) {
+      setIsInputStaleForReceipt(false);
+    }
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -1081,7 +1084,14 @@ export function RefractApp({
                       id="claim-text-input"
                       rows={2}
                       value={claimTextInput}
-                      onChange={(e) => setClaimTextInput(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setClaimTextInput(next);
+                        if (next.trim().length > 0) setIsInputStaleForReceipt(true);
+                        else if (!uploadedImageDataUrl && !officialUrlHint.trim()) {
+                          setIsInputStaleForReceipt(false);
+                        }
+                      }}
                       placeholder="Paste exchange or SEC claim text..."
                       className="box-border min-h-[46px] w-full flex-1 rounded-md border border-white/[0.14] bg-[#101216] px-3 py-2 text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
                     />
@@ -1118,7 +1128,14 @@ export function RefractApp({
                             id="official-url-hint"
                             type="url"
                             value={officialUrlHint}
-                            onChange={(e) => setOfficialUrlHint(e.target.value)}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              setOfficialUrlHint(next);
+                              if (next.trim().length > 0) setIsInputStaleForReceipt(true);
+                              else if (!uploadedImageDataUrl && !claimTextInput.trim()) {
+                                setIsInputStaleForReceipt(false);
+                              }
+                            }}
                             placeholder="Optional Allowlisted Official URL Hint (https://www.binance.com/...)"
                             className="box-border w-full rounded border border-white/[0.12] bg-[#101216] px-3 py-1.5 font-mono text-base text-[#F3F2EE] placeholder:text-[#8E939E] sm:text-sm"
                           />
@@ -1250,19 +1267,19 @@ export function RefractApp({
                   </div>
                 )}
 
-                {isResultStaleForUpload && (
+                {isInputStaleForReceipt && (
                   <div className="flex items-center gap-2 rounded-md border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      New screenshot staged · click Verify Against Official Source (previous
-                      result shown below).
+                      New input staged · click Verify Against Official Source (previous result
+                      shown below).
                     </span>
                   </div>
                 )}
 
                 <section
                   className={`overflow-hidden rounded-md border border-white/[0.11] bg-[#101216] transition-opacity ${
-                    isResultStaleForUpload && errorBanner ? "opacity-60" : ""
+                    isInputStaleForReceipt && errorBanner ? "opacity-60" : ""
                   }`}
                 >
                   <div className="prism-seam" />
@@ -1314,6 +1331,13 @@ export function RefractApp({
                       {receipt.verdictReason}
                     </p>
 
+                    {receipt.verdict === "VERIFIED" && (
+                      <p className="mt-1.5 max-w-[56ch] text-[11px] leading-relaxed text-[#8E939E]">
+                        Verified fields: Exchange, Asset/Pair, Action, Scope, Effective Date only.
+                        Narrative claims outside these fields are not endorsed.
+                      </p>
+                    )}
+
                     {receipt.verdict === "UNVERIFIED" &&
                       isPayoutOrPrivateRevenueClaim(receipt.claim) && (
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#2EA06F]/35 bg-[#2EA06F]/10 px-3.5 py-2.5 text-xs text-[#D7D9DF]">
@@ -1337,9 +1361,16 @@ export function RefractApp({
                         ? "SN13 X Spread: querying Bittensor Data Universe..."
                         : disabledSubnets.includes(13)
                           ? "SN13 X Spread: OFF (ablation toggle)"
-                          : receipt.spread.sampleSizeN > 0
-                            ? `SN13 X Spread: ${receipt.spread.sampleSizeN} sampled posts · earliest ${receipt.spread.firstSeenUtc?.slice(0, 16) ?? "recorded"}Z (context only, never alters verdict)`
-                            : "SN13 X Spread: async live telemetry (0 calls in offline snapshot)"}
+                          : typeof receipt.spread.relevantSampleSizeN === "number"
+                            ? (receipt.spread.rawSampleSizeN ?? 0) > 0 &&
+                              receipt.spread.relevantSampleSizeN === 0
+                              ? `SN13 X Spread: ${receipt.spread.rawSampleSizeN} raw matches, 0 confirmed relevant (earliest hidden; context only)`
+                              : receipt.spread.relevantSampleSizeN > 0
+                                ? `SN13 X Spread: ${receipt.spread.relevantSampleSizeN}/${receipt.spread.rawSampleSizeN ?? receipt.spread.relevantSampleSizeN} relevant · earliest ${receipt.spread.firstSeenUtc?.slice(0, 16) ?? "recorded"}Z (context only, never alters verdict)`
+                                : "SN13 X Spread: async live telemetry (0 calls in offline snapshot)"
+                            : receipt.spread.sampleSizeN > 0
+                              ? `SN13 X Spread: ${receipt.spread.sampleSizeN} legacy unfiltered posts (not relevance-checked; earliest hidden; context only)`
+                              : "SN13 X Spread: async live telemetry (0 calls in offline snapshot)"}
                     </p>
 
                     {/* Decision-Flip & Subnet Instrument Strip (high inside 1440x900 fold) */}
@@ -1400,7 +1431,12 @@ export function RefractApp({
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={isPublishingProof}
+                          disabled={isPublishingProof || isInputStaleForReceipt}
+                          title={
+                            isInputStaleForReceipt
+                              ? "Verify current input before publishing a /proof link"
+                              : undefined
+                          }
                           onClick={() => void handlePublishProofLink()}
                           className="inline-flex items-center gap-1.5 rounded border border-white/[0.14] bg-[#090A0D] px-2.5 py-1.5 text-xs font-medium text-[#D7D9DF] hover:border-white/[0.28] disabled:opacity-50"
                         >
