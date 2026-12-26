@@ -6,7 +6,11 @@ import {
   verifyTurnstileToken,
   type BudgetConfig,
 } from "../src/lib/budget-guard";
-import { runVerificationPipeline } from "../src/lib/pipeline";
+import {
+  PIPELINE_CACHE_VERSION,
+  buildPipelineCacheKey,
+  runVerificationPipeline,
+} from "../src/lib/pipeline";
 import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
@@ -1326,5 +1330,9 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     const lastToken = sn28Res.crossAudit!.summary.replace(/\.\.\.$/, "").trim().split(/\s+/).pop()!;
     const sourceWords = longReason.split(/\s+/).map((w) => w.replace(/[,.;:]/g, ""));
     expect(sourceWords).toContain(lastToken);
+
+    // (e) Cache key includes PIPELINE_CACHE_VERSION so deploys never serve stale 24h receipts
+    const cacheKey = buildPipelineCacheKey({ mode: "LIVE", claimText: "test" });
+    expect(cacheKey).toContain(PIPELINE_CACHE_VERSION);
   });
 });

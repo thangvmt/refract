@@ -79,8 +79,11 @@ function decodeBase64Image(raw: string): {
   };
 }
 
+export const PIPELINE_CACHE_VERSION = "v3.7.1";
+
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
+    version: PIPELINE_CACHE_VERSION,
     claimText: input.claimText?.trim() ?? "",
     imageSha: input.imageBase64
       ? createHash("sha256").update(input.imageBase64).digest("hex")
@@ -90,7 +93,7 @@ export function buildPipelineCacheKey(input: VerificationPipelineInput): string 
     disabledSubnets: [...(input.disabledSubnets ?? [])].sort((a, b) => a - b),
     ...(input.deferSpread ? { deferSpread: true } : {}),
   });
-  return `refract:cache:receipt:${createHash("sha256").update(payload).digest("hex")}`;
+  return `refract:cache:receipt:${PIPELINE_CACHE_VERSION}:${createHash("sha256").update(payload).digest("hex")}`;
 }
 
 export async function runVerificationPipeline(
