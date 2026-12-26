@@ -31,10 +31,12 @@ interface VaultVerifyResponse {
   verified: boolean;
   bucket?: string;
   objectKey?: string;
-  expectedSha256?: string;
+  integritySource?: "REDIS_EXPECTED_SHA" | "SN75_MANIFEST_SHA" | "VAULT_SELF_RECOVERY_ONLY";
+  expectedSha256?: string | null;
   fetchedSha256?: string;
   shaMatch?: boolean;
   receiptHashMatch?: boolean;
+  recomputedReceiptHashMatch?: boolean | null;
   byteLength?: number;
   latencyMs?: number;
   envelope?: unknown;
@@ -138,7 +140,7 @@ export function ProofSelfVerifyBar({
     <div className="mt-4 space-y-2.5">
       {/* Onchain Testnet Remark + SN19 Blockmachine */}
       <div className="rounded border border-[#2EA06F]/35 bg-[#2EA06F]/[0.06] px-3.5 py-3 text-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1 font-mono">
             <div className="text-[#6EE7B7]">
               {hasOnchain
@@ -222,7 +224,7 @@ export function ProofSelfVerifyBar({
 
       {/* SN75 Hippius Vault */}
       <div className="rounded border border-sky-500/35 bg-sky-500/[0.06] px-3.5 py-3 text-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1 font-mono">
             <div className="text-sky-300">
               {hasHippius
@@ -261,9 +263,16 @@ export function ProofSelfVerifyBar({
               <span className={vaultResult.verified ? "text-[#6EE7B7]" : "text-[#FCA5A5]"}>
                 {vaultResult.verified
                   ? `SN75 VAULT VERIFIED · SHA-256 MATCH (${vaultResult.byteLength} B · ${vaultResult.latencyMs} ms)`
-                  : `SN75 CHECK FAILED (${vaultResult.error ?? vaultResult.reason ?? "HASH_MISMATCH"})`}
+                  : vaultResult.integritySource === "VAULT_SELF_RECOVERY_ONLY"
+                    ? `SN75 RECOVERED WITHOUT INDEPENDENT MANIFEST (receiptHash ${vaultResult.recomputedReceiptHashMatch === true ? "recomputed OK" : "check failed"})`
+                    : `SN75 CHECK FAILED (${vaultResult.error ?? vaultResult.reason ?? "HASH_MISMATCH"})`}
               </span>
             </div>
+            {vaultResult.integritySource && (
+              <div className="text-[#8E939E]">
+                Integrity source: {vaultResult.integritySource}
+              </div>
+            )}
             {vaultResult.fetchedSha256 && (
               <div className="break-all text-[#A1A5B0]">
                 Fetched SHA-256: {vaultResult.fetchedSha256}

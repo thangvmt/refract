@@ -31,14 +31,14 @@
       "id": "sn13-macrocosmos-spread-context",
       "claim": "SN13 Data Universe OnDemand queries X social spread over HTTP/2 Connect in parallel and never alters the primary-source verdict.",
       "file": "src/lib/subnets/sn13-macrocosmos.ts",
-      "lineRange": [169, 285],
+      "lineRange": [169, 341],
       "verifier": "scripts/verify-retest.mjs"
     },
     {
       "id": "deterministic-fail-closed-rule-engine",
       "claim": "Deterministic rule engine rejects missing/non-allowlisted/UNKNOWN-action sources as UNVERIFIED and refutes scope/pair/action/date falsifications and quote-currency delist bait.",
       "file": "src/lib/rule-engine.ts",
-      "lineRange": [350, 1310],
+      "lineRange": [350, 1700],
       "verifier": "tests/rule-engine.test.ts"
     },
     {
@@ -101,7 +101,7 @@
       "id": "dkim-cryptographic-email-self-proof",
       "claim": "RFC 6376 DKIM verification ephemerally authenticates X/Stripe/exchange payout emails on /api/verify-email against live DNS _domainkey TXT records, rejects l= tags, refutes 1-char body/header tampers, and redacts personal recipient PII.",
       "file": "src/lib/dkim-verify.ts",
-      "lineRange": [432, 1007],
+      "lineRange": [432, 1080],
       "verifier": "tests/dkim-verify.test.ts"
     },
     {
@@ -143,7 +143,7 @@
       "id": "public-shareable-proof-routes",
       "claim": "Public /proof/[id] SSR receipt route, POST/GET /api/proof, and /api/spread re-signing enforce dedicated PROOF_SIGNING_SECRET HMAC-SHA256 (fail-closed 503 in unconfigured prod, never fallback to JUDGE_ACCESS_TOKEN) and atomic SET NX persistence.",
       "file": "src/lib/proof-store.ts",
-      "lineRange": [1, 420],
+      "lineRange": [1, 515],
       "verifier": "tests/proof-store.test.ts"
     },
     {
@@ -171,7 +171,7 @@
       "id": "sn75-hippius-decentralized-vault",
       "claim": "Pure-Node AWS Signature V4 adapter archives strictly PII-free Refract Proof Receipt envelopes to Bittensor SN75 Hippius S3-compatible decentralized storage (exact payload SHA-256 PUT) and verifies/reads them back via signed GET (/api/proof/[id]/verify-vault and Redis TTL fallback).",
       "file": "src/lib/subnets/sn75-hippius.ts",
-      "lineRange": [1, 363],
+      "lineRange": [1, 560],
       "verifier": "tests/sn75-hippius.test.ts"
     },
     {

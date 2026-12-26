@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  archiveProofManifestToHippius,
   archiveProofToHippius,
   fetchProofFromHippius,
+  fetchProofManifestFromHippius,
   isHippiusConfigured,
   signS3GetRequest,
   signS3PutRequest,
@@ -128,5 +130,50 @@ describe("SN75 Hippius pure-Node AWS SigV4 proof vault", () => {
         fetchImpl: async () => new Response("Not Found", { status: 404 }),
       })
     ).rejects.toThrow("HIPPIUS_S3_GET_FAILED_HTTP_404");
+  });
+
+  it("archives and recovers companion .meta.json manifest with vaultSha256 and onchainAttestation", async () => {
+    const store = new Map<string, Uint8Array>();
+    const mockFetch: typeof fetch = async (url, init) => {
+      const key = String(url);
+      if (init?.method === "PUT") {
+        store.set(key, Buffer.from(init.body as Uint8Array));
+        return new Response("", { status: 200 });
+      }
+      const val = store.get(key);
+      return val ? new Response(Buffer.from(val), { status: 200 }) : new Response("", { status: 404 });
+    };
+
+    const putMeta = await archiveProofManifestToHippius({
+      id: "proofmeta1",
+      kind: "CLAIM",
+      receiptHash: "c".repeat(64),
+      vaultObjectKey: "proofs/proofmeta1.json",
+      vaultSha256: "d".repeat(64),
+      onchainAttestation: {
+        network: "finney-testnet",
+        signerAddress: "5DUHufqqzWXJFHdwk9hTiA51z8FZnHwcUm3Y5TLCTcSDmeDx",
+        blockNumber: 8738573,
+        blockHash: "0x" + "e".repeat(64),
+        extrinsicHash: "0x" + "f".repeat(64),
+        remarkPayload: "REFRACT:v1:CLAIM:VERIFIED:" + "c".repeat(64),
+        explorerUrl: "https://taostats.io/extrinsic/test",
+        attestedAtUtc: "2026-12-26T00:00:00.000Z",
+      },
+      accessKey: "ak",
+      secretKey: "sk",
+      fetchImpl: mockFetch,
+    });
+    expect(putMeta.objectKey).toBe("proofs/proofmeta1.meta.json");
+
+    const loaded = await fetchProofManifestFromHippius({
+      id: "proofmeta1",
+      accessKey: "ak",
+      secretKey: "sk",
+      fetchImpl: mockFetch,
+    });
+    expect(loaded?.vaultSha256).toBe("d".repeat(64));
+    expect(loaded?.onchainAttestation?.blockNumber).toBe(8738573);
+    expect(loaded?.onchainAttestation?.signerAddress).toBe("5DUHufqqzWXJFHdwk9hTiA51z8FZnHwcUm3Y5TLCTcSDmeDx");
   });
 });

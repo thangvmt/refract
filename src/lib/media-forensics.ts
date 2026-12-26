@@ -204,7 +204,7 @@ function scanWebpMetadata(buf: Uint8Array): {
 
 /**
  * Validates size & magic bytes and checks container metadata fail-closed.
- * NEVER labels an image without metadata as authentic/verified — returns UNKNOWN.
+ * NEVER labels an image without metadata as authentic/verified; returns UNKNOWN.
  */
 export function inspectMediaBuffer(buf: Uint8Array): MediaSignals {
   if (buf.byteLength === 0 || buf.byteLength > MAX_IMAGE_BYTES) {

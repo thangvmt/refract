@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStoredProof } from "@/lib/proof-store";
+import { computeReceiptHash } from "@/lib/rule-engine";
 import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
 import {
   fetchProofFromHippius,
@@ -8,6 +9,18 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function recomputeClaimReceiptHash(receipt: unknown): string | null {
+  if (!receipt || typeof receipt !== "object") return null;
+  const copy = { ...(receipt as Record<string, unknown>) };
+  delete copy.receiptHash;
+  delete copy.generatedAtUtc;
+  try {
+    return computeReceiptHash(copy);
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   _request: Request,
@@ -59,9 +72,23 @@ export async function GET(
       timeoutMs: 10_000,
     });
 
-    const shaMatch = fetched.fetchedSha256 === archive.sha256;
+    const integritySource =
+      record.storageSource === "SN75_MANIFEST"
+        ? "SN75_MANIFEST_SHA"
+        : record.storageSource === "SN75_SELF_RECOVERY"
+          ? "VAULT_SELF_RECOVERY_ONLY"
+          : "REDIS_EXPECTED_SHA";
+    const hasIndependentExpectedSha = integritySource !== "VAULT_SELF_RECOVERY_ONLY";
+    const shaMatch = hasIndependentExpectedSha && fetched.fetchedSha256 === archive.sha256;
     const receiptHashMatch = fetched.envelope.receiptHash === record.receiptHash;
-    const verified = shaMatch && receiptHashMatch;
+    const recomputedReceiptHash =
+      record.kind === "CLAIM" ? recomputeClaimReceiptHash(fetched.envelope.receipt) : null;
+    const recomputedReceiptHashMatch =
+      recomputedReceiptHash === null ? null : recomputedReceiptHash === record.receiptHash;
+    const verified =
+      receiptHashMatch &&
+      (recomputedReceiptHashMatch === null || recomputedReceiptHashMatch) &&
+      (hasIndependentExpectedSha ? shaMatch : false);
 
     return NextResponse.json(
       {
@@ -71,10 +98,13 @@ export async function GET(
         provider: "SN75_HIPPIUS",
         bucket: fetched.bucket,
         objectKey: fetched.objectKey,
-        expectedSha256: archive.sha256,
+        integritySource,
+        expectedSha256: hasIndependentExpectedSha ? archive.sha256 : null,
         fetchedSha256: fetched.fetchedSha256,
         shaMatch,
         receiptHashMatch,
+        recomputedReceiptHash,
+        recomputedReceiptHashMatch,
         byteLength: fetched.byteLength,
         latencyMs: fetched.latencyMs,
         archivedAtUtc: fetched.envelope.archivedAtUtc,

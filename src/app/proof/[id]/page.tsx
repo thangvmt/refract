@@ -224,15 +224,22 @@ function ClaimReceiptView({
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
             <div className="min-w-0 flex-1 space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
               <div className="break-all">SHA-256: {receipt.receiptHash}</div>
-              {receipt.spread.sampleSizeN > 0 && (
+              {receipt.spread.rawSampleSizeN &&
+              receipt.spread.rawSampleSizeN > 0 &&
+              receipt.spread.sampleSizeN === 0 ? (
+                <div className="break-words text-[#A1A5B0]">
+                  SN13 X Spread: {receipt.spread.rawSampleSizeN} raw matches, 0 confirmed relevant
+                  (earliest hidden; context only)
+                </div>
+              ) : receipt.spread.sampleSizeN > 0 ? (
                 <div className="break-words text-[#D7D9DF]">
-                  SN13 X Spread: {receipt.spread.sampleSizeN} sampled posts
+                  SN13 X Spread: {receipt.spread.sampleSizeN} confirmed relevant posts
                   {receipt.spread.firstSeenUtc
                     ? ` · earliest ${receipt.spread.firstSeenUtc.slice(0, 16)}Z`
                     : ""}{" "}
                   (context only)
                 </div>
-              )}
+              ) : null}
               {receipt.crossAudit && receipt.crossAudit.status === "LIVE_SUBNET" && (
                 <div
                   className={
@@ -315,6 +322,24 @@ function ClaimReceiptView({
                   <td className="px-3 py-2 text-[#A1A5B0]">{t.role}</td>
                 </tr>
               ))}
+              {decentralizedArchive && (
+                <tr className="bg-[#101216]">
+                  <td className="px-3 py-2 font-mono font-semibold text-[#F3F2EE]">
+                    SN75 Hippius S3 Vault
+                  </td>
+                  <td className="px-3 py-2 font-mono text-[#D7D9DF]">
+                    {decentralizedArchive.status}
+                  </td>
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">200</td>
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">
+                    {decentralizedArchive.latencyMs} ms
+                  </td>
+                  <td className="px-3 py-2 font-mono text-[#A1A5B0] tabular-nums">$0.000000</td>
+                  <td className="px-3 py-2 text-[#A1A5B0]">
+                    Signed SigV4 S3 archive ({decentralizedArchive.objectKey}, {decentralizedArchive.byteLength} B)
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

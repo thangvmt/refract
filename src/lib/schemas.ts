@@ -62,6 +62,15 @@ export const SourceProofSchema = z.object({
     "SN22_EXTRACT",
     "SNAPSHOT",
   ]),
+  discoveredBy: z
+    .enum([
+      "DIRECT_OFFICIAL_FEED",
+      "SN22_DESEARCH",
+      "BOTH",
+      "URL_HINT",
+      "SNAPSHOT",
+    ])
+    .optional(),
 });
 export type SourceProof = z.infer<typeof SourceProofSchema>;
 
@@ -77,6 +86,8 @@ export type SpreadPost = z.infer<typeof SpreadPostSchema>;
 export const SpreadContextSchema = z.object({
   status: z.enum(["LIVE_SUBNET", "SNAPSHOT_REPLAY", "UNAVAILABLE"]),
   sampleSizeN: z.number().int().nonnegative(),
+  rawSampleSizeN: z.number().int().nonnegative().optional(),
+  relevantSampleSizeN: z.number().int().nonnegative().optional(),
   firstSeenUtc: z.string().nullable(),
   earliestPosts: z.array(SpreadPostSchema),
 });

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { isPrimaryAnnouncementPathOnAllowlistedHost } from "../src/lib/allowlist";
 import {
@@ -1195,5 +1197,580 @@ describe("deterministic rule engine", () => {
     );
     expect(unspecifiedClaimOnPerp.verdict).toBe("UNVERIFIED");
     expect(unspecifiedClaimOnPerp.verdictReason).toContain("market class unspecified");
+  });
+
+  it("blocks MARGIN notices from verifying SPOT/FULL_ASSET/withdrawal claims (P0-A)", () => {
+    const binanceMarginInit: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/init-margin-001",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-16T00:00:00.000Z",
+      title: "Binance Margin Will Delist INIT on 2026-12-22",
+      bodyText:
+        "Binance Margin will delist and cease trading on all trading pairs for the following token(s) at 2026-12-22 09:00 (UTC) : Initial (INIT). Binance Margin will delist the aforementioned token(s) from Cross, Isolated, and Portfolio Margin at 2026-12-22 09:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const fakeAllSpot = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "INIT",
+        pair: null,
+        scope: "ALL_SPOT",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "Binance will delist INIT and cease all spot trading on 2026-12-22.",
+      },
+      binanceMarginInit
+    );
+    expect(fakeAllSpot.verdict).toBe("UNVERIFIED");
+    expect(fakeAllSpot.verdictReason).toContain("MARGIN");
+
+    const fakeFullToken = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "INIT",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "Binance will delist token INIT and close withdrawals on 2026-12-22.",
+      },
+      binanceMarginInit
+    );
+    expect(fakeFullToken.verdict).toBe("UNVERIFIED");
+
+    const fakeSpotPair = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "INIT",
+        pair: "INIT/USDT",
+        pairs: ["INIT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "Binance will delist spot pair INIT/USDT on 2026-12-22.",
+      },
+      binanceMarginInit
+    );
+    expect(fakeSpotPair.verdict).toBe("UNVERIFIED");
+
+    const validMargin = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "INIT",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-22",
+        quote: "Binance Margin will delist INIT on 2026-12-22.",
+      },
+      binanceMarginInit
+    );
+    expect(validMargin.verdict).toBe("VERIFIED");
+
+    const okxMargin: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-several-margin-trading-pairs",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-16T00:00:00.000Z",
+      title: "OKX to delist several margin trading pairs",
+      bodyText:
+        "In order to improve market liquidity, OKX will delist several margin trading pairs. PNUT/USDT December 18, 2026, 08:00 UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const okxMarginAsSpot = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-18",
+        quote: "OKX will delist PNUT/USDT spot trading pair on December 18, 2026.",
+      },
+      okxMargin
+    );
+    expect(okxMarginAsSpot.verdict).toBe("UNVERIFIED");
+
+    // Unspecified-market (UNKNOWN) claim against MARGIN notice uniquely exercises hasMarginMismatch (kills M19)
+    const okxMarginUnspecified = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-18",
+        quote: "OKX will delist PNUT/USDT on December 18, 2026.",
+      },
+      okxMargin
+    );
+    expect(okxMarginUnspecified.verdict).toBe("UNVERIFIED");
+    expect(okxMarginUnspecified.verdictReason).toContain("margin market mismatch");
+  });
+
+  it("handles date-before-pair, passive voice, 3-date Binance, and slashless multi-date notices (P0-B)", () => {
+    const okxDateFirst: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-zent-degen-and-scr-spot-trading-pairs",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-24T00:00:00.000Z",
+      title: "OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+      bodyText:
+        "OKX will delist the following spot trading pairs on January 4, 2027: ZENT/USDC, and on January 7, 2027: ZENT/USDT.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ZENT",
+          pair: "ZENT/USDT",
+          pairs: ["ZENT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2027-01-04",
+          quote: "OKX will delist ZENT/USDT spot pair on January 4, 2027.",
+        },
+        okxDateFirst
+      ).verdict
+    ).toBe("REFUTED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ZENT",
+          pair: "ZENT/USDT",
+          pairs: ["ZENT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2027-01-07",
+          quote: "OKX will delist ZENT/USDT spot pair on January 7, 2027.",
+        },
+        okxDateFirst
+      ).verdict
+    ).toBe("VERIFIED");
+
+    const okxPassive: SourceVerificationInput = {
+      ...okxDateFirst,
+      bodyText:
+        "OKX will delist ZENT/USDC on January 4, 2027. ZENT/USDT will be delisted on January 7, 2027.",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ZENT",
+          pair: "ZENT/USDT",
+          pairs: ["ZENT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2027-01-04",
+          quote: "OKX will delist ZENT/USDT spot pair on January 4, 2027.",
+        },
+        okxPassive
+      ).verdict
+    ).toBe("REFUTED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ZENT",
+          pair: "ZENT/USDT",
+          pairs: ["ZENT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2027-01-07",
+          quote: "OKX will delist ZENT/USDT spot pair on January 7, 2027.",
+        },
+        okxPassive
+      ).verdict
+    ).toBe("VERIFIED");
+
+    const binanceFuturesTwoDates: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/ev-v2-02",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-15T00:00:00.000Z",
+      title: "Binance Futures Will Delist Multiple USD-M Perpetual Contracts",
+      bodyText:
+        "Binance Futures will close all positions and conduct an automatic settlement the following perpetual contract(s) as below: 2026-12-16 11:30 (UTC) : USD-M PNUTUSDT and PNUTUSDC Perpetual Contracts 2026-12-17 09:00 (UTC) : USD-M LYNUSDT and GUAUSDT Perpetual Contracts Please Note:&nbsp; Users are not allowed to open new non-reduce only orders for the aforementioned contract(s) starting from 2026-12-15 11:15 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "LYN",
+          pair: "LYN/USDT",
+          pairs: ["LYN/USDT"],
+          scope: "ALL_FUTURES",
+          action: "DELISTING",
+          effectiveDate: "2026-12-17",
+          quote: "Binance Futures will delist LYNUSDT perpetual contract on 2026-12-17.",
+        },
+        binanceFuturesTwoDates
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "LYN",
+          pair: "LYN/USDT",
+          pairs: ["LYN/USDT"],
+          scope: "ALL_FUTURES",
+          action: "DELISTING",
+          effectiveDate: "2026-12-15",
+          quote: "Binance Futures will delist LYNUSDT perpetual contract on 2026-12-15.",
+        },
+        binanceFuturesTwoDates
+      ).verdict
+    ).toBe("REFUTED");
+
+    const binanceThreeDates: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/three-dates-01",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-10T00:00:00.000Z",
+      title: "Notice of Removal of Spot Trading Pairs",
+      bodyText:
+        "Binance will remove and cease trading on the following spot trading pairs: At 2026-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC At 2026-12-14 03:00 (UTC): UMA/BTC, ZRX/BTC At 2026-12-16 03:00 (UTC): POWR/BTC, LISTA/BNB.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "CHR",
+          pair: "CHR/BTC",
+          pairs: ["CHR/BTC"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-12",
+          quote: "Binance will remove spot pair CHR/BTC on 2026-12-12.",
+        },
+        binanceThreeDates
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "CHR",
+          pair: "CHR/BTC",
+          pairs: ["CHR/BTC"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-14",
+          quote: "Binance will remove spot pair CHR/BTC on 2026-12-14.",
+        },
+        binanceThreeDates
+      ).verdict
+    ).toBe("REFUTED");
+
+    const bybitSlashless: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/multi-date-slashless--art99/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "Bybit Spot Delisting Schedule",
+      bodyText:
+        "Bybit will delist AAAUSDT on Dec 25, 2026 and BBBUSDT on Dec 29, 2026.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "AAA",
+          pair: "AAA/USDT",
+          pairs: ["AAA/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-29",
+          quote: "Bybit will delist AAAUSDT spot pair on Dec 29, 2026.",
+        },
+        bybitSlashless
+      ).verdict
+    ).not.toBe("VERIFIED");
+  });
+
+  it("blocks compound withdrawal-closure and dual-market claims while keeping single-clause claims VERIFIED (P0-C)", () => {
+    const bybitScPrime: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-delist-2-tokens--art004/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+      bodyText:
+        "Following our latest review, we will delist and end trading for the following tokens. Delisted tokens: SC,PRIME Delisted trading pairs: SCUSDT,PRIMEUSDT Spot : Trading of SCUSDT,PRIMEUSDT pairs on Bybit's Spot platform will end after Dec 31, 2026, 8:00AM UTC. Asset retirement: Withdrawals for SC will no longer be available after 2027-03-01 08:00:00UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+
+    const compoundWithdrawPair = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "SC",
+        pair: "SC/USDT",
+        pairs: ["SC/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-31",
+        quote: "Bybit will delist SC/USDT and close withdrawals on December 31, 2026.",
+      },
+      bybitScPrime
+    );
+    expect(compoundWithdrawPair.verdict).toBe("UNVERIFIED");
+    expect(compoundWithdrawPair.verdictReason).toContain("compound clause");
+
+    const compoundWithdrawFull = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "SC",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-31",
+        quote: "Bybit will delist SC and close withdrawals on December 31, 2026.",
+      },
+      bybitScPrime
+    );
+    expect(compoundWithdrawFull.verdict).toBe("UNVERIFIED");
+
+    const compoundDualMarket = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "SC",
+        pair: "SC/USDT",
+        pairs: ["SC/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-31",
+        quote: "Bybit will delist SC/USDT spot and perpetual contracts on December 31, 2026.",
+      },
+      bybitScPrime
+    );
+    expect(compoundDualMarket.verdict).toBe("UNVERIFIED");
+    expect(compoundDualMarket.verdictReason).toContain("compound clause");
+
+    const plainSpotControl = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "SC",
+        pair: "SC/USDT",
+        pairs: ["SC/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-31",
+        quote: "Bybit will delist SC/USDT on its Spot platform on Dec 31, 2026.",
+      },
+      bybitScPrime
+    );
+    expect(plainSpotControl.verdict).toBe("VERIFIED");
+  });
+
+  it("passes corpus-wide adversarial sweep across all 99 archived benchmark sources (margin, compound, wrong-date)", () => {
+    const benchDir = path.resolve(process.cwd(), "fixtures/benchmark");
+    const sourceDirs = fs
+      .readdirSync(benchDir)
+      .filter((d) => d.startsWith("sources") && fs.statSync(path.join(benchDir, d)).isDirectory());
+
+    let auditedCount = 0;
+    let marginCount = 0;
+
+    for (const dir of sourceDirs) {
+      const fullDir = path.join(benchDir, dir);
+      for (const file of fs.readdirSync(fullDir).filter((f) => f.endsWith(".json"))) {
+        const raw = JSON.parse(fs.readFileSync(path.join(fullDir, file), "utf8")) as {
+          official_url?: string;
+          domain?: string;
+          published_utc?: string | null;
+          title?: string;
+          body_text?: string;
+        };
+        if (!raw.official_url || !raw.domain || !raw.title || !raw.body_text) continue;
+        auditedCount += 1;
+
+        const src: SourceVerificationInput = {
+          officialUrl: raw.official_url,
+          domain: raw.domain,
+          publishedUtc: raw.published_utc ?? null,
+          title: raw.title,
+          bodyText: raw.body_text,
+          fetchedVia: "NEXT_DATA_JSON",
+        };
+        const parsed = extractOfficialFieldsFromText(src);
+        const base = parsed.officialClaim;
+        if (!base.effectiveDate || base.asset === "UNKNOWN") continue;
+
+        // 1. Every Margin notice must NEVER verify SPOT, FULL_ASSET, or withdrawal-closure claims
+        if (/\bmargin\b/i.test(raw.title) && !/\bspot\b/i.test(raw.title)) {
+          marginCount += 1;
+          for (const claimQuote of [
+            `${base.exchange} will delist ${base.asset} and cease all spot trading on ${base.effectiveDate}.`,
+            `${base.exchange} will delist token ${base.asset} and close withdrawals on ${base.effectiveDate}.`,
+            `${base.exchange} will delist spot pair ${base.asset}/USDT on ${base.effectiveDate}.`,
+          ]) {
+            const out = evaluateClaim(
+              {
+                exchange: base.exchange,
+                asset: base.asset,
+                pair: claimQuote.includes("/USDT") ? `${base.asset}/USDT` : null,
+                pairs: claimQuote.includes("/USDT") ? [`${base.asset}/USDT`] : [],
+                scope: claimQuote.includes("all spot")
+                  ? "ALL_SPOT"
+                  : claimQuote.includes("/USDT")
+                    ? "SPECIFIC_PAIR"
+                    : "FULL_ASSET",
+                action: base.action === "UNKNOWN" ? "DELISTING" : base.action,
+                effectiveDate: base.effectiveDate,
+                quote: claimQuote,
+              },
+              src
+            );
+            expect(out.verdict, `MARGIN leak on ${dir}/${file}: ${claimQuote}`).not.toBe("VERIFIED");
+          }
+        }
+
+        // 2. Compound withdrawal-closure & dual-market claims must NEVER return VERIFIED
+        if (base.action === "DELISTING" || base.action === "PAIR_REMOVAL") {
+          const compound1 = evaluateClaim(
+            {
+              ...base,
+              quote: `${base.exchange} will delist ${base.pair ?? base.asset} and close withdrawals on ${base.effectiveDate}.`,
+            },
+            src
+          );
+          expect(compound1.verdict, `Compound withdrawal leak on ${dir}/${file}`).not.toBe("VERIFIED");
+
+          const compound2 = evaluateClaim(
+            {
+              ...base,
+              quote: `${base.exchange} will delist ${base.pair ?? base.asset} spot and perpetual contracts on ${base.effectiveDate}.`,
+            },
+            src
+          );
+          expect(compound2.verdict, `Dual-market leak on ${dir}/${file}`).not.toBe("VERIFIED");
+        }
+
+        // 3. +10 day shifted date must NEVER return VERIFIED
+        const shiftedMs = Date.parse(`${base.effectiveDate}T00:00:00Z`) + 10 * 86_400_000;
+        const shiftedDate = new Date(shiftedMs).toISOString().slice(0, 10);
+        const shiftedRes = evaluateClaim(
+          {
+            ...base,
+            effectiveDate: shiftedDate,
+            quote: `${base.exchange} action on ${base.pair ?? base.asset} effective ${shiftedDate}.`,
+          },
+          src
+        );
+        expect(shiftedRes.verdict, `Date-shift leak on ${dir}/${file}`).not.toBe("VERIFIED");
+      }
+    }
+
+    expect(auditedCount).toBeGreaterThanOrEqual(90);
+    expect(marginCount).toBeGreaterThanOrEqual(5);
+  });
+
+  it("handles real ev_v7_07_okx tokenized-stock multi-date schedule without false VERIFIED (Study G erratum)", () => {
+    const okx7 = JSON.parse(
+      fs.readFileSync(
+        path.resolve(process.cwd(), "fixtures/benchmark/sources-v7/ev_v7_07_okx.json"),
+        "utf8"
+      )
+    ) as {
+      official_url: string;
+      domain: string;
+      published_utc: string;
+      title: string;
+      body_text: string;
+      archived_excerpt: string;
+    };
+    const src: SourceVerificationInput = {
+      officialUrl: okx7.official_url,
+      domain: okx7.domain,
+      publishedUtc: okx7.published_utc,
+      title: okx7.title,
+      bodyText: okx7.body_text,
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "XKUAISHOU",
+          pair: "XKUAISHOU/USDT",
+          pairs: ["XKUAISHOU/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-17",
+          quote: "OKX will list xKUAISHOU/USDT spot trading on Dec 17, 2026.",
+        },
+        src
+      ).verdict
+    ).toBe("VERIFIED");
+
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "XMEITUAN",
+          pair: "XMEITUAN/USDT",
+          pairs: ["XMEITUAN/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-18",
+          quote: "OKX will list xMEITUAN/USDT spot trading on Dec 18, 2026.",
+        },
+        src
+      ).verdict
+    ).toBe("VERIFIED");
+
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "XMEITUAN",
+          pair: "XMEITUAN/USDT",
+          pairs: ["XMEITUAN/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-17",
+          quote: "OKX will list xMEITUAN/USDT spot trading on Dec 17, 2026.",
+        },
+        src
+      ).verdict
+    ).toBe("REFUTED");
+
+    const fullErratumClaim = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "XKUAISHOU",
+        pair: "XKUAISHOU/USDT",
+        pairs: [
+          "XKUAISHOU/USDT",
+          "XBILI/USDT",
+          "XCRML/USDT",
+          "XMEITUAN/USDT",
+          "XDIS/USDT",
+          "XDJT/USDT",
+          "XILMN/USDT",
+          "XNVDA/USDT",
+        ],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-17",
+        quote: okx7.archived_excerpt,
+      },
+      src
+    );
+    expect(fullErratumClaim.verdict).toBe("UNVERIFIED");
+    expect(fullErratumClaim.verdictReason).toContain("multi-date notice");
   });
 });

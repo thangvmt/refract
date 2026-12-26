@@ -81,6 +81,7 @@ export interface VerifyDkimOptions {
   demoPublicKeyBase64?: string;
   demoDomain?: string;
   finneyAnchor?: FinneyAnchor | null;
+  hideExcerpt?: boolean;
 }
 
 interface ParsedHeader {
@@ -237,65 +238,90 @@ function decodeQuotedPrintable(input: string): string {
   return Buffer.from(bytes).toString("utf8");
 }
 
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&#36;/gi, "$")
+    .replace(/&#(\d{2,4});/g, (_m, code: string) => {
+      const n = Number.parseInt(code, 10);
+      return Number.isFinite(n) && n >= 32 && n <= 126 ? String.fromCharCode(n) : _m;
+    });
+}
+
 function decodeEncodedWord(raw: string): string {
   return raw
     .replace(/\r\n[ \t]+/g, " ")
-    .replace(/=\?utf-8\?([bqBQ])\?([^?]+)\?=/g, (_full, enc: string, payload: string) => {
-      try {
-        if (enc.toUpperCase() === "B") {
-          return Buffer.from(payload, "base64").toString("utf8");
+    .replace(
+      /=\?(utf-8|iso-8859-1|us-ascii)\?([bqBQ])\?([^?]+)\?=/gi,
+      (_full, charset: string, enc: string, payload: string) => {
+        try {
+          const isLatin1 = charset.toLowerCase() === "iso-8859-1";
+          if (enc.toUpperCase() === "B") {
+            return Buffer.from(payload, "base64").toString(isLatin1 ? "latin1" : "utf8");
+          }
+          return decodeQuotedPrintable(payload.replace(/_/g, " "));
+        } catch {
+          return payload;
         }
-        return decodeQuotedPrintable(payload.replace(/_/g, " "));
-      } catch {
-        return payload;
       }
-    })
+    )
     .trim();
 }
 
-function extractReadableTextFromMime(headers: ParsedHeader[], bodyRaw: string): string {
+function extractReadableTextFromMime(
+  headers: ParsedHeader[],
+  bodyRaw: string,
+  depth = 0
+): string {
+  if (depth > 5) return "";
   const ctHeader = headers.find((h) => h.nameLower === "content-type")?.value ?? "";
   const boundaryMatch = ctHeader.match(/boundary\s*=\s*"?([^";\r\n]+)"?/i);
-
-  let selectedHeadersRaw = headers.map((h) => h.rawLine).join("\r\n");
-  let selectedBody = bodyRaw;
 
   if (boundaryMatch?.[1]) {
     const boundary = `--${boundaryMatch[1].trim()}`;
     const parts = bodyRaw.split(boundary).slice(1);
-    let plainPart: { hdr: string; body: string } | null = null;
-    let htmlPart: { hdr: string; body: string } | null = null;
+    let plainText = "";
+    let htmlText = "";
 
     for (const part of parts) {
       if (part.startsWith("--")) break;
       const trimmed = part.replace(/^\r\n/, "");
       const sep = trimmed.indexOf("\r\n\r\n");
       if (sep < 0) continue;
-      const pHdr = trimmed.slice(0, sep);
+      const pHdrRaw = trimmed.slice(0, sep);
       const pBody = trimmed.slice(sep + 4).replace(/\r\n$/, "");
-      if (/content-type:\s*text\/plain/i.test(pHdr) && !plainPart) {
-        plainPart = { hdr: pHdr, body: pBody };
-      } else if (/content-type:\s*text\/html/i.test(pHdr) && !htmlPart) {
-        htmlPart = { hdr: pHdr, body: pBody };
+      const pHeaders = parseHeaders(pHdrRaw);
+      const pCt = pHeaders.find((h) => h.nameLower === "content-type")?.value ?? "";
+
+      if (/multipart\//i.test(pCt)) {
+        const nested = extractReadableTextFromMime(pHeaders, pBody, depth + 1);
+        if (nested && !plainText) plainText = nested;
+      } else if (/text\/plain/i.test(pCt) && !plainText) {
+        plainText = extractReadableTextFromMime(pHeaders, pBody, depth + 1);
+      } else if (/text\/html/i.test(pCt) && !htmlText) {
+        htmlText = extractReadableTextFromMime(pHeaders, pBody, depth + 1);
       }
     }
 
-    const chosen = plainPart ?? htmlPart;
-    if (chosen) {
-      selectedHeadersRaw = chosen.hdr;
-      selectedBody = chosen.body;
-    }
+    const best = plainText || htmlText;
+    if (best) return best;
   }
 
-  let decoded = selectedBody;
+  const selectedHeadersRaw = headers.map((h) => h.rawLine).join("\r\n");
+  let decoded = bodyRaw;
   if (/content-transfer-encoding:\s*base64/i.test(selectedHeadersRaw)) {
     try {
-      decoded = Buffer.from(selectedBody.replace(/\s+/g, ""), "base64").toString("utf8");
+      decoded = Buffer.from(bodyRaw.replace(/\s+/g, ""), "base64").toString("utf8");
     } catch {
-      decoded = selectedBody;
+      decoded = bodyRaw;
     }
   } else if (/content-transfer-encoding:\s*quoted-printable/i.test(selectedHeadersRaw)) {
-    decoded = decodeQuotedPrintable(selectedBody);
+    decoded = decodeQuotedPrintable(bodyRaw);
   }
 
   if (/content-type:\s*text\/html/i.test(selectedHeadersRaw) || /<html|<body|<div/i.test(decoded)) {
@@ -305,12 +331,19 @@ function extractReadableTextFromMime(headers: ParsedHeader[], bodyRaw: string): 
       .replace(/<[^>]+>/g, " ");
   }
 
+  decoded = decodeHtmlEntities(decoded);
   return decoded.replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 export function redactEmailPii(text: string): string {
   return text
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .replace(/https?:\/\/[^\s<>"')]+/gi, "[redacted-url]")
+    .replace(/(?:ending\s+in|••••|\*{4}|x{4})\s*\d{3,4}\b/gi, "[redacted-account]")
+    .replace(
+      /(^|\n)\s*(?:hi|hello|dear)\s+[A-Z][A-Za-z.' -]{1,48}(?=[,!\n])/gi,
+      "$1Hi [redacted-name]"
+    )
     .replace(/\b\d{8,}\b/g, "[redacted-id]")
     .trim();
 }
@@ -519,7 +552,8 @@ export async function verifyDkimEmail(
   const fromDomain = extractDomainFromHeader(fromRaw);
 
   const decodedText = redactEmailPii(extractReadableTextFromMime(headers, bodyRaw));
-  const excerpt = decodedText ? decodedText.slice(0, 320) : null;
+  const excerpt =
+    options.hideExcerpt ? null : decodedText ? decodedText.slice(0, 320) : null;
   const detectedAmount = extractPayoutAmount(subject, decodedText);
 
   const dkimHeaders = headers.filter((h) => h.nameLower === "dkim-signature");
@@ -551,18 +585,70 @@ export async function verifyDkimEmail(
     });
   }
 
-  // Prefer a DKIM signature whose domain is in our allowlist (or active demo domain).
-  let chosenDkim = dkimHeaders[0];
-  let chosenTags = parseDkimTags(chosenDkim.value);
+  // Try every trusted-issuer (or active demo) DKIM-Signature header before failing;
+  // fallback to the first header only if none belong to the allowlist.
+  const trustedCandidates: ParsedHeader[] = [];
   for (const candidate of dkimHeaders) {
     const tags = parseDkimTags(candidate.value);
-    const d = tags.d?.toLowerCase();
+    const d = tags.d?.toLowerCase().replace(/\.$/, "");
     if (d && (resolveTrustedIssuer(d) || (demoDomain && d === demoDomain))) {
-      chosenDkim = candidate;
-      chosenTags = tags;
-      break;
+      trustedCandidates.push(candidate);
     }
   }
+  const candidatesToVerify = trustedCandidates.length > 0 ? trustedCandidates : [dkimHeaders[0]];
+
+  let firstFailureReceipt: EmailProofReceipt | null = null;
+  for (const chosenDkim of candidatesToVerify) {
+    const result = await verifySingleDkimSignature({
+      chosenDkim,
+      headers,
+      bodyRaw,
+      subject,
+      sentDateUtc,
+      detectedAmount,
+      excerpt,
+      fromDomain,
+      demoDomain,
+      options,
+      finneyAnchor,
+    });
+    if (result.verdict === "VERIFIED") {
+      return result;
+    }
+    if (!firstFailureReceipt) {
+      firstFailureReceipt = result;
+    }
+  }
+  return firstFailureReceipt!;
+}
+
+async function verifySingleDkimSignature(params: {
+  chosenDkim: ParsedHeader;
+  headers: ParsedHeader[];
+  bodyRaw: string;
+  subject: string | null;
+  sentDateUtc: string | null;
+  detectedAmount: string | null;
+  excerpt: string | null;
+  fromDomain: string | null;
+  demoDomain: string | null;
+  options: VerifyDkimOptions;
+  finneyAnchor: FinneyAnchor | null;
+}): Promise<EmailProofReceipt> {
+  const {
+    chosenDkim,
+    headers,
+    bodyRaw,
+    subject,
+    sentDateUtc,
+    detectedAmount,
+    excerpt,
+    fromDomain,
+    demoDomain,
+    options,
+    finneyAnchor,
+  } = params;
+  const chosenTags = parseDkimTags(chosenDkim.value);
 
   const domain = chosenTags.d?.toLowerCase().replace(/\.$/, "") ?? null;
   const selector = chosenTags.s ?? null;
@@ -947,6 +1033,7 @@ export function buildSignedEmlForTesting(params: {
   privateKey: KeyObject;
   canon?: "simple/simple" | "relaxed/relaxed";
   extraDkimTags?: string;
+  contentType?: string;
 }): string {
   const canonStr = params.canon ?? "relaxed/relaxed";
   const modes = parseCanonModes(canonStr)!;
@@ -957,7 +1044,7 @@ export function buildSignedEmlForTesting(params: {
     `To: ${params.to ?? "creator@example.com"}`,
     `Subject: ${params.subject}`,
     `MIME-Version: 1.0`,
-    `Content-Type: text/plain; charset=UTF-8`,
+    `Content-Type: ${params.contentType ?? "text/plain; charset=UTF-8"}`,
     `Message-ID: <refract-proof@local.invalid>`,
   ];
   const signedOrder = ["date", "from", "subject", "mime-version", "content-type", "message-id"];

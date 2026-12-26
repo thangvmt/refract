@@ -16,6 +16,7 @@ const VerifyEmailSchema = z.object({
   mode: z.enum(["UPLOAD", "DEMO_VALID", "DEMO_TAMPERED"]),
   emlContent: z.string().max(MAX_EML_BYTES).optional(),
   fakeAmount: z.string().max(40).optional(),
+  hideExcerpt: z.boolean().optional(),
 });
 
 // Simple per-IP in-memory sliding window (60 requests/hour/IP; $0 DNS+crypto ops).
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { mode, emlContent, fakeAmount } = parsed.data;
+  const { mode, emlContent, fakeAmount, hideExcerpt } = parsed.data;
 
   if (mode === "DEMO_VALID") {
     const { rawEml, publicKeyBase64 } = createDemoSignedEmail();
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest) {
   ]);
   void preliminary;
 
-  const receipt = await verifyDkimEmail(emlContent, { finneyAnchor });
+  const receipt = await verifyDkimEmail(emlContent, { finneyAnchor, hideExcerpt });
   return NextResponse.json({
     receipt,
     proofSignature: trySignProofPayload({ kind: "EMAIL", receipt }),

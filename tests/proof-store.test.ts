@@ -272,4 +272,87 @@ describe("Public /proof/[id] receipt store, server HMAC signatures & PII sanitat
     );
     expect(saved.receiptHash).toBe(hydrated.receipt.receiptHash);
   });
+
+  it("recovers vault + onchain attestation from SN75 manifest on Redis miss and flags self-recovery otherwise", async () => {
+    const store = createMemoryBudgetStore();
+    const claimReceipt = runSnapshotReplay({ snapshotId: "binance_chr_all_spot_refuted" });
+    const proofId = "sn75miss01";
+    const vaultEnvelope = {
+      schema: "refract-hippius-proof/v1",
+      id: proofId,
+      kind: "CLAIM",
+      receiptHash: claimReceipt.receiptHash,
+      archivedAtUtc: "2026-12-26T00:00:00.000Z",
+      receipt: claimReceipt,
+    };
+    const manifestObj = {
+      schema: "refract-hippius-manifest/v1",
+      id: proofId,
+      kind: "CLAIM",
+      receiptHash: claimReceipt.receiptHash,
+      vaultObjectKey: `proofs/${proofId}.json`,
+      vaultSha256: "a".repeat(64),
+      archivedAtUtc: "2026-12-26T00:00:00.000Z",
+      onchainAttestation: {
+        network: "finney-testnet",
+        signerAddress: "5DUHufqqzWXJFHdwk9hTiA51z8FZnHwcUm3Y5TLCTcSDmeDx",
+        extrinsicHash: "0x" + "b".repeat(64),
+        blockHash: "0x" + "c".repeat(64),
+        blockNumber: 8738573,
+        remarkPayload: "REFRACT:v1:CLAIM:REFUTED:" + claimReceipt.receiptHash,
+        explorerUrl: "https://taostats.io/extrinsic/test",
+        attestedAtUtc: "2026-12-26T00:00:00.000Z",
+      },
+    };
+
+    const origFetch = globalThis.fetch;
+    const origAk = process.env.HIPPIUS_S3_ACCESS_KEY;
+    const origSk = process.env.HIPPIUS_S3_SECRET_KEY;
+    const origEn = process.env.HIPPIUS_STORAGE_ENABLED;
+
+    try {
+      process.env.HIPPIUS_S3_ACCESS_KEY = "ak_test";
+      process.env.HIPPIUS_S3_SECRET_KEY = "sk_test";
+      process.env.HIPPIUS_STORAGE_ENABLED = "true";
+
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        const u = String(url);
+        if (u.endsWith(`.meta.json`)) {
+          return new Response(JSON.stringify(manifestObj), { status: 200 });
+        }
+        if (u.endsWith(`.json`)) {
+          return new Response(JSON.stringify(vaultEnvelope), { status: 200 });
+        }
+        return new Response("Not Found", { status: 404 });
+      }) as typeof fetch;
+
+      const withManifest = await getStoredProof(proofId, store);
+      expect(withManifest?.storageSource).toBe("SN75_MANIFEST");
+      expect(withManifest?.decentralizedArchive?.sha256).toBe("a".repeat(64));
+      expect(withManifest?.onchainAttestation?.blockNumber).toBe(8738573);
+
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        const u = String(url);
+        if (u.endsWith(`.meta.json`)) {
+          return new Response("Not Found", { status: 404 });
+        }
+        if (u.endsWith(`.json`)) {
+          return new Response(JSON.stringify(vaultEnvelope), { status: 200 });
+        }
+        return new Response("Not Found", { status: 404 });
+      }) as typeof fetch;
+
+      const withoutManifest = await getStoredProof(proofId, store);
+      expect(withoutManifest?.storageSource).toBe("SN75_SELF_RECOVERY");
+      expect(withoutManifest?.onchainAttestation).toBeNull();
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origAk === undefined) delete process.env.HIPPIUS_S3_ACCESS_KEY;
+      else process.env.HIPPIUS_S3_ACCESS_KEY = origAk;
+      if (origSk === undefined) delete process.env.HIPPIUS_S3_SECRET_KEY;
+      else process.env.HIPPIUS_S3_SECRET_KEY = origSk;
+      if (origEn === undefined) delete process.env.HIPPIUS_STORAGE_ENABLED;
+      else process.env.HIPPIUS_STORAGE_ENABLED = origEn;
+    }
+  });
 });

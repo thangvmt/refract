@@ -185,11 +185,11 @@ const HTML = `<!doctype html>
       </div>
       <div class="card">
         <div class="kpi-num mono tabnum">0 / 86</div>
-        <div class="kpi-label">Historical <span class="mono">false-VERIFIED</span> across A-G<br/>(multiple engine versions, UB 4.3%)</div>
+        <div class="kpi-label">Negative-control <span class="mono">false-VERIFIED</span><br/>(A-G; 1 Study G label erratum)</div>
       </div>
       <div class="card card-emerald">
         <div class="kpi-num mono tabnum emerald">5 / 5</div>
-        <div class="kpi-label">Study G preregistered bars PASS<br/><span class="mono">3-subnet v3.5 · 11/12 real · 8/8 refuted</span></div>
+        <div class="kpi-label">Study G preregistered bars PASS<br/><span class="mono">v3.5 · 10/10 clean real · 8/8 refuted</span></div>
       </div>
       <div class="card card-sky">
         <div class="kpi-num mono tabnum sky">#8,738,573</div>
@@ -236,7 +236,7 @@ const HTML = `<!doctype html>
           <tr>
             <td><strong>Quote-Bait Safety</strong></td>
             <td class="red">Leaked <span class="mono">8.3%</span> <span class="mono">false-VERIFIED</span> in Study B &amp; Study G (1/12 each).</td>
-            <td class="emerald"><span class="mono">0 / 86 (0.0%)</span> <span class="mono">false-VERIFIED</span> across Studies A-G.</td>
+            <td class="emerald"><span class="mono">0 / 86 (0.0%)</span> neg-control <span class="mono">false-VERIFIED</span> (A-G; Study G erratum disclosed).</td>
           </tr>
           <tr>
             <td><strong>Source Hygiene</strong></td>
@@ -352,7 +352,7 @@ const HTML = `<!doctype html>
             <td><span class="pill pill-ok mono">VERDICT</span></td>
             <td>Vision OCR + structured extraction &amp; citation-bound summary (<span class="mono">Qwen4-35B-A3B-TEE</span>). Off = <span class="mono">UNVERIFIED</span>.</td>
             <td class="mono emerald">200 · 2.1s</td>
-            <td class="mono tabnum">$0.000045</td>
+            <td class="mono tabnum">$0.000069</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN22</strong> Desearch</td>
@@ -397,7 +397,7 @@ const HTML = `<!doctype html>
       <div class="card card-emerald" style="padding:13px 18px;">
         <div class="mono emerald" style="font-size:11px; font-weight:700;">SELF-VERIFYING ONCHAIN &amp; VAULT (PUBLIC, 0 AUTH)</div>
         <div style="font-size:13px; color:#F3F2EE; margin-top:4px; line-height:1.4;">
-          Block <strong>#8,738,573</strong> (<span class="mono">system.remark</span>, 0 PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back (<span class="mono">48 ms</span>) + SN75 SHA-256 match (<span class="mono">592 ms</span>, <span class="mono">9,790 B</span>).
+          Block <strong>#8,738,573</strong> (<span class="mono">system.remark</span>, 0 personal PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back + SN75 SHA-256 match (<span class="mono">9,790 B</span>).
         </div>
       </div>
       <div class="card" style="padding:13px 18px;">
@@ -444,7 +444,7 @@ const HTML = `<!doctype html>
             <td><strong>Bar 1:</strong> Negative <span class="mono">false-VERIFIED</span> (<span class="mono">n=12</span>)</td>
             <td class="mono emerald tabnum"><strong>0 / 12 (0.0%, UB 24.3%)</strong></td>
             <td class="mono red tabnum">1 / 12 (8.3% quote-bait)</td>
-            <td><span class="pill pill-ok mono">PASS · A-G 0/86</span></td>
+            <td><span class="pill pill-ok mono">PASS · A-G 0/86 NEG</span></td>
           </tr>
           <tr>
             <td><strong>Bar 2:</strong> Real-event <span class="mono">false-REFUTED</span> (<span class="mono">n=12</span>)</td>
@@ -511,7 +511,7 @@ const HTML = `<!doctype html>
   </div>
 
   <div class="body-area">
-    <h2>Sub-cent marginal cost supports illustrative 60-80% gross-margin tiers.</h2>
+    <h2>About 1.0-1.2 cents per check supports illustrative 60-80% gross-margin tiers.</h2>
 
     <div class="grid-4">
       <div class="card">
@@ -586,7 +586,7 @@ const HTML = `<!doctype html>
   </div>
 
   <div class="body-area">
-    <h2>Every proof card shared on X acquires the next moderator and creator.</h2>
+    <h2>Hypothesis under test: shareable proof cards turn readers into moderators.</h2>
 
     <div class="grid-2">
       <div class="card" style="display:flex; flex-direction:column; gap:13px;">
@@ -602,10 +602,10 @@ const HTML = `<!doctype html>
       <div class="card" style="display:flex; flex-direction:column; gap:13px;">
         <div class="mono sky" style="font-size:12px; font-weight:700;">4-LAYER DEFENSIBLE MOAT</div>
         <div class="list">
-          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine:</strong> 3 pre-REFUTED Identity Gates + v3.6 multi-date &amp; spot/perp guards hardened by 18/18 killed mutants.</span></div>
+          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine:</strong> 3 pre-REFUTED Identity Gates + v3.7 margin, multi-date &amp; compound guards hardened by 21/21 killed mutants.</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>Preregistered Benchmark Discipline:</strong> 7 studies (A-G: 176 eval/control + 15 tune cases) with SHA-256 locks and published errata.</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>6-Subnet Bittensor Stack:</strong> OCR (SN64), discovery (SN22), spread (SN13), RPC (SN19), blind cross-audit (SN28), S3 archive (SN75).</span></div>
-          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Hash-Chained Source Ledger:</strong> growing daily 0-token archive (424 notices) preventing search lag on breaking exchange events.</span></div>
+          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Hash-Chained Source Ledger:</strong> growing daily 0-token archive (425 notices) preventing search lag on breaking exchange events.</span></div>
         </div>
       </div>
     </div>

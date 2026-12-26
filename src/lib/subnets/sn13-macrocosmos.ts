@@ -81,7 +81,52 @@ function http2PostJson(
   });
 }
 
-export function parseMacrocosmosSpread(rawBody: string): SpreadContext {
+const CRYPTO_CONTEXT_RE =
+  /\b(?:binance|okx|bybit|upbit|coinbase|kraken|sec|cftc|delist|delisting|delisted|listing|listed|spot|perp|perpetual|futures|margin|token|tokens|crypto|trading|pair|pairs|usdt|usdc|btc|exchange)\b/i;
+
+export function filterRelevantSpreadPosts(
+  posts: SpreadPost[],
+  ctx: { exchange?: string; asset?: string; pair?: string | null }
+): SpreadPost[] {
+  const cleanAsset = (ctx.asset ?? "").trim().replace(/[^A-Za-z0-9]/g, "");
+  const upperAsset = cleanAsset.toUpperCase();
+  const cleanPair = (ctx.pair ?? "").trim().toUpperCase();
+  const compactPair = cleanPair.replace("/", "");
+  const hasAsset =
+    upperAsset.length >= 2 && upperAsset !== "UNKNOWN" && upperAsset !== "CRYPTO";
+  const hasPair = cleanPair.length >= 5 && cleanPair.includes("/");
+
+  if (!hasAsset && !hasPair) {
+    return posts;
+  }
+
+  const assetRegex = hasAsset
+    ? upperAsset.length <= 3
+      ? new RegExp(`\\b${upperAsset}\\b`)
+      : new RegExp(`\\b${upperAsset}\\b`, "i")
+    : null;
+  const cashtagRegex = hasAsset ? new RegExp(`\\$${upperAsset}\\b`, "i") : null;
+
+  return posts.filter((post) => {
+    const snippet = post.snippet ?? "";
+    const upperSnippet = snippet.toUpperCase();
+    if (hasPair && (upperSnippet.includes(cleanPair) || upperSnippet.includes(compactPair))) {
+      return true;
+    }
+    if (cashtagRegex && cashtagRegex.test(snippet)) {
+      return true;
+    }
+    if (assetRegex && assetRegex.test(snippet) && CRYPTO_CONTEXT_RE.test(snippet)) {
+      return true;
+    }
+    return false;
+  });
+}
+
+export function parseMacrocosmosSpread(
+  rawBody: string,
+  relevanceCtx?: { exchange?: string; asset?: string; pair?: string | null }
+): SpreadContext {
   const parsed = JSON.parse(rawBody) as {
     data?: Array<{
       datetime?: unknown;
@@ -137,11 +182,17 @@ export function parseMacrocosmosSpread(rawBody: string): SpreadContext {
 
   posts.sort((a, b) => a.timestampUtc.localeCompare(b.timestampUtc));
 
+  const relevant = relevanceCtx
+    ? filterRelevantSpreadPosts(posts, relevanceCtx)
+    : posts;
+
   return {
     status: "LIVE_SUBNET",
-    sampleSizeN: rows.length,
-    firstSeenUtc: posts[0]?.timestampUtc ?? null,
-    earliestPosts: posts.slice(0, 5),
+    sampleSizeN: relevant.length,
+    rawSampleSizeN: rows.length,
+    relevantSampleSizeN: relevant.length,
+    firstSeenUtc: relevant[0]?.timestampUtc ?? null,
+    earliestPosts: relevant.slice(0, 5),
   };
 }
 
@@ -168,6 +219,7 @@ export function buildSn13Keywords(
 
 export async function fetchSpreadWithSn13(params: {
   keywords: string[];
+  relevanceContext?: { exchange?: string; asset?: string; pair?: string | null };
   apiKey?: string;
   allowServerEnvKey?: boolean;
   timeoutMs?: number;
@@ -218,7 +270,7 @@ export async function fetchSpreadWithSn13(params: {
         source: "X",
         keywords: cleanKeywords,
         keyword_mode: "any",
-        limit: 5,
+        limit: 20,
       },
       params.timeoutMs ?? 15_000
     );
@@ -245,7 +297,9 @@ export async function fetchSpreadWithSn13(params: {
       };
     }
 
-    const spread = parseMacrocosmosSpread(res.body);
+    const spread = parseMacrocosmosSpread(res.body, params.relevanceContext);
+    const rawN = spread.rawSampleSizeN ?? spread.sampleSizeN;
+    const relN = spread.relevantSampleSizeN ?? spread.sampleSizeN;
     return {
       spread,
       trace: {
@@ -257,7 +311,10 @@ export async function fetchSpreadWithSn13(params: {
         latencyMs: res.latencyMs,
         actualCostUsd: 0.005,
         payloadSha256: createHash("sha256").update(res.body, "utf8").digest("hex"),
-        role: `First-seen & X spread context (n=${spread.sampleSizeN}, never decides verdict)`,
+        role:
+          rawN > 0 && relN === 0
+            ? `First-seen & X spread context (${rawN} raw matches, 0 confirmed relevant; never decides verdict)`
+            : `First-seen & X spread context (${relN}/${rawN} relevant, never decides verdict)`,
       },
     };
   } catch {

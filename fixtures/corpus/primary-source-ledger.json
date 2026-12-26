@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0-corpus-ledger",
   "genesisHash": "0000000000000000000000000000000000000000000000000000000000000000",
-  "chainHeadSha256": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5",
-  "totalEntries": 424,
+  "chainHeadSha256": "35634b5eeb730c8909d64b272d4e889ab5096f1fda8deda3c60725e6cc133916",
+  "totalEntries": 425,
   "bySource": {
     "BINANCE": 160,
     "OKX": 101,
-    "BYBIT": 162,
+    "BYBIT": 163,
     "UPBIT": 1,
     "SEC": 0
   },
-  "lastSyncUtc": "2026-12-25T02:23:24.120Z",
+  "lastSyncUtc": "2026-12-25T15:18:55.704Z",
   "dailyRuns": [
     {
       "runAtUtc": "2026-12-23T17:54:33.906Z",
@@ -34,6 +34,19 @@
         "BINANCE": 160,
         "OKX": 101,
         "BYBIT": 162,
+        "UPBIT": 1,
+        "SEC": 0
+      }
+    },
+    {
+      "runAtUtc": "2026-12-25T15:18:55.704Z",
+      "addedCount": 1,
+      "totalEntries": 425,
+      "chainHeadSha256": "35634b5eeb730c8909d64b272d4e889ab5096f1fda8deda3c60725e6cc133916",
+      "bySource": {
+        "BINANCE": 160,
+        "OKX": 101,
+        "BYBIT": 163,
         "UPBIT": 1,
         "SEC": 0
       }
@@ -5127,6 +5140,18 @@
       "capturedAtUtc": "2026-12-25T02:23:24.120Z",
       "prevHash": "1b850e6a45b96f5b63aa386f80c0ff7bdc89b0a422e93fc4f91d828d8f1757fe",
       "entryHash": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5"
+    },
+    {
+      "index": 425,
+      "source": "BYBIT",
+      "category": "delisting",
+      "title": "Discontinuation of MOVR, INIT, SLX, CORE  as Collateral and Lending Asset",
+      "url": "https://announcements.bybit.com/en/article/discontinuation-of-movr-init-slx-core-as-collateral-and-lending-asset--art1989e3d7be28/",
+      "canonicalUrl": "https://announcements.bybit.com/en/article/discontinuation-of-movr-init-slx-core-as-collateral-and-lending-asset--art1989e3d7be28",
+      "publishedUtc": "2026-12-25T09:41:07.000Z",
+      "capturedAtUtc": "2026-12-25T15:18:55.704Z",
+      "prevHash": "326c608f865ed3216ba7d7802cb7ffc4dd5c76158e8a85e918cb459e358341e5",
+      "entryHash": "35634b5eeb730c8909d64b272d4e889ab5096f1fda8deda3c60725e6cc133916"
     }
   ]
 }

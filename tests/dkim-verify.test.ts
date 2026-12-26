@@ -173,4 +173,69 @@ describe("DKIM Email Verification (RFC 6376)", () => {
     expect(receipt.verdict).toBe("UNVERIFIED");
     expect(receipt.reasonCode).toBe("DKIM_BODY_LENGTH_TAG_REJECTED");
   });
+
+  it("8. handles hardened redaction (URL, bank last-4, greeting name), hideExcerpt, nested multipart, and multi-DKIM fallback", async () => {
+    const { privateKey, publicKeyBase64 } = createTestKeyPair();
+    const { privateKey: staleKey } = createTestKeyPair();
+    const nestedBody = [
+      "--outer",
+      'Content-Type: multipart/alternative; boundary="inner"',
+      "",
+      "--inner",
+      "Content-Type: text/plain; charset=UTF-8",
+      "",
+      "Hi John Doe,",
+      "Your payout of $2,450.00 to bank ending in 4321 is complete.",
+      "Receipt: https://dashboard.stripe.com/payouts/po_secret123",
+      "--inner--",
+      "--outer--",
+      "",
+    ].join("\r\n");
+
+    const validEml = buildSignedEmlForTesting({
+      from: "Stripe <support@stripe.com>",
+      subject: "Payout sent: $2,450.00",
+      bodyText: nestedBody,
+      domain: "stripe.com",
+      selector: "s-new",
+      privateKey,
+      canon: "relaxed/relaxed",
+      contentType: 'multipart/mixed; boundary="outer"',
+    });
+    const staleSigLine = buildSignedEmlForTesting({
+      from: "Stripe <support@stripe.com>",
+      subject: "Payout sent: $2,450.00",
+      bodyText: nestedBody,
+      domain: "stripe.com",
+      selector: "s-old",
+      privateKey: staleKey,
+      canon: "relaxed/relaxed",
+      contentType: 'multipart/mixed; boundary="outer"',
+    }).split("\r\n")[0];
+    // Prepend stale trusted signature; verifier MUST fall through to s-new and VERIFY.
+    const multiSigEml = `${staleSigLine}\r\n${validEml}`;
+
+    const fullReceipt = await verifyDkimEmail(multiSigEml, {
+      resolveTxt: async (fqdn) =>
+        fqdn.startsWith("s-new.")
+          ? [`v=DKIM1; p=${publicKeyBase64}`]
+          : [],
+    });
+    expect(fullReceipt.verdict).toBe("VERIFIED");
+    expect(fullReceipt.selector).toBe("s-new");
+    expect(fullReceipt.extracted.detectedAmount).toBe("$2,450.00");
+    expect(fullReceipt.extracted.redactedExcerpt).not.toContain("John Doe");
+    expect(fullReceipt.extracted.redactedExcerpt).not.toContain("4321");
+    expect(fullReceipt.extracted.redactedExcerpt).not.toContain("po_secret123");
+
+    const hiddenReceipt = await verifyDkimEmail(multiSigEml, {
+      hideExcerpt: true,
+      resolveTxt: async (fqdn) =>
+        fqdn.startsWith("s-new.")
+          ? [`v=DKIM1; p=${publicKeyBase64}`]
+          : [],
+    });
+    expect(hiddenReceipt.verdict).toBe("VERIFIED");
+    expect(hiddenReceipt.extracted.redactedExcerpt).toBeNull();
+  });
 });

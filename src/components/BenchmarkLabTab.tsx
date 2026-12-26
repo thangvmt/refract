@@ -455,9 +455,12 @@ export function BenchmarkLabTab() {
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
           <div>
-            <div className="text-xs text-zinc-400">Cumulative false-VERIFIED (A-G)</div>
+            <div className="text-xs text-zinc-400">Neg-Control false-VERIFIED (A-G)</div>
             <div className="mt-1 font-mono text-lg font-bold text-emerald-300 tabular-nums">
               {cumulativeFalseVerifiedK} / {cumulativeFalseVerifiedN} (0.0%)
+            </div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              1 mislabeled Study G real case disclosed in Erratum (v3.7: UNVERIFIED)
             </div>
           </div>
           <div>
@@ -490,7 +493,7 @@ export function BenchmarkLabTab() {
               Study G: Zero-Amendment 100%-Recent Holdout v3.5 (24 Disjoint Cases · Engine {benchmarkV7Data.engineCommit})
             </h2>
             <p className="mt-1 max-w-[60ch] text-xs text-zinc-300 [text-wrap:pretty]">
-              Strict zero-amendment SHA-256 lock (<code className="font-mono text-zinc-200">{benchmarkV7Data.preregistrationSha256.slice(0, 12)}</code>), 100% of real notices &lt;=14d (8 PRIMARY_48H, 4 SECONDARY_14D, 0 backfill). All 5 preregistered bars passed cleanly with 24/24 right-document URL grounding on real events (12/12) and subtle-edit controls (8/8). Proof-publishing modules added after lock commit are isolated from the verification engine.
+              Strict zero-amendment SHA-256 lock (<code className="font-mono text-zinc-200">{benchmarkV7Data.preregistrationSha256.slice(0, 12)}</code>), 100% of real notices &lt;=14d (8 PRIMARY_48H, 4 SECONDARY_14D, 0 backfill). Frozen Study G scored 5/5 bars; post-hoc Section 6 Erratum notes 2 multi-date label issues (ev_v7_02_okx, ev_v7_07_okx -&gt; 10/10 clean-label real vs 8/10 baseline) and 4/24 unparseable baseline rows. Proof-publishing and v3.6/v3.7 modules are isolated from the frozen run.
             </p>
           </div>
           <span className="rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">

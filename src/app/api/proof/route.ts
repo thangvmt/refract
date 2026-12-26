@@ -15,6 +15,7 @@ import {
 } from "@/lib/proof-store";
 import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
 import {
+  archiveProofManifestToHippius,
   archiveProofToHippius,
   isHippiusConfigured,
   type HippiusArchive,
@@ -84,6 +85,15 @@ export async function POST(request: NextRequest) {
       if (archiveRes.status === "fulfilled" && archiveRes.value) {
         decentralizedArchive = archiveRes.value;
         await attachDecentralizedArchive(record.id, decentralizedArchive, store);
+        await archiveProofManifestToHippius({
+          id: record.id,
+          kind: record.kind,
+          receiptHash: record.receiptHash,
+          vaultObjectKey: decentralizedArchive.objectKey,
+          vaultSha256: decentralizedArchive.sha256,
+          onchainAttestation: onchainAttestation ?? null,
+          timeoutMs: 5_000,
+        }).catch(() => null);
       }
     }
 

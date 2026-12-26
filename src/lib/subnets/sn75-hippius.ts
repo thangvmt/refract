@@ -401,3 +401,171 @@ export async function fetchProofFromHippius(params: {
     envelope,
   };
 }
+
+export interface HippiusManifest {
+  schema: "refract-hippius-manifest/v1";
+  id: string;
+  kind: "CLAIM" | "EMAIL";
+  receiptHash: string;
+  vaultObjectKey: string;
+  vaultSha256: string;
+  archivedAtUtc: string;
+  onchainAttestation?: {
+    network: "finney-testnet";
+    signerAddress: string;
+    extrinsicHash: string;
+    blockHash: string;
+    blockNumber: number;
+    remarkPayload: string;
+    explorerUrl: string;
+    attestedAtUtc: string;
+  } | null;
+}
+
+/**
+ * Persists a small companion manifest (`proofs/<id>.meta.json`) on SN75 Hippius
+ * holding the expected vault SHA-256 and testnet attestation metadata so proofs
+ * remain independently verifiable after the 60-day Redis cache expires.
+ */
+export async function archiveProofManifestToHippius(params: {
+  id: string;
+  kind: "CLAIM" | "EMAIL";
+  receiptHash: string;
+  vaultObjectKey: string;
+  vaultSha256: string;
+  onchainAttestation?: HippiusManifest["onchainAttestation"];
+  endpoint?: string;
+  region?: string;
+  bucket?: string;
+  accessKey?: string;
+  secretKey?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+}): Promise<{ objectKey: string; sha256: string; byteLength: number }> {
+  const endpoint = (
+    params.endpoint ??
+    process.env.HIPPIUS_S3_ENDPOINT?.trim() ??
+    SN75_HIPPIUS_DEFAULT_ENDPOINT
+  ).replace(/\/+$/, "");
+  const region =
+    params.region ??
+    process.env.HIPPIUS_S3_REGION?.trim() ??
+    SN75_HIPPIUS_DEFAULT_REGION;
+  const bucket =
+    params.bucket ??
+    process.env.HIPPIUS_S3_BUCKET?.trim() ??
+    SN75_HIPPIUS_DEFAULT_BUCKET;
+  const accessKey =
+    params.accessKey ?? process.env.HIPPIUS_S3_ACCESS_KEY?.trim() ?? "";
+  const secretKey =
+    params.secretKey ?? process.env.HIPPIUS_S3_SECRET_KEY?.trim() ?? "";
+
+  if (!accessKey || !secretKey) {
+    throw new Error("HIPPIUS_S3_CREDENTIALS_MISSING");
+  }
+
+  const objectKey = `proofs/${params.id}.meta.json`;
+  const manifest: HippiusManifest = {
+    schema: "refract-hippius-manifest/v1",
+    id: params.id,
+    kind: params.kind,
+    receiptHash: params.receiptHash,
+    vaultObjectKey: params.vaultObjectKey,
+    vaultSha256: params.vaultSha256,
+    archivedAtUtc: (params.now ?? new Date()).toISOString(),
+    onchainAttestation: params.onchainAttestation ?? null,
+  };
+  const body = Buffer.from(JSON.stringify(manifest, null, 2), "utf8");
+  const signed = signS3PutRequest({
+    endpoint,
+    bucket,
+    objectKey,
+    region,
+    accessKey,
+    secretKey,
+    body,
+    contentType: "application/json",
+    now: params.now,
+  });
+
+  const fetchFn = params.fetchImpl ?? fetch;
+  const res = await fetchFn(signed.url, {
+    method: "PUT",
+    headers: { ...signed.headers },
+    body,
+    signal: AbortSignal.timeout(params.timeoutMs ?? 5000),
+  });
+  if (!res.ok) {
+    throw new Error(`HIPPIUS_MANIFEST_PUT_FAILED_HTTP_${res.status}`);
+  }
+  return {
+    objectKey,
+    sha256: signed.payloadSha256,
+    byteLength: body.byteLength,
+  };
+}
+
+export async function fetchProofManifestFromHippius(params: {
+  id: string;
+  endpoint?: string;
+  region?: string;
+  bucket?: string;
+  accessKey?: string;
+  secretKey?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+}): Promise<HippiusManifest | null> {
+  const endpoint = (
+    params.endpoint ??
+    process.env.HIPPIUS_S3_ENDPOINT?.trim() ??
+    SN75_HIPPIUS_DEFAULT_ENDPOINT
+  ).replace(/\/+$/, "");
+  const region =
+    params.region ??
+    process.env.HIPPIUS_S3_REGION?.trim() ??
+    SN75_HIPPIUS_DEFAULT_REGION;
+  const bucket =
+    params.bucket ??
+    process.env.HIPPIUS_S3_BUCKET?.trim() ??
+    SN75_HIPPIUS_DEFAULT_BUCKET;
+  const objectKey = `proofs/${params.id}.meta.json`;
+  const accessKey =
+    params.accessKey ?? process.env.HIPPIUS_S3_ACCESS_KEY?.trim() ?? "";
+  const secretKey =
+    params.secretKey ?? process.env.HIPPIUS_S3_SECRET_KEY?.trim() ?? "";
+
+  if (!accessKey || !secretKey) {
+    return null;
+  }
+
+  const signed = signS3GetRequest({
+    endpoint,
+    bucket,
+    objectKey,
+    region,
+    accessKey,
+    secretKey,
+    now: params.now,
+  });
+  const fetchFn = params.fetchImpl ?? fetch;
+  const res = await fetchFn(signed.url, {
+    method: "GET",
+    headers: signed.headers,
+    signal: AbortSignal.timeout(params.timeoutMs ?? 6000),
+  });
+  if (!res.ok) {
+    return null;
+  }
+  const parsed = (await res.json()) as Partial<HippiusManifest>;
+  if (
+    parsed &&
+    parsed.schema === "refract-hippius-manifest/v1" &&
+    typeof parsed.vaultSha256 === "string" &&
+    typeof parsed.receiptHash === "string"
+  ) {
+    return parsed as HippiusManifest;
+  }
+  return null;
+}

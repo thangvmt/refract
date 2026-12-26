@@ -49,6 +49,7 @@ export function SelfProveTab() {
   const [proofSignature, setProofSignature] = useState<string | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const [cardSkin, setCardSkin] = useState<CardSkin>("obsidian");
+  const [hideExcerpt, setHideExcerpt] = useState(true);
   const [fakeAmountInput, setFakeAmountInput] = useState("$12,400.00");
   const [publishedProofUrl, setPublishedProofUrl] = useState<string | null>(null);
   const [publishedTxUrl, setPublishedTxUrl] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function SelfProveTab() {
     mode: "UPLOAD" | "DEMO_VALID" | "DEMO_TAMPERED";
     emlContent?: string;
     fakeAmount?: string;
+    hideExcerpt?: boolean;
   }) {
     setIsLoading(true);
     setErrorMsg(null);
@@ -104,7 +106,7 @@ export function SelfProveTab() {
       setIsTamperedUpload(false);
       setErrorMsg(null);
       if (text.trim()) {
-        void runVerifyEmail({ mode: "UPLOAD", emlContent: text });
+        void runVerifyEmail({ mode: "UPLOAD", emlContent: text, hideExcerpt });
       }
     };
     reader.readAsText(file);
@@ -141,13 +143,13 @@ export function SelfProveTab() {
           : `${originalEmlText}\r\n${cleanFake} [TAMPERED_TEST]\r\n`;
     }
     setIsTamperedUpload(true);
-    void runVerifyEmail({ mode: "UPLOAD", emlContent: mutated });
+    void runVerifyEmail({ mode: "UPLOAD", emlContent: mutated, hideExcerpt });
   }
 
   function handleRestoreOriginalEmail() {
     if (!originalEmlText) return;
     setIsTamperedUpload(false);
-    void runVerifyEmail({ mode: "UPLOAD", emlContent: originalEmlText });
+    void runVerifyEmail({ mode: "UPLOAD", emlContent: originalEmlText, hideExcerpt });
   }
 
   async function handlePublishProofLink() {
@@ -194,8 +196,8 @@ export function SelfProveTab() {
   const xIntentHref = receipt
     ? `https://x.com/intent/tweet?text=${encodeURIComponent(
         receipt.verdict === "VERIFIED"
-          ? `Cryptographically verified ${receipt.extracted.detectedAmount ?? "payout"} via @refract DKIM (${receipt.issuerDomain ?? "live DNS"}). ${resolvedShareUrl}`
-          : `Caught an F12 payout tamper with @refract DKIM verification (${receipt.reasonCode}). ${resolvedShareUrl}`
+          ? `Cryptographically verified ${receipt.extracted.detectedAmount ?? "payout"} via Refract DKIM (${receipt.issuerDomain ?? "live DNS"}). ${resolvedShareUrl}`
+          : `Caught an F12 payout tamper with Refract DKIM verification (${receipt.reasonCode}). ${resolvedShareUrl}`
       )}`
     : undefined;
 
@@ -291,13 +293,23 @@ export function SelfProveTab() {
                 />
               </label>
 
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#A1A5B0]">
+                <input
+                  type="checkbox"
+                  checked={hideExcerpt}
+                  onChange={(e) => setHideExcerpt(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-white/[0.2] bg-[#090A0D] accent-[#2EA06F]"
+                />
+                <span>Hide email excerpt from public receipt (amount + DKIM proof only)</span>
+              </label>
+
               <button
                 type="button"
                 disabled={isLoading || !emlText.trim()}
                 onClick={() => {
                   setOriginalEmlText(emlText);
                   setIsTamperedUpload(false);
-                  void runVerifyEmail({ mode: "UPLOAD", emlContent: emlText });
+                  void runVerifyEmail({ mode: "UPLOAD", emlContent: emlText, hideExcerpt });
                 }}
                 className="w-full rounded-md bg-[#F3F2EE] px-4 py-2.5 text-xs font-semibold text-[#090A0D] transition-colors hover:bg-white disabled:opacity-45"
               >

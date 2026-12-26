@@ -159,6 +159,30 @@ const MUTANTS = [
     target: "  if (hasAsymmetricPerpMismatch) {",
     replacement: "  if (false && hasAsymmetricPerpMismatch) {",
   },
+  {
+    id: "M19_ALLOW_MARGIN_AS_SPOT_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable P0-A Margin vs Spot/Full-Asset mismatch guard",
+    target: "  if (hasMarginMismatch) {",
+    replacement: "  if (false && hasMarginMismatch) {",
+  },
+  {
+    id: "M20_SKIP_DATE_FIRST_MULTI_DATE",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable P0-B Date-Before-Pair branch in multi-date extractor",
+    target: "    if (dateBeforeColonCount >= 1) {",
+    replacement: "    if (false && dateBeforeColonCount >= 1) {",
+  },
+  {
+    id: "M21_ALLOW_COMPOUND_CLAUSE_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable P0-C compound withdrawal-closure and dual-market guard",
+    target: "  if (hasCompoundClauseHazard) {",
+    replacement: "  if (false && hasCompoundClauseHazard) {",
+  },
 ];
 
 const originals = new Map();

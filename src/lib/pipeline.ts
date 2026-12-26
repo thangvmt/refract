@@ -40,6 +40,7 @@ export interface VerificationPipelineInput {
   officialUrlHint?: string;
   claimOverride?: Partial<ClaimFields>;
   disabledSubnets?: number[];
+  keepDirectFeedsWhenSn22Disabled?: boolean;
   deferSpread?: boolean;
   finneyAnchorFn?: typeof fetchFinneyBlockAnchor;
   sn64ExtractFn?: typeof extractClaimWithSn64;
@@ -264,16 +265,52 @@ export async function runVerificationPipeline(
         })
       : fetchSpreadWithSn13({
           keywords: sn13Keywords,
+          relevanceContext: {
+            exchange: claim.exchange,
+            asset: primaryAssetForSn13,
+            pair: claim.pair,
+          },
           apiKey: input.byok?.macrocosmosApiKey,
           allowServerEnvKey,
         });
 
   const candidateUrls: string[] = [];
+  const urlOrigins = new Map<
+    string,
+    Set<"DIRECT_OFFICIAL_FEED" | "SN22_DESEARCH" | "URL_HINT">
+  >();
+  const registerUrl = (
+    url: string,
+    origin: "DIRECT_OFFICIAL_FEED" | "SN22_DESEARCH" | "URL_HINT"
+  ) => {
+    if (!candidateUrls.includes(url)) {
+      candidateUrls.push(url);
+    }
+    const set = urlOrigins.get(url) ?? new Set();
+    set.add(origin);
+    urlOrigins.set(url, set);
+  };
   if (input.officialUrlHint && isAllowlistedUrl(input.officialUrlHint)) {
-    candidateUrls.push(input.officialUrlHint);
+    registerUrl(input.officialUrlHint, "URL_HINT");
   }
 
+  let directFeedTraceIdx = -1;
+  let sn22TraceIdx = -1;
+
   if (disabled.has(22)) {
+    if (input.keepDirectFeedsWhenSn22Disabled && candidateUrls.length === 0) {
+      const directFeedRes = await (input.directFeedsFn ?? queryDirectOfficialFeeds)({
+        claim: lookupClaim,
+      }).catch(() => null);
+      if (directFeedRes) {
+        directFeedTraceIdx = traces.length;
+        traces.push(directFeedRes.trace);
+        for (const directUrl of directFeedRes.urls) {
+          registerUrl(directUrl, "DIRECT_OFFICIAL_FEED");
+        }
+      }
+    }
+    sn22TraceIdx = traces.length;
     traces.push({
       netUid: 22,
       name: "Desearch",
@@ -283,7 +320,9 @@ export async function runVerificationPipeline(
       latencyMs: 0,
       actualCostUsd: 0,
       payloadSha256: null,
-      role: "Disabled via Toggle Ablation (primary source discovery off)",
+      role: input.keepDirectFeedsWhenSn22Disabled
+        ? "Disabled via isolated SN22 ablation (Direct Official Feeds kept on)"
+        : "Disabled via Toggle Ablation (primary source discovery off)",
     });
   } else if (candidateUrls.length === 0) {
     const [directFeedRes, sn22Res] = await Promise.all([
@@ -295,25 +334,26 @@ export async function runVerificationPipeline(
       }),
     ]);
     if (directFeedRes) {
+      directFeedTraceIdx = traces.length;
       traces.push(directFeedRes.trace);
       for (const directUrl of directFeedRes.urls) {
-        if (!candidateUrls.includes(directUrl)) {
-          candidateUrls.push(directUrl);
-        }
+        registerUrl(directUrl, "DIRECT_OFFICIAL_FEED");
       }
     }
     totalCostUsd += sn22Res.trace.actualCostUsd ?? 0;
+    sn22TraceIdx = traces.length;
     traces.push(sn22Res.trace);
     for (const hit of sn22Res.hits.slice(0, 6)) {
       const normalizedHitUrl = hit.link.replace(
         /^(https:\/\/announcements\.bybit\.com)\/(?!en(?:-US)?\/)[a-z]{2}(?:-[A-Za-z]{2,4})?(\/article\/)/i,
         "$1/en$2"
       );
-      if (isPrimaryAnnouncementPath(normalizedHitUrl) && !candidateUrls.includes(normalizedHitUrl)) {
-        candidateUrls.push(normalizedHitUrl);
+      if (isPrimaryAnnouncementPath(normalizedHitUrl)) {
+        registerUrl(normalizedHitUrl, "SN22_DESEARCH");
       }
     }
   } else {
+    sn22TraceIdx = traces.length;
     traces.push({
       netUid: 22,
       name: "Desearch",
@@ -407,7 +447,11 @@ export async function runVerificationPipeline(
       );
       const marketClassMismatch =
         (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
-        (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT");
+        (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT") ||
+        (claimMarketClass === "SPOT" && officialMarketClass === "MARGIN") ||
+        (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
+        (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
+        (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES");
       const officialDate = officialParsed.officialClaim.effectiveDate;
       const dateMatched =
         Boolean(claim.effectiveDate) &&
@@ -470,7 +514,9 @@ export async function runVerificationPipeline(
         score += 6;
       }
       if (
-        (claimMarketClass === "SPOT" || claimMarketClass === "PERP_FUTURES") &&
+        (claimMarketClass === "SPOT" ||
+          claimMarketClass === "PERP_FUTURES" ||
+          claimMarketClass === "MARGIN") &&
         officialMarketClass === claimMarketClass
       ) {
         score += 8;
@@ -540,6 +586,31 @@ export async function runVerificationPipeline(
   }
 
   const evaluation = evaluateClaim(claim, sourceRecord);
+
+  if (evaluation.sourceProof && sourceRecord) {
+    const origins = urlOrigins.get(sourceRecord.officialUrl);
+    const hasDirect = origins?.has("DIRECT_OFFICIAL_FEED") ?? false;
+    const hasSn22 = origins?.has("SN22_DESEARCH") ?? false;
+    const hasHint = origins?.has("URL_HINT") ?? false;
+    const discoveredBy = hasHint
+      ? "URL_HINT"
+      : hasDirect && hasSn22
+        ? "BOTH"
+        : hasSn22
+          ? "SN22_DESEARCH"
+          : hasDirect
+            ? "DIRECT_OFFICIAL_FEED"
+            : undefined;
+    if (discoveredBy) {
+      evaluation.sourceProof.discoveredBy = discoveredBy;
+      if (directFeedTraceIdx >= 0 && (discoveredBy === "DIRECT_OFFICIAL_FEED" || discoveredBy === "BOTH")) {
+        traces[directFeedTraceIdx].role += ` [winning source: ${discoveredBy}]`;
+      }
+      if (sn22TraceIdx >= 0 && (discoveredBy === "SN22_DESEARCH" || discoveredBy === "BOTH")) {
+        traces[sn22TraceIdx].role += ` [winning source: ${discoveredBy}]`;
+      }
+    }
+  }
 
   // Optionally enrich summary strictly bound to citations without overriding verdict
   let finalReason = evaluation.verdictReason;

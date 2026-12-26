@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -911,15 +912,16 @@ export function RefractApp({
             </nav>
           </div>
 
-          <div className="flex h-14 items-center gap-3">
-            <a
+          <div className="flex h-14 items-center gap-2 sm:gap-3">
+            <Link
               href="/proof/51987c64da3d"
-              className="hidden rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20 lg:inline-flex"
+              className="inline-flex shrink-0 items-center rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
             >
-              Live 6/6 Proof
-            </a>
+              <span className="sm:hidden">6/6 Proof</span>
+              <span className="hidden sm:inline">Live 6/6 Proof</span>
+            </Link>
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
-              A-G 0/86 False-Verified · G 8/8 Refuted · 11/12 Real
+              A-G 0/86 Neg-Control False-Verified · G 8/8 Refuted · 10/10 Clean Real
             </span>
             <span className="inline-flex items-center gap-2 rounded border border-white/[0.12] bg-[#101216] px-2.5 py-1 font-mono text-xs text-[#D7D9DF] tabular-nums">
               <span

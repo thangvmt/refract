@@ -22,19 +22,21 @@ Rather than summarizing social chatter, Refract extracts structured claim fields
 | **Direct Official Feeds** | Local | Binance CMS `48/161`, OKX API, Bybit API, Upbit API, SEC RSS | [`src/lib/official-feeds.ts:310-509`](src/lib/official-feeds.ts#L310-L509) | Zero-lag official notice discovery (`$0`) with Binance `pageSize=30`, bounded 1-edit ticker fallback (`>=4` chars), and strict zero-score gate on unrelated notices running in parallel when SN22 is enabled. |
 | **Data Universe** | **SN13** | `https://constellation.api.cloud.macrocosmos.ai/sn13.v1.Sn13Service/OnDemandData` (HTTP/2 Connect) | [`src/lib/subnets/sn13-macrocosmos.ts:169-259`](src/lib/subnets/sn13-macrocosmos.ts#L169-L259) | Context layer only (decoupled `POST /api/spread`, `14/15` valid tune hits -> `KEEP_CORE_SUBNET`, `15s` timeout): retrieves X earliest spread posts & `sampleSizeN` without delaying or altering the deterministic verdict. |
 | **Blockmachine RPC** | **SN19** | `https://rpc.blockmachine.io/` (`chain_getHeader` / `chain_getBlockHash`, `$0` keyless) | [`src/lib/finney-anchor.ts:1-105`](src/lib/finney-anchor.ts#L1-L105) | Primary decentralized Finney Mainnet RPC block-height & block-hash timestamp anchor and live read-back verifier on `/api/proof/[id]/verify-onchain` (auto-fallback to Opentensor Finney endpoint). |
-| **Hippius Vault** | **SN75** | `https://s3.hippius.com` (Pure-Node AWS SigV4 S3-compatible storage) | [`src/lib/subnets/sn75-hippius.ts:1-363`](src/lib/subnets/sn75-hippius.ts#L1-L363) | Decentralized Proof Receipt JSON vault (`0 PII`, exact SHA-256 content-signed `PUT` + signed `GET` read-back via `/api/proof/[id]/verify-vault` and Redis TTL fallback). |
+| **Hippius Vault** | **SN75** | `https://s3.hippius.com` (Pure-Node AWS SigV4 S3-compatible storage) | [`src/lib/subnets/sn75-hippius.ts:1-572`](src/lib/subnets/sn75-hippius.ts#L1-L572) | Decentralized Proof Receipt JSON vault + companion `.meta.json` manifest (0 personal user/email PII; public X snippets/URLs from SN13 spread are kept for provenance), exact SHA-256 content-signed `PUT` + signed `GET` read-back via `/api/proof/[id]/verify-vault` and Redis TTL fallback. |
 | **SayGM Blind Auditor** | **SN28** | `https://api.saygm.com/v1/chat/completions` (`deepseek-v4.1-flash`) | [`src/lib/subnets/sn28-saygm.ts:1-228`](src/lib/subnets/sn28-saygm.ts#L1-L228) | Independent **blind** cross-model audit (`independentVerdict` computed without seeing Refract's verdict; mapped locally to `AGREE` / `CAVEAT` / `CONFLICT`). Advisory only: never mutates deterministic `false-VERIFIED` verdicts. |
 | **Deterministic Rule Engine** | Local | `local://rule-engine/evaluateClaim` | [`src/lib/rule-engine.ts:350-1430`](src/lib/rule-engine.ts#L350-L1430) | Fail-closed comparator: catches scope inflation (`ALL_SPOT` vs `SPECIFIC_PAIR`), `PERP` suffix matching, multi-date per-pair binding (`v3.6`), asymmetric spot/perp/withdrawal guards (`v3.6`), quote-currency delist bait, unrelated-notice guards, missing/mismatched dates, and missing sources. |
 | **SSRF Allowlist & WAF Router** | Local | Allowlisted official domains + Binance CMS Detail API | [`src/lib/allowlist.ts:407-663`](src/lib/allowlist.ts#L407-L663) | Blocks private IPs, HTTP redirects, OKX `/help/(section|category|search|home)` hubs, and `>200 KB` responses; routes Binance links via Binance CMS API and parses OKX/Bybit/`__NEXT_DATA__`/SEC/CFTC releases. |
 | **Signed `/proof/[id]` & DKIM** | Crypto | `POST /api/proof`, `/proof/[id]`, `POST /api/verify-email` | [`src/lib/proof-store.ts:1-465`](src/lib/proof-store.ts#L1-L465) | Signs verified receipts with dedicated `PROOF_SIGNING_SECRET` (`HMAC-SHA256`, never `JUDGE_ACCESS_TOKEN`, fails closed `503` if unset in production), re-signs hydrated async SN13 receipts server-side in `POST /api/spread` (bound to `receipt.claim`), enforces atomic `SET ... NX` (`403`/`409`), falls back to SN75 Hippius on Redis miss, and verifies DKIM ephemerally in memory (`0` em-dashes in UI copy). |
 | **Mod Bots & Alerts** | Integration | `POST /api/telegram/webhook` & `POST /api/webhook/discord-test` | [`src/lib/bot-formatters.ts:38-169`](src/lib/bot-formatters.ts#L38-L169) | Community moderator `/verify` replies on Telegram (`timingSafeEqual` + PUBLIC budget guard) and SSRF-allowlisted `$0` Discord Rich Embed webhook testing. |
-| **Bittensor Testnet Attestation** | Testnet | `wss://test.finney.opentensor.ai:443` (`system.remark`) | [`src/lib/bittensor-attest.ts:1-334`](src/lib/bittensor-attest.ts#L1-L334) | On-chain immutable proof anchor (`REFRACT:v1:<CLAIM|EMAIL>:<VERDICT>:<receiptHash>`, 0 PII). Live verified extrinsic on `finney-testnet` block `#8,725,423` (`0x04f2d41161eabe7063ecb284076d34c6d22a81f445ff522e708b4bd1e75b391f`, `61,527 RAO` fee, read-back `verified: true`). |
-| **Primary-Source Corpus Monitor** | Local | `npm run corpus:sync` | [`scripts/corpus-monitor.mjs:1-231`](scripts/corpus-monitor.mjs#L1-L231) | Zero-token SHA-256 hash-chained official notice ledger (`fixtures/corpus/primary-source-ledger.json`, `424` notices tracked as of `2026-12-25`: `BINANCE 160`, `OKX 101`, `BYBIT 162`, `UPBIT 1`). |
+| **Bittensor Testnet Attestation** | Testnet | `wss://test.finney.opentensor.ai:443` (`system.remark`) | [`src/lib/bittensor-attest.ts:1-334`](src/lib/bittensor-attest.ts#L1-L334) | On-chain immutable proof anchor (`REFRACT:v1:<CLAIM|EMAIL>:<VERDICT>:<receiptHash>`, 0 personal PII). Flagship live verified extrinsic on `finney-testnet` block `#8,738,573` (`0x1600cde7f68cfb4205c345d64be8a916b78987c12a3c8c9eb9415b594bc528f6`, direct RPC read-back `verified: true`). |
+| **Primary-Source Corpus Monitor** | Local | `npm run corpus:sync` | [`scripts/corpus-monitor.mjs:1-250`](scripts/corpus-monitor.mjs#L1-L250) | Zero-token SHA-256 hash-chained official notice ledger (`fixtures/corpus/primary-source-ledger.json`, `425` notices tracked as of `2026-12-25`: `BINANCE 160`, `OKX 101`, `BYBIT 163`, `UPBIT 1`). |
 | **Atomic Budget & Cache Guard** | Infra | Upstash Redis Lua `RESERVE_LUA` / `SETTLE_LUA` | [`src/lib/budget-guard.ts:108-355`](src/lib/budget-guard.ts#L108-L355) | Enforces `$25` global hard cap, isolates `$8` Judge Reserve Pool, enforces Turnstile fail-closed on public live, limits BYOK/public IPs (`3/IP/day`, `max_in_flight=3`), isolates server keys from BYOK, and supports instant kill-switch. |
 
 ---
 
 ## Why Refract instead of `@grok`?
+
+*(Qualitative architectural comparison only; quantitative benchmarks below compare Refract against a Blind Single-LLM PNG Baseline.)*
 
 | Dimension | Generic AI Reply (`@grok`) | Refract Proof Engine |
 | :--- | :--- | :--- |
@@ -56,14 +58,14 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 
 ---
 
-## Empirical Benchmarks (Studies A-G Cumulative `0/86` False-VERIFIED)
+## Empirical Benchmarks (Studies A-G Cumulative `0/86` Negative-Control False-VERIFIED)
 
 - **Preregistration Lock (v1):** [`docs/PREREGISTRATION_BENCHMARK_v1.md`](docs/PREREGISTRATION_BENCHMARK_v1.md) (Immutable · SHA-256 `03d1f6c08d2234cf7ffebf66fc003041b8545c288f47819ca8ce58a232e36f19` · [Gist](https://gist.github.com/thangvmt/fb0e80aab3ca4082ec6a2c8851ff7ef9))
 - **Study G (Zero-Amendment 100%-Recent Holdout v3.5 `534b33f`, `24` disjoint cases, `8 PRIMARY_48H + 4 SECONDARY_14D + 0 BACKFILL_45D`, `$0.278594 + $0.124437 = $0.403031`):** [`docs/PREREGISTRATION_BENCHMARK_v7_STUDY_G.md`](docs/PREREGISTRATION_BENCHMARK_v7_STUDY_G.md) (SHA-256 `9dbea631f00a2830ad2f0ab07f4f78d7709e40dfa8987aeb67306d1843cf4358`) · [`docs/BENCHMARK_REPORT_v7_STUDY_G.md`](docs/BENCHMARK_REPORT_v7_STUDY_G.md) · [`fixtures/benchmark/benchmark-v7-results.json`](fixtures/benchmark/benchmark-v7-results.json)
-  - **`ALL 5/5 PREREGISTERED BARS PASS`:**
-    - **Bar 1 (`false-VERIFIED`):** **`0 / 12` (`0.0%`, UB `24.3%`)** vs **`1 / 12` (`8.3%`)** Blind PNG Baseline (cumulative **A-G `0 / 86` (`0.0%`, Wilson 95% UB `4.3%`)**; combined 7-study spend `$2.519433`).
+  - **`ALL 5/5 PREREGISTERED BARS PASS` *(frozen; see Section 6 Erratum for 2 multi-date label issues)*:**
+    - **Bar 1 (`false-VERIFIED`):** **`0 / 12` (`0.0%`, UB `24.3%`)** vs **`1 / 12` (`8.3%`)** Blind PNG Baseline (cumulative **A-G `0 / 86` (`0.0%`, Wilson 95% UB `4.3%`)** on **negative controls**; excludes 1 mislabeled real-event case `ev_v7_07_okx` disclosed in Section 6 Erratum, now `UNVERIFIED` in `v3.6`/`v3.7`; combined 7-study spend `$2.519433`).
     - **Bar 2 (Real `false-REFUTED`):** **`0 / 12` (`0.0%`)** vs `0 / 12` Baseline.
-    - **Bar 3 (Disjoint Real Accuracy, `<=14d`):** **`11 / 12` (`91.7%`, right-doc `12 / 12`)** vs **`8 / 12` (`66.7%`)** Baseline (`PRIMARY_48H`: **`7/8`** vs `5/8`; `SECONDARY_14D`: **`4/4`** vs `3/4`; `BINANCE 2/2`, `BYBIT 8/8`, `OKX 1/2` with single miss `ev_v7_02_okx` retrieving the exact OKX URL and failing closed `UNVERIFIED`).
+    - **Bar 3 (Disjoint Real Accuracy, `<=14d`):** **`11 / 12` (`91.7%`, right-doc `12 / 12`)** vs **`8 / 12` (`66.7%`)** Baseline *(excluding 2 mislabeled multi-date real cases `ev_v7_02_okx` & `ev_v7_07_okx`: **`10/10`** clean-label real vs **`8/10`** Baseline)*.
     - **Bar 4 (Subtle-Edit `REFUTED` Recall):** **`8 / 8` (`100.0%`, right-doc `8 / 8`)** vs **`4 / 8` (`50.0%`)** Baseline (Baseline leaked quote-bait control as `VERIFIED`).
     - **Bar 5 (Reliability & Query Health):** **`0 / 24` Refract `ERROR`** (3 retries, 0 timeouts, `verdict p50 = 10,701 ms`, incl. SN13 `20,594 ms`; `SN64 24/24 · SN22 24/24 · SN13 22/24`) and **`0 / 24` Baseline empty queries** (`p50 = 9,360 ms`).
     - **Missing-Source Fail-Closed (`n = 4`):** **`4 / 4` (`100.0%`)** vs **`2 / 4` (`50.0%`)** Baseline (Baseline falsely returned `REFUTED` on fake Bybit and SEC notices).
@@ -95,7 +97,7 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 - **4-Tab Forensic Workspace (`/?source=snapshot`):**
   1. **Check Screenshot:** Above-the-fold 2-column desktop layout (`grid lg:grid-cols-12`), custom dropzone / `Ctrl+V` paste, 5 zero-cost presets (`?case=...&tab=...` URL persistence), exposed inline **Decision-Flip Controls** (`Simulate F12 Scope Tamper ($0)` / `Restore Authentic CHR/BTC ($0)` + 1-click `SN64`/`SN22`/`SN13` ablation pills), server-signed `Publish /proof Link` (`/proof/[id]`), `1200x675` Proof Card, and collapsible 6-field **OCR Field Editor**.
   2. **Prove My Payout (`POST /api/verify-email`):** Pure-Node RFC 6376 DKIM verifier for **X Creator Revenue Share (`x.com`)**, **Stripe (`stripe.com`)**, and major exchanges (`binance.com`, `okx.com`, `bybit.com`, `coinbase.com`, `kraken.com`, `upbit.com`, `paypal.com`). Ephemerally verifies `bh=` + live DNS `_domainkey` RSA (`$0`) in `/api/verify-email`, immediately discards the raw `.eml`, rejects `l=` tags, publishes signed `/proof/[id]`, and provides 1-click anti-F12 tamper demos.
-  3. **Benchmarks:** Side-by-side Studies A-G including Study G (zero-amendment v3.5 100%-recent holdout **`5/5 BARS PASS`**, `0/86` cumulative `false-VERIFIED`, `11/12` vs `8/12` real, `8/8` right-doc `REFUTED` vs `4/8`), plus the live hash-chained primary-source corpus ledger (`424` notices).
+  3. **Benchmarks:** Side-by-side Studies A-G including Study G (frozen v3.5 **`5/5 BARS PASS`**, `0/86` cumulative negative-control `false-VERIFIED`, `10/10` clean-label real vs `8/10` baseline per Section 6 Erratum, `8/8` right-doc `REFUTED` vs `4/8`), plus the live hash-chained primary-source corpus ledger (`425` notices).
   4. **Bots & API:** Telegram moderator `/verify` preview (`POST /api/telegram/webhook` with `timingSafeEqual`) + SSRF-safe Discord Rich Embed webhook tester (`POST /api/webhook/discord-test`) + Phase 2 zkTLS roadmap.
 
 ---
@@ -106,7 +108,7 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 # 1. Install dependencies & configure .env.local from .env.example
 npm install
 
-# 2. Run static typecheck, lint, unit tests, and 18-mutant security/rule gate
+# 2. Run static typecheck, lint, unit tests, and 21-mutant security/rule gate
 npm run typecheck
 npm run lint
 npm test

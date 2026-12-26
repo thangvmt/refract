@@ -907,4 +907,174 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(sn64Res.claim.effectiveDate).toBe("2026-12-22");
     expect(sn64Res.trace.role).toContain("retried");
   });
+
+  it("tags SN22 vs DIRECT_OFFICIAL_FEED provenance and supports isolated SN22 ablation (v3.7)", async () => {
+    const sn22OnlyUrl = "https://www.binance.com/en/support/announcement/detail/sn22-only-001";
+    const res = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "ZRX",
+        pair: "ZRX/BTC",
+        pairs: ["ZRX/BTC"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2026-12-20",
+        quote: "Binance will remove ZRX/BTC spot trading pair on 2026-12-20.",
+      },
+      directFeedsFn: async () => ({
+        urls: [],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 3,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock empty direct feed",
+        },
+      }),
+      sn22SearchFn: async () => ({
+        hits: [
+          {
+            title: "Notice of Removal of Spot Trading Pairs - 2026-12-20",
+            link: sn22OnlyUrl,
+            snippet: "Binance will remove ZRX/BTC on 2026-12-20",
+          },
+        ],
+        trace: {
+          netUid: 22,
+          name: "Desearch",
+          endpoint: "https://api.desearch.ai/web",
+          status: "LIVE_SUBNET",
+          httpStatus: 200,
+          latencyMs: 12,
+          actualCostUsd: 0.005,
+          payloadSha256: null,
+          role: "Mock Desearch",
+        },
+      }),
+      sourceFetchFn: async () => ({
+        officialUrl: sn22OnlyUrl,
+        domain: "www.binance.com",
+        title: "Notice of Removal of Spot Trading Pairs - 2026-12-20",
+        publishedUtc: "2026-12-18T00:00:00.000Z",
+        bodyText: "Binance will remove and cease trading on the following spot trading pairs: ZRX/BTC at 2026-12-20 03:00 (UTC).",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 120,
+      }),
+    });
+    expect(res.receipt.verdict).toBe("VERIFIED");
+    expect(res.receipt.sourceProof?.discoveredBy).toBe("SN22_DESEARCH");
+    const sn22Trace = res.receipt.subnetTrace.find((t) => t.netUid === 22);
+    expect(sn22Trace?.role).toContain("SN22_DESEARCH");
+
+    // Isolated SN22-off ablation keeps Direct Official Feeds active
+    const isolated = await runVerificationPipeline({
+      mode: "LIVE",
+      deferSpread: true,
+      disabledSubnets: [22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      finneyAnchorFn: async () => null,
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "ZRX",
+        pair: "ZRX/BTC",
+        pairs: ["ZRX/BTC"],
+        scope: "SPECIFIC_PAIR",
+        action: "PAIR_REMOVAL",
+        effectiveDate: "2026-12-20",
+        quote: "Binance will remove ZRX/BTC spot trading pair on 2026-12-20.",
+      },
+      directFeedsFn: async () => ({
+        urls: [sn22OnlyUrl],
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE",
+          httpStatus: 200,
+          latencyMs: 3,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mock direct feed active",
+        },
+      }),
+      sourceFetchFn: async () => ({
+        officialUrl: sn22OnlyUrl,
+        domain: "www.binance.com",
+        title: "Notice of Removal of Spot Trading Pairs - 2026-12-20",
+        publishedUtc: "2026-12-18T00:00:00.000Z",
+        bodyText: "Binance will remove and cease trading on the following spot trading pairs: ZRX/BTC at 2026-12-20 03:00 (UTC).",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 120,
+      }),
+    });
+    expect(isolated.receipt.verdict).toBe("VERIFIED");
+    expect(isolated.receipt.sourceProof?.discoveredBy).toBe("DIRECT_OFFICIAL_FEED");
+    expect(isolated.receipt.subnetTrace.find((t) => t.netUid === 22)?.status).toBe("UNAVAILABLE");
+  });
+
+  it("filters SN13 keyword noise (German n. Chr., Pokemon CHR) while retaining genuine crypto spread posts (v3.7)", () => {
+    const raw = JSON.stringify({
+      data: [
+        {
+          datetime: "2026-12-24T22:42:38Z",
+          source: "X",
+          uri: "https://x.com/history/status/1",
+          username: "history",
+          text: "Der Aufstieg Konstantins I. (ca. 272-337 n. Chr.) erfolgte im spaeten Roemischen Reich.",
+        },
+        {
+          datetime: "2026-12-24T23:00:00Z",
+          source: "X",
+          uri: "https://x.com/pokemon/status/2",
+          username: "pokemon",
+          text: "Pokemon card buyback list CHR, CSR, RRR 12/25",
+        },
+        {
+          datetime: "2026-12-25T01:15:00Z",
+          source: "X",
+          uri: "https://x.com/trader/status/3",
+          username: "trader",
+          text: "Binance just removed $CHR spot pair CHR/BTC effective 03:00 UTC.",
+        },
+      ],
+    });
+
+    const filtered = parseMacrocosmosSpread(raw, {
+      exchange: "BINANCE",
+      asset: "CHR",
+      pair: "CHR/BTC",
+    });
+    expect(filtered.rawSampleSizeN).toBe(3);
+    expect(filtered.relevantSampleSizeN).toBe(1);
+    expect(filtered.sampleSizeN).toBe(1);
+    expect(filtered.firstSeenUtc).toBe("2026-12-25T01:15:00Z");
+
+    const allNoise = parseMacrocosmosSpread(
+      JSON.stringify({
+        data: [
+          {
+            datetime: "2026-12-24T22:42:38Z",
+            source: "X",
+            uri: "https://x.com/history/status/1",
+            username: "history",
+            text: "Konstantin 337 n. Chr.",
+          },
+        ],
+      }),
+      { exchange: "BINANCE", asset: "CHR", pair: "CHR/BTC" }
+    );
+    expect(allNoise.rawSampleSizeN).toBe(1);
+    expect(allNoise.relevantSampleSizeN).toBe(0);
+    expect(allNoise.sampleSizeN).toBe(0);
+    expect(allNoise.firstSeenUtc).toBeNull();
+  });
 });

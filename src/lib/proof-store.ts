@@ -4,6 +4,7 @@ import type { BittensorAttestation } from "./bittensor-attest";
 import { createMemoryBudgetStore, type BudgetStore } from "./budget-guard";
 import {
   fetchProofFromHippius,
+  fetchProofManifestFromHippius,
   isHippiusConfigured,
   type HippiusArchive,
 } from "./subnets/sn75-hippius";
@@ -144,6 +145,7 @@ export interface StoredProofRecord {
   receipt: ProofReceipt | StoredEmailProofReceipt;
   onchainAttestation?: BittensorAttestation | null;
   decentralizedArchive?: HippiusArchive | null;
+  storageSource?: "REDIS" | "SN75_MANIFEST" | "SN75_SELF_RECOVERY" | "BUILTIN_SNAPSHOT";
 }
 
 const RAW_EML_OR_PII_FORBIDDEN_KEYS = new Set([
@@ -443,41 +445,56 @@ export async function getStoredProof(
       expiresAtUtc: null,
       isBuiltinSnapshot: true,
       receipt,
+      storageSource: "BUILTIN_SNAPSHOT",
     };
   }
 
   const existing = await store.getJson<StoredProofRecord>(proofRedisKey(cleanId));
-  if (existing) return existing;
+  if (existing) {
+    return { ...existing, storageSource: existing.storageSource ?? "REDIS" };
+  }
 
-  // Read-through fallback from permanent SN75 Hippius S3 archive if Redis entry expired
+  // Read-through fallback from permanent SN75 Hippius S3 archive + companion manifest if Redis entry expired
   if (isHippiusConfigured()) {
     try {
-      const fetched = await fetchProofFromHippius({ id: cleanId, timeoutMs: 8_000 });
-      const env = fetched.envelope;
-      if (env && env.receiptHash && env.receipt) {
-        const archive: HippiusArchive = {
-          netUid: 75,
-          provider: "SN75_HIPPIUS",
-          status: "LIVE_SUBNET",
-          endpoint: fetched.endpoint,
-          bucket: fetched.bucket,
-          objectKey: fetched.objectKey,
-          objectUrl: fetched.objectUrl,
-          sha256: fetched.fetchedSha256,
-          byteLength: fetched.byteLength,
-          archivedAtUtc: env.archivedAtUtc,
-          latencyMs: fetched.latencyMs,
-        };
-        return {
-          id: cleanId,
-          kind: env.kind === "EMAIL" ? "EMAIL" : "CLAIM",
-          receiptHash: env.receiptHash,
-          createdAtUtc: env.archivedAtUtc,
-          expiresAtUtc: null,
-          isBuiltinSnapshot: false,
-          receipt: env.receipt as ProofReceipt | StoredEmailProofReceipt,
-          decentralizedArchive: archive,
-        };
+      const [vaultRes, manifestRes] = await Promise.allSettled([
+        fetchProofFromHippius({ id: cleanId, timeoutMs: 8_000 }),
+        fetchProofManifestFromHippius({ id: cleanId, timeoutMs: 6_000 }),
+      ]);
+      if (vaultRes.status === "fulfilled") {
+        const fetched = vaultRes.value;
+        const manifest = manifestRes.status === "fulfilled" ? manifestRes.value : null;
+        const env = fetched.envelope;
+        if (env && env.receiptHash && env.receipt) {
+          const hasManifest = Boolean(manifest && manifest.vaultSha256);
+          const archive: HippiusArchive = {
+            netUid: 75,
+            provider: "SN75_HIPPIUS",
+            status: "LIVE_SUBNET",
+            endpoint: fetched.endpoint,
+            bucket: fetched.bucket,
+            objectKey: fetched.objectKey,
+            objectUrl: fetched.objectUrl,
+            sha256: hasManifest ? manifest!.vaultSha256 : fetched.fetchedSha256,
+            byteLength: fetched.byteLength,
+            archivedAtUtc: env.archivedAtUtc,
+            latencyMs: fetched.latencyMs,
+          };
+          return {
+            id: cleanId,
+            kind: env.kind === "EMAIL" ? "EMAIL" : "CLAIM",
+            receiptHash: hasManifest ? manifest!.receiptHash : env.receiptHash,
+            createdAtUtc: env.archivedAtUtc,
+            expiresAtUtc: null,
+            isBuiltinSnapshot: false,
+            receipt: env.receipt as ProofReceipt | StoredEmailProofReceipt,
+            onchainAttestation: hasManifest
+              ? ((manifest!.onchainAttestation as BittensorAttestation | null | undefined) ?? null)
+              : null,
+            decentralizedArchive: archive,
+            storageSource: hasManifest ? "SN75_MANIFEST" : "SN75_SELF_RECOVERY",
+          };
+        }
       }
     } catch {
       // Fail-open cleanly to null when object does not exist in SN75
