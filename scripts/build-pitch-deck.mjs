@@ -22,7 +22,7 @@ function findBrowserExecutable() {
 const SLIDE_W = 1280;
 const SLIDE_H = 720;
 
-const FLAGSHIP_ID = "51987c64da3d";
+const FLAGSHIP_ID = "bca04a754aa2";
 const FLAGSHIP_URL = `https://refract-dusky.vercel.app/proof/${FLAGSHIP_ID}`;
 const FLAGSHIP_VAULT_URL = `https://refract-dusky.vercel.app/api/proof/${FLAGSHIP_ID}/verify-vault`;
 const FLAGSHIP_ONCHAIN_URL = `https://refract-dusky.vercel.app/api/proof/${FLAGSHIP_ID}/verify-onchain`;
@@ -192,7 +192,7 @@ const HTML = `<!doctype html>
         <div class="kpi-label">Study G preregistered bars PASS<br/><span class="mono">v3.5 · 10/10 clean real · 8/8 refuted</span></div>
       </div>
       <div class="card card-sky">
-        <div class="kpi-num mono tabnum sky">#8,738,573</div>
+        <div class="kpi-num mono tabnum sky">#8,746,385</div>
         <div class="kpi-label">Testnet <span class="mono">system.remark</span> live read-back<br/><span class="mono">verified: true</span> on <span class="mono">/verify-onchain</span></div>
       </div>
     </div>
@@ -350,29 +350,29 @@ const HTML = `<!doctype html>
           <tr>
             <td class="mono"><strong>SN64</strong> Chutes</td>
             <td><span class="pill pill-ok mono">VERDICT</span></td>
-            <td>Vision OCR + structured extraction &amp; citation-bound summary (<span class="mono">Qwen4-35B-A3B-TEE</span>). Off = <span class="mono">UNVERIFIED</span>.</td>
-            <td class="mono emerald">200 · 2.1s</td>
-            <td class="mono tabnum">$0.000069</td>
+            <td>Vision OCR on real Bybit PNG (<span class="mono">62.7 KB</span>) + structured extraction (<span class="mono">Qwen4-35B-A3B-TEE</span>). Off = <span class="mono">UNVERIFIED</span>.</td>
+            <td class="mono emerald">200 · 2.9s</td>
+            <td class="mono tabnum">$0.000088</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN22</strong> Desearch</td>
             <td><span class="pill pill-ok mono">VERDICT</span></td>
-            <td>Allowlisted primary-source discovery parallel with direct exchange feeds. Off = <span class="mono">UNVERIFIED</span>.</td>
-            <td class="mono emerald">200 · 3.6s</td>
+            <td>Allowlisted primary-source discovery (won <span class="mono">PNUT</span> when direct feed hit 0). Off = <span class="mono">UNVERIFIED</span>.</td>
+            <td class="mono emerald">200 · 4.2s</td>
             <td class="mono tabnum">$0.005000</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN13</strong> Macrocosmos</td>
             <td><span class="pill pill-sky mono">CONTEXT</span></td>
-            <td>Decoupled X social spread timeline (<span class="mono">15s</span> timeout; never alters verdict).</td>
-            <td class="mono emerald">200 · n=5 X</td>
+            <td>Decoupled X social spread timeline (<span class="mono">limit: 12</span>, <span class="mono">22s</span> timeout, relevance-filtered; never alters verdict).</td>
+            <td class="mono emerald">200 · 4/12 X</td>
             <td class="mono tabnum">$0.005000</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN19</strong> Blockmachine</td>
             <td><span class="pill pill-sky mono">ANCHOR</span></td>
-            <td>Finney mainnet RPC timestamp stamp (<span class="mono">#9,800,219</span>) + live hash read-back on <span class="mono">/verify-onchain</span>.</td>
-            <td class="mono emerald">200 · 115ms</td>
+            <td>Finney mainnet RPC timestamp stamp (<span class="mono">#9,808,030</span>) + live hash read-back on <span class="mono">/verify-onchain</span>.</td>
+            <td class="mono emerald">200 · 81ms</td>
             <td class="mono tabnum emerald">$0.000000</td>
           </tr>
           <tr>
@@ -380,13 +380,13 @@ const HTML = `<!doctype html>
             <td><span class="pill pill-sky mono">AUDIT</span></td>
             <td><strong>Blind</strong> cross-model audit (<span class="mono">deepseek-v4.1-flash</span>, verdict withheld): computes <span class="mono">AGREE / CAVEAT / CONFLICT</span>.</td>
             <td class="mono emerald">200 · AGREE</td>
-            <td class="mono tabnum">$0.000054</td>
+            <td class="mono tabnum">$0.000057</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN75</strong> Hippius</td>
             <td><span class="pill pill-ok mono">VAULT</span></td>
             <td>Pure-Node AWS SigV4 S3-compatible archive (SHA-256 <span class="mono">PUT</span> + read-back on <span class="mono">/verify-vault</span> &amp; Redis fallback).</td>
-            <td class="mono emerald">200 · 9.8 KB</td>
+            <td class="mono emerald">200 · 9.2 KB</td>
             <td class="mono tabnum">~$0.000001</td>
           </tr>
         </tbody>
@@ -397,13 +397,13 @@ const HTML = `<!doctype html>
       <div class="card card-emerald" style="padding:13px 18px;">
         <div class="mono emerald" style="font-size:11px; font-weight:700;">SELF-VERIFYING ONCHAIN &amp; VAULT (PUBLIC, 0 AUTH)</div>
         <div style="font-size:13px; color:#F3F2EE; margin-top:4px; line-height:1.4;">
-          Block <strong>#8,738,573</strong> (<span class="mono">system.remark</span>, 0 personal PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back + SN75 SHA-256 match (<span class="mono">9,790 B</span>).
+          Block <strong>#8,746,385</strong> (<span class="mono">system.remark</span>, 0 personal PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back + SN75 SHA-256 match (<span class="mono">9,208 B</span>).
         </div>
       </div>
       <div class="card" style="padding:13px 18px;">
         <div class="mono sky" style="font-size:11px; font-weight:700;">0-TOKEN HASH-CHAINED CORPUS LEDGER</div>
         <div style="font-size:13px; color:#F3F2EE; margin-top:4px; line-height:1.4;">
-          Continuous <span class="mono">npm run corpus:sync</span> tracks <strong>424 official notices</strong> (<span class="mono">BINANCE 160 · OKX 101 · BYBIT 162 · UPBIT 1</span>) in an append-only SHA-256 chain.
+          Continuous <span class="mono">npm run corpus:sync</span> tracks <strong>425 official notices</strong> (<span class="mono">BINANCE 160 · OKX 101 · BYBIT 163 · UPBIT 1</span>) in an append-only SHA-256 chain.
         </div>
       </div>
     </div>
@@ -638,10 +638,10 @@ const HTML = `<!doctype html>
         <div class="mono emerald" style="font-size:11px; font-weight:700;">SHIPPED TODAY (DEC 2026)</div>
         <div class="list" style="margin-top:10px; font-size:13px;">
           <div class="list-item"><span class="dot"></span><span>6 live Bittensor subnets on flagship proof <span class="mono">${FLAGSHIP_ID}</span></span></div>
-          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + v3.6 P0 fixes (18/18 mutants)</span></div>
+          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + v3.8 P0 fixes (26/26 mutants · 105 tests)</span></div>
           <div class="list-item"><span class="dot"></span><span>Public <span class="mono">/verify-vault</span> &amp; <span class="mono">/verify-onchain</span> checks</span></div>
           <div class="list-item"><span class="dot"></span><span>RFC 6376 DKIM payout verifier + MIT License</span></div>
-          <div class="list-item"><span class="dot"></span><span>Telegram/Discord bots + 424-notice ledger</span></div>
+          <div class="list-item"><span class="dot"></span><span>Telegram/Discord bots + 425-notice ledger</span></div>
         </div>
       </div>
 

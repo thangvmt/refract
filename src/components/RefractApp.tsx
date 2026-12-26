@@ -943,7 +943,7 @@ export function RefractApp({
 
           <div className="flex h-14 items-center gap-2 sm:gap-3">
             <Link
-              href="/proof/51987c64da3d"
+              href="/proof/bca04a754aa2"
               className="inline-flex shrink-0 items-center rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
             >
               <span className="sm:hidden">6/6 Proof</span>
