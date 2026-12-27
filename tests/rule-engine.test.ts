@@ -2633,5 +2633,23 @@ describe("deterministic rule engine", () => {
         `Benign operational quote should stay VERIFIED: ${quote}`
       ).toBe("VERIFIED");
     }
+
+    // Real OKX VT+CAT live OCR quote (asset="VT", pairs=["VT/USDT","CAT/USDT"]) stays VERIFIED
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "VT",
+          pair: "VT/USDT",
+          pairs: ["VT/USDT", "CAT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-21",
+          quote:
+            "OKX to list TradFi perpetual futures for VT and CAT  -  We are pleased to announce that USDT-margined perpetual futures for selected stocks will be enabled from 10:00 UTC on Dec 21, 2026. VT/USDT perpetual futures trading will open at 10:00 UTC on Dec 21, 2026. CAT/USDT perpetual futures trading will open at 10:15 UTC on Dec 21, 2026.",
+        },
+        okxPerpNotices[0].src
+      ).verdict
+    ).toBe("VERIFIED");
   });
 });

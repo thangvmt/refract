@@ -1393,10 +1393,11 @@ function isCoreClaimSentence(sentence: string, claim: ClaimFields): boolean {
     );
   const ex = normalizeExchange(claim.exchange ?? "UNKNOWN");
   const assets = parseClaimAssets(claim.asset ?? "UNKNOWN");
+  const allClaimPairs = parseClaimPairs(claim.pair, claim.pairs).validPairs;
   const mentionsAnchor =
     (ex !== "UNKNOWN" && sentence.toUpperCase().includes(ex)) ||
     assets.some((a) => textMatchesAssetToken(sentence, a)) ||
-    Boolean(claim.pair && sentence.toUpperCase().includes(claim.pair.toUpperCase())) ||
+    allClaimPairs.some((p) => sentence.toUpperCase().includes(p.toUpperCase())) ||
     Boolean(claim.effectiveDate && sentence.includes(claim.effectiveDate)) ||
     /\b(?:trading\s+pairs?|perpetual\s+contracts?|spot\s+trading|aforementioned)\b/i.test(sentence);
   return hasCoreVerbOrHeader && mentionsAnchor;
