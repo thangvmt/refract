@@ -16,11 +16,13 @@ interface OnchainVerifyResponse {
   };
   sn19FinneyAnchor: {
     available: boolean;
+    status?: "VERIFIED" | "MISMATCH" | "UNAVAILABLE";
     verified: boolean;
     blockNumber: number | null;
     expectedBlockHash: string | null;
     liveBlockHash: string | null;
     rpcProvider: string;
+    primaryError?: string;
     latencyMs: number;
     error?: string;
   };
@@ -201,23 +203,41 @@ export function ProofSelfVerifyBar({
                 </span>
               </div>
             )}
-            {onchainResult.sn19FinneyAnchor.available && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {onchainResult.sn19FinneyAnchor.verified ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" />
-                ) : (
-                  <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FCA5A5]" />
-                )}
-                <span className={onchainResult.sn19FinneyAnchor.verified ? "text-[#6EE7B7]" : "text-[#FCA5A5]"}>
-                  SN19 Blockmachine Hash Match:{" "}
-                  {onchainResult.sn19FinneyAnchor.verified ? "VERIFIED" : "MISMATCH"}
-                </span>
-                <span className="break-all text-[#8E939E]">
-                  (#{onchainResult.sn19FinneyAnchor.blockNumber ?? "-"} ·{" "}
-                  {onchainResult.sn19FinneyAnchor.latencyMs} ms)
-                </span>
-              </div>
-            )}
+            {onchainResult.sn19FinneyAnchor.available && (() => {
+              const anchor = onchainResult.sn19FinneyAnchor;
+              const isUnavailable =
+                anchor.status === "UNAVAILABLE" || (!anchor.verified && !anchor.liveBlockHash);
+              const isFallback = anchor.rpcProvider === "OPENTENSOR_FINNEY_FALLBACK";
+              const label = anchor.verified
+                ? isFallback
+                  ? "Finney RPC Hash Match (Opentensor fallback; SN19 window pruned): VERIFIED"
+                  : "SN19 Blockmachine Hash Match: VERIFIED"
+                : isUnavailable
+                  ? "Finney Block Hash Check: UNAVAILABLE"
+                  : "SN19 Blockmachine Hash Match: MISMATCH";
+              const colorClass = anchor.verified
+                ? "text-[#6EE7B7]"
+                : isUnavailable
+                  ? "text-amber-200"
+                  : "text-[#FCA5A5]";
+              return (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {anchor.verified ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" />
+                  ) : (
+                    <XCircle
+                      className={`h-3.5 w-3.5 shrink-0 ${isUnavailable ? "text-amber-300" : "text-[#FCA5A5]"}`}
+                    />
+                  )}
+                  <span className={colorClass}>{label}</span>
+                  <span className="break-all text-[#8E939E]">
+                    (#{anchor.blockNumber ?? "-"} · {anchor.latencyMs} ms
+                    {anchor.primaryError ? ` · SN19: ${anchor.primaryError}` : ""}
+                    {anchor.error ? ` · ${anchor.error}` : ""})
+                  </span>
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

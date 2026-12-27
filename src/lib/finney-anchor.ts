@@ -112,3 +112,126 @@ export async function fetchFinneyBlockAnchor(options?: {
     fetchFn
   );
 }
+
+export interface BlockHashVerifyResult {
+  available: boolean;
+  status: "VERIFIED" | "MISMATCH" | "UNAVAILABLE";
+  verified: boolean;
+  blockNumber: number;
+  expectedBlockHash: string;
+  liveBlockHash: string | null;
+  rpcProvider: "SN19_BLOCKMACHINE" | "OPENTENSOR_FINNEY_FALLBACK";
+  primaryError?: string;
+  error?: string;
+  latencyMs: number;
+}
+
+async function fetchBlockHashDetailed(
+  rpcUrl: string,
+  blockNumber: number,
+  timeoutMs: number,
+  fetchFn: typeof fetch
+): Promise<{ hash: string | null; error?: string }> {
+  try {
+    const res = await fetchFn(rpcUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "chain_getBlockHash",
+        params: [blockNumber],
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      return { hash: null, error: `HTTP_${res.status}` };
+    }
+    const json = (await res.json()) as {
+      result?: unknown;
+      error?: { code?: number; message?: string };
+    };
+    if (json?.error) {
+      const code = json.error.code !== undefined ? `_${json.error.code}` : "";
+      return { hash: null, error: `JSON_RPC${code}` };
+    }
+    if (typeof json?.result === "string" && /^0x[a-f0-9]{64}$/i.test(json.result)) {
+      return { hash: json.result.toLowerCase() };
+    }
+    return { hash: null, error: "EMPTY_BLOCK_HASH" };
+  } catch (err) {
+    return { hash: null, error: err instanceof Error ? err.message : "RPC_FAILED" };
+  }
+}
+
+/**
+ * Verifies a stored Finney mainnet block hash via SN19 Blockmachine first,
+ * falling back to Opentensor's Finney archive RPC when SN19 prunes older blocks
+ * (e.g. JSON-RPC -32002 outside Blockmachine's 10,000-block window).
+ * Never emits MISMATCH when no block hash could be retrieved.
+ */
+export async function verifyFinneyBlockHashOnchain(params: {
+  blockNumber: number;
+  expectedHash: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}): Promise<BlockHashVerifyResult> {
+  const startedAt = Date.now();
+  const timeoutMs = params.timeoutMs ?? 6000;
+  const fetchFn = params.fetchImpl ?? fetch;
+  const exp = params.expectedHash.toLowerCase();
+
+  const primary = await fetchBlockHashDetailed(
+    SN19_BLOCKMACHINE_RPC_URL,
+    params.blockNumber,
+    timeoutMs,
+    fetchFn
+  );
+  if (primary.hash) {
+    const matched = primary.hash === exp;
+    return {
+      available: true,
+      status: matched ? "VERIFIED" : "MISMATCH",
+      verified: matched,
+      blockNumber: params.blockNumber,
+      expectedBlockHash: exp,
+      liveBlockHash: primary.hash,
+      rpcProvider: "SN19_BLOCKMACHINE",
+      latencyMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  const fallback = await fetchBlockHashDetailed(
+    FINNEY_RPC_URL,
+    params.blockNumber,
+    timeoutMs,
+    fetchFn
+  );
+  if (fallback.hash) {
+    const matched = fallback.hash === exp;
+    return {
+      available: true,
+      status: matched ? "VERIFIED" : "MISMATCH",
+      verified: matched,
+      blockNumber: params.blockNumber,
+      expectedBlockHash: exp,
+      liveBlockHash: fallback.hash,
+      rpcProvider: "OPENTENSOR_FINNEY_FALLBACK",
+      primaryError: primary.error,
+      latencyMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  return {
+    available: true,
+    status: "UNAVAILABLE",
+    verified: false,
+    blockNumber: params.blockNumber,
+    expectedBlockHash: exp,
+    liveBlockHash: null,
+    rpcProvider: "SN19_BLOCKMACHINE",
+    primaryError: primary.error,
+    error: fallback.error ?? primary.error ?? "RPC_UNAVAILABLE",
+    latencyMs: Math.max(0, Date.now() - startedAt),
+  };
+}

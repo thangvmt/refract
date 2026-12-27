@@ -379,12 +379,18 @@ export function scoreFeedCandidate(
   score += pairScore;
 
   let isGenericBasketMatch = false;
-  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs")
-  if (
-    assetScore === 0 &&
+  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs", "Bybit to Delist 2 Token(s)", "Binance Futures Will Launch Multiple", "bStocks")
+  const isGenericDelistTitle =
     (claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
-    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs)\b/i.test(titleLower)
-  ) {
+    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs|\d+\s+tokens?\(s\)?|\d+\s+token\(s\)|\d+\s+trading\s+pairs?\(s\)?|\d+\s+trading\s+pair\(s\)|selected\s+(?:spot|margin|perpetual|trading)\s+pairs?)\b/i.test(
+      titleLower
+    );
+  const isGenericListingTitle =
+    claim.action === "LISTING" &&
+    /\b(?:multiple|several|bstocks|tokenized\s+stocks?|\d+\s+new\s+(?:spot|perpetual|trading)|adds?\s+new\b.*\btrading\s+pairs?)\b/i.test(
+      titleLower
+    );
+  if (assetScore === 0 && (isGenericDelistTitle || isGenericListingTitle)) {
     const sameExchange =
       normalizeExchange(claim.exchange ?? "UNKNOWN") === "UNKNOWN" ||
       candidate.sourceLabel.toUpperCase().includes(normalizeExchange(claim.exchange ?? ""));
@@ -392,9 +398,9 @@ export function scoreFeedCandidate(
     const pubTs = candidate.publishedUtc ? Date.parse(candidate.publishedUtc) : Number.NaN;
     const nearWindow =
       Number.isFinite(claimTs) && Number.isFinite(pubTs)
-        ? Math.abs(claimTs - pubTs) <= 6 * 86_400_000
+        ? Math.abs(claimTs - pubTs) <= 14 * 86_400_000
         : false;
-    if (sameExchange && (nearWindow || /\b(?:margin|spot)\b/i.test(quoteClaim))) {
+    if (sameExchange && (nearWindow || /\b(?:margin|spot|perpetual|futures|bstock)\b/i.test(quoteClaim))) {
       isGenericBasketMatch = true;
       score += 4;
     }
@@ -509,6 +515,23 @@ export async function queryDirectOfficialFeeds(params: {
     .sort((a, b) => b.score - a.score)
     .slice(0, 6);
 
+  if (flat.length === 0) {
+    return {
+      urls: [],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "UNAVAILABLE",
+        httpStatus: null,
+        latencyMs: Date.now() - started,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Direct exchange feed unreachable or returned 0 items (likely regional/WAF block); falling back to SN22 Desearch",
+      },
+    };
+  }
+
   return {
     urls: ranked.map((r) => r.candidate.url),
     trace: {
@@ -516,7 +539,7 @@ export async function queryDirectOfficialFeeds(params: {
       name: "Direct Official Feed",
       endpoint: "local://direct-official-feeds",
       status: "LOCAL_RULE",
-      httpStatus: flat.length > 0 ? 200 : null,
+      httpStatus: 200,
       latencyMs: Date.now() - started,
       actualCostUsd: 0,
       payloadSha256: null,

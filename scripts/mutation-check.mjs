@@ -223,6 +223,42 @@ const MUTANTS = [
     target: "    hasPairOnlyDisclaimer ||\n    hasExplicitPairOnlyTitle",
     replacement: "    false",
   },
+  {
+    id: "M27_ALLOW_BINANCE_ALL_SPOT_SUBSET_REFUTED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.9 SPECIFIC_PAIR subset match against Binance ALL_SPOT delistings",
+    target:
+      '    claimedScope === "SPECIFIC_PAIR" &&\n    officialScope === "ALL_SPOT" &&',
+    replacement:
+      '    false && claimedScope === "SPECIFIC_PAIR" &&\n    officialScope === "ALL_SPOT" &&',
+  },
+  {
+    id: "M28_ALLOW_EARN_STAKING_AS_SPOT_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.9 Earn/Staking/Dual-Investment product isolation guard",
+    target: "  if (hasEarnStakingMismatch) {",
+    replacement: "  if (false && hasEarnStakingMismatch) {",
+  },
+  {
+    id: "M29_ALLOW_UNTRUSTED_DOMAIN_PHISHING_VERIFIED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.9 untrusted external domain phishing guard in quote",
+    target: "    (hasUntrustedExternalDomain(quote) ||",
+    replacement: "    (false && hasUntrustedExternalDomain(quote) ||",
+  },
+  {
+    id: "M30_ALLOW_CROSS_EVENT_OPPOSITE_REFUTED",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.9 cross-event opposite-action guard preventing false REFUTED",
+    target:
+      "  if (isOppositeActionDirection && (dateContradiction || missingFromOfficial.length > 0)) {",
+    replacement:
+      "  if (false && isOppositeActionDirection && (dateContradiction || missingFromOfficial.length > 0)) {",
+  },
 ];
 
 const originals = new Map();

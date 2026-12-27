@@ -11,6 +11,11 @@ import {
   buildPipelineCacheKey,
   runVerificationPipeline,
 } from "../src/lib/pipeline";
+import { verifyFinneyBlockHashOnchain } from "../src/lib/finney-anchor";
+import {
+  queryDirectOfficialFeeds,
+  scoreFeedCandidate,
+} from "../src/lib/official-feeds";
 import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
@@ -1349,5 +1354,158 @@ describe("6-layer anti-abuse atomic budget guard", () => {
       keepDirectFeedsWhenSn22Disabled: true,
     });
     expect(keyDirectOff).not.toBe(keyDirectOn);
+  });
+
+  it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
+    expect(PIPELINE_CACHE_VERSION).toBe("v3.9");
+
+    // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
+    expect(
+      scoreFeedCandidate(
+        {
+          url: "https://announcements.bybit.com/en/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+          title: "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+          publishedUtc: "2026-12-20T00:00:00.000Z",
+          sourceLabel: "Bybit API delistings",
+        },
+        {
+          exchange: "BYBIT",
+          asset: "SC",
+          pair: "SC/USDT",
+          pairs: ["SC/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-31",
+          quote: "Bybit will delist SC on Dec 31, 2026.",
+        }
+      )
+    ).toBeGreaterThan(0);
+
+    expect(
+      scoreFeedCandidate(
+        {
+          url: "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+          title: "Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+          publishedUtc: "2026-12-20T00:00:00.000Z",
+          sourceLabel: "Bybit API delistings",
+        },
+        {
+          exchange: "BYBIT",
+          asset: "PYTH",
+          pair: "PYTH/USDC",
+          pairs: ["PYTH/USDC"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-31",
+          quote: "Bybit will remove PYTH/USDC spot trading pair.",
+        }
+      )
+    ).toBeGreaterThan(0);
+
+    expect(
+      scoreFeedCandidate(
+        {
+          url: "https://www.binance.com/en/support/announcement/detail/0e19c1abd2b744f08b6be784a6484dc8",
+          title: "Binance Futures Will Launch Multiple TradFi Perpetual Contracts (2026-12-23)",
+          publishedUtc: "2026-12-23T00:00:00.000Z",
+          sourceLabel: "Binance CMS catalog 48",
+        },
+        {
+          exchange: "BINANCE",
+          asset: "INTC",
+          pair: "INTC/USDC",
+          pairs: ["INTC/USDC"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-23",
+          quote: "Binance Futures will launch INTCUSDC perpetual contract.",
+        }
+      )
+    ).toBeGreaterThan(0);
+
+    expect(
+      scoreFeedCandidate(
+        {
+          url: "https://www.binance.com/en/support/announcement/detail/dcff9afdd5564e5fb81b12de68dcf9c3",
+          title: "Binance Exchange Adds New bStocks Trading Pairs on Binance Spot/Convert - 2026-12-23",
+          publishedUtc: "2026-12-23T00:00:00.000Z",
+          sourceLabel: "Binance CMS catalog 48",
+        },
+        {
+          exchange: "BINANCE",
+          asset: "KUAISHOUB",
+          pair: "KUAISHOUB/USDT",
+          pairs: ["KUAISHOUB/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-23",
+          quote: "Binance adds KUAISHOUB/USDT bStocks on Spot.",
+        }
+      )
+    ).toBeGreaterThan(0);
+
+    // Direct Official Feed returns UNAVAILABLE when 0 items are fetched
+    const emptyDirect = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "BYBIT",
+        asset: "PNUT",
+        pair: "PNUT/USDT",
+        pairs: ["PNUT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-24",
+        quote: "Bybit will delist PNUT/USDT.",
+      },
+      fetchImpl: async () => new Response("blocked", { status: 403 }),
+    });
+    expect(emptyDirect.urls).toHaveLength(0);
+    expect(emptyDirect.trace.status).toBe("UNAVAILABLE");
+    expect(emptyDirect.trace.httpStatus).toBeNull();
+
+    // SN19 pruned block (-32002) falls back to Opentensor Finney RPC cleanly
+    const expectedHash = "0x5897064954ae8c0d244aa36a7c84c9016f7d8640295005287a1041cc95faab6e";
+    const fbRes = await verifyFinneyBlockHashOnchain({
+      blockNumber: 9800219,
+      expectedHash,
+      fetchImpl: async (url) => {
+        if (String(url).includes("blockmachine")) {
+          return new Response(
+            JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32002, message: "State discarded" } }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({ jsonrpc: "2.0", id: 1, result: expectedHash }),
+          { status: 200 }
+        );
+      },
+    });
+    expect(fbRes.status).toBe("VERIFIED");
+    expect(fbRes.verified).toBe(true);
+    expect(fbRes.rpcProvider).toBe("OPENTENSOR_FINNEY_FALLBACK");
+    expect(fbRes.primaryError).toBe("JSON_RPC_-32002");
+
+    // Both RPCs unreachable returns UNAVAILABLE (never MISMATCH)
+    const unavailRes = await verifyFinneyBlockHashOnchain({
+      blockNumber: 9800219,
+      expectedHash,
+      fetchImpl: async () => new Response("err", { status: 503 }),
+    });
+    expect(unavailRes.status).toBe("UNAVAILABLE");
+    expect(unavailRes.verified).toBe(false);
+    expect(unavailRes.liveBlockHash).toBeNull();
+
+    // Real hash mismatch returns MISMATCH
+    const mismatchHash = "0x" + "a".repeat(64);
+    const mismatchRes = await verifyFinneyBlockHashOnchain({
+      blockNumber: 9808030,
+      expectedHash,
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: mismatchHash }), {
+          status: 200,
+        }),
+    });
+    expect(mismatchRes.status).toBe("MISMATCH");
+    expect(mismatchRes.verified).toBe(false);
   });
 });

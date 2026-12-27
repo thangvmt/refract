@@ -2152,4 +2152,260 @@ describe("deterministic rule engine", () => {
     // Benign trading-only claim remains VERIFIED
     expect(evaluateClaim(BASE_CLAIM, BINANCE_CHR_SOURCE).verdict).toBe("VERIFIED");
   });
+
+  it("enforces v3.9 Round 2d P0/P1 fixes (Binance ALL_SPOT subset, Earn/Staking isolation, phishing/compound guards, cross-event, bStocks, PREDICT/TRY)", () => {
+    // P0-1: Binance ALL_SPOT delisting notice accepts SPECIFIC_PAIR claim (subset MATCH), wrong date REFUTED
+    const binanceMovrSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/a9b5f94d2f3b4c8c9acf1ce01aae75de",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-08T00:00:00.000Z",
+      title: "Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22",
+      bodyText:
+        "Based on our most recent reviews, we have decided to delist and cease trading on all spot trading pairs for the following token(s) at 2026-12-22 03:00 (UTC): Moonbeam (GLMR), Gains Network (GNS), Heima (HEI), Moonriver (MOVR). Spot: The spot trading pair(s) of the aforementioned token(s) will be removed.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    for (const token of ["GLMR", "GNS", "HEI", "MOVR"]) {
+      const ok = evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: token,
+          pair: `${token}/USDT`,
+          pairs: [`${token}/USDT`],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-22",
+          quote: `Binance will delist ${token}/USDT spot trading pair on 2026-12-22.`,
+        },
+        binanceMovrSrc
+      );
+      expect(ok.verdict, `${token}/USDT should be VERIFIED against ALL_SPOT`).toBe("VERIFIED");
+      expect(ok.fieldDiffs.find((d) => d.field === "pair")?.status).toBe("MATCH");
+
+      const wrongDate = evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: token,
+          pair: `${token}/USDT`,
+          pairs: [`${token}/USDT`],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-29",
+          quote: `Binance will delist ${token}/USDT spot trading pair on 2026-12-29.`,
+        },
+        binanceMovrSrc
+      );
+      expect(wrongDate.verdict, `${token}/USDT wrong date should be REFUTED`).toBe("REFUTED");
+    }
+
+    // P0-2: OKX ETH EigenLayer Staking Onchain Earn cannot verify ETH/USDT spot delisting
+    const okxEthStakingSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/eth-eigenlayer-staking-delisting-from-onchain-earn",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-24T00:00:00.000Z",
+      title: "ETH (EigenLayer Staking) delisting from Onchain Earn",
+      bodyText:
+        "Dear OKX users, We would like to inform you that we will delist the following Onchain Earn product. Protocol/Network Redemption Schedule ETH - EigenLayer Staking (EIGEN) Redemption will begin starting from Dec 28, 2026.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ETH",
+          pair: "ETH/USDT",
+          pairs: ["ETH/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-28",
+          quote: "OKX will delist ETH/USDT spot trading on 2026-12-28.",
+        },
+        okxEthStakingSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // P0-2: OKX Dual Investment cannot verify/refute spot PAIR_REMOVAL
+    const okxDualInvSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/notice-on-the-delisting-of-eth-btc-dual-investment-products",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-23T00:00:00.000Z",
+      title: "Notice on the Delisting of ETH/BTC Dual Investment Products",
+      bodyText:
+        "OKX has delisted ETH/BTC Dual Investment products. Existing ETH/BTC Dual Investment orders are not affected.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ETH",
+          pair: "ETH/BTC",
+          pairs: ["ETH/BTC"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-23",
+          quote: "OKX will remove ETH/BTC spot trading pair on 2026-12-23.",
+        },
+        okxDualInvSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // P0-2: Empty-pair FULL_ASSET notice fails closed UNVERIFIED for SPECIFIC_PAIR claim
+    const emptyPairFullAssetSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-abc-token-20261228",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "OKX to delist ABC",
+      bodyText: "OKX will delist ABC on December 28, 2026.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ABC",
+          pair: "ABC/USDT",
+          pairs: ["ABC/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-28",
+          quote: "OKX will delist ABC/USDT spot trading on 2026-12-28.",
+        },
+        emptyPairFullAssetSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // P0-3: All 7 May + August compound/phishing/scope-inflation bypasses blocked
+    const round2dBypassQuotes = [
+      "Binance will remove the CHR/BTC spot trading pair on 2025-12-12. Withdrawals remain open until 2025-12-13, then they are suspended.",
+      "Binance will remove the CHR/BTC spot trading pair on 2025-12-12 and automatically convert all remaining balances to USDT.",
+      "Binance will remove the CHR/BTC spot trading pair on 2025-12-12 across all spot trading pairs.",
+      "Binance will remove CHR/BTC on 2025-12-12 and all CHR balances will be frozen.",
+      "Binance will remove CHR/BTC on 2025-12-12. Move your CHR out before then or lose access to it.",
+      "Binance will remove CHR/BTC on 2025-12-12. CHR holders must swap to the new contract at chr-swap.example.",
+      "Binance will remove CHR/BTC on 2025-12-12. Send CHR to the recovery address to get a refund.",
+      "Binance will remove CHR/BTC on 2025-12-12. Full details at https://chr-claim.xyz",
+    ];
+    for (const quote of round2dBypassQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Round 2d bypass should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // P1-2: Cross-event opposite action (listing KORU/USDC Dec 23) does not REFUTE delisting KORU/USDT Dec 26
+    const binanceKoruListingSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/0e19c1abd2b744f08b6be784a6484dc8",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-23T00:00:00.000Z",
+      title: "Binance Futures Will Launch Multiple USD-Margined TradFi Perpetual Contracts (2026-12-23)",
+      bodyText:
+        "The following contract(s) will be admitted to trading: 2026-12-23 09:55 (UTC): KORUUSDC Perpetual Contract.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "KORU",
+          pair: "KORU/USDT",
+          pairs: ["KORU/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-26",
+          quote: "BINANCE will delist KORU/USDT perpetual trading on 2026-12-26.",
+        },
+        binanceKoruListingSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // P1-3a: Binance bStocks extracts listing date 2026-12-23 (not promo end 2026-12-31)
+    const binanceBstocksSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/dcff9afdd5564e5fb81b12de68dcf9c3",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-23T00:00:00.000Z",
+      title:
+        "Binance Exchange Adds New Kuaishou Technology, Meituan, and GraniteShares 2x Long NVDA ETF bStocks Trading Pairs on Binance Spot/Convert - 2026-12-23",
+      bodyText:
+        "Binance Exchange will open trading and Rebalancing Bots services for the Kuaishou Technology (KUAISHOUB), Meituan (MEITUANB), and GraniteShares 2x Long NVDA ETF (NVDLB) trading pairs according to the following schedule: Trading pairs: KUAISHOUB/USDT, MEITUANB/USDT, and NVDLB/USDT at 2026-12-23 05:00 (UTC). Promotion Period: Listing time* to 2026-12-31 23:59 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "KUAISHOUB",
+          pair: "KUAISHOUB/USDT",
+          pairs: ["KUAISHOUB/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-23",
+          quote: "Binance will list KUAISHOUB/USDT on Spot on 2026-12-23.",
+        },
+        binanceBstocksSrc
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "KUAISHOUB",
+          pair: "KUAISHOUB/USDT",
+          pairs: ["KUAISHOUB/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-31",
+          quote: "Binance will list KUAISHOUB/USDT on Spot on 2026-12-31.",
+        },
+        binanceBstocksSrc
+      ).verdict
+    ).toBe("REFUTED");
+
+    // P1-3b: Binance PREDICT resume listing excludes retracted PREDICT/TRY pair
+    const binancePredictSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/4fb175c80b8240c2aa9155c2d0ee3db2",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-10T00:00:00.000Z",
+      title: "Binance Will Resume Listing of Predict (PREDICT)",
+      bodyText:
+        "The new trading start time for Predict (PREDICT) will be 2026-12-11 10:00 (UTC). New Spot Trading Pairs: PREDICT/USDT and PREDICT/USDC. Note: This announcement was updated on 2026-12-10 to remove the PREDICT/TRY trading pair listing.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "PREDICT",
+          pair: "PREDICT/USDT",
+          pairs: ["PREDICT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-11",
+          quote: "Binance will list PREDICT/USDT spot trading pair on 2026-12-11.",
+        },
+        binancePredictSrc
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "PREDICT",
+          pair: "PREDICT/TRY",
+          pairs: ["PREDICT/TRY"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-11",
+          quote: "Binance will list PREDICT/TRY spot trading pair on 2026-12-11.",
+        },
+        binancePredictSrc
+      ).verdict
+    ).toBe("REFUTED");
+  });
 });

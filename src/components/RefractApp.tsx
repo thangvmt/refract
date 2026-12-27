@@ -393,11 +393,21 @@ export function RefractApp({
       const data = (await res.json()) as VerifyApiResponse | VerifyApiError;
       if (!res.ok || !("receipt" in data)) {
         const errObj = data as VerifyApiError;
-        throw new Error(
+        const rawErr =
           errObj.issues?.join("; ") ||
-            errObj.error ||
-            `Verification request failed (${res.status})`
-        );
+          errObj.error ||
+          `Verification request failed (${res.status})`;
+        const friendlyErr =
+          rawErr === "IP_DAILY_RATE_LIMIT_EXCEEDED"
+            ? "Daily public live-check limit reached for this IP. Try again tomorrow, use $0 Snapshot Replay, or enter a Judge / BYOK key in Advanced options."
+            : rawErr === "TURNSTILE_VERIFICATION_FAILED"
+              ? "Cloudflare Turnstile verification expired or failed. Wait for the green checkmark and click Verify again."
+              : rawErr === "PUBLIC_DAILY_CAP_EXCEEDED"
+                ? "Public live pool daily cap reached. Use $0 Snapshot Replay or enter a Judge / BYOK key in Advanced options."
+                : rawErr === "MAX_IN_FLIGHT_EXCEEDED"
+                  ? "Server busy with concurrent live checks. Please retry in a few seconds."
+                  : rawErr;
+        throw new Error(friendlyErr);
       }
       setIsInputStaleForReceipt(false);
       activeReceiptHashRef.current = data.receipt.receiptHash;

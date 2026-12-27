@@ -50,7 +50,7 @@ export function getBudgetConfigFromEnv(): BudgetConfig {
     judgeReserveUsd: Number(process.env.JUDGE_RESERVE_USD ?? "8") || 8,
     publicDailyCapUsd: Number(process.env.PUBLIC_DAILY_CAP_USD ?? "3") || 3,
     maxInFlight: 3,
-    publicDailyIpLimit: 3,
+    publicDailyIpLimit: Math.max(1, Number(process.env.PUBLIC_DAILY_IP_LIMIT ?? "3") || 3),
     estimatedRequestReserveUsd: 0.05,
   };
 }

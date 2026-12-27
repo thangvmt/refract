@@ -314,7 +314,7 @@ function detectActionFromOfficialText(title: string, bodyText: string, domain = 
   }
 
   if (
-    /will list|will resume listing|will launch|\bto list\b|will be opened for trading|will be enabled from|new spot trading pair|opens trading for|adds support for|has listed|announces? the listing|is pleased to launch|perpetual contract.*trading is now open/i.test(
+    /will list|will resume listing|will launch|will open trading|\badds?\s+new\b[^.\n]{0,140}\btrading\s+pairs?\b|\bto list\b|will be opened for trading|will be enabled from|new spot trading pair|opens trading for|adds support for|has listed|announces? the listing|is pleased to launch|perpetual contract.*trading is now open/i.test(
       combined
     )
   ) {
@@ -482,6 +482,9 @@ function stripNonEffectiveDatePhrases(text: string): string {
       " "
     )
     .replace(/\basset\s+retirement\s*:[^.\n]{0,180}/gi, " ")
+    .replace(/\b(?:promotion|campaign|activity|event)\s+period\s*:[^.\n]{0,180}/gi, " ")
+    .replace(/\bzero\s+(?:maker\s+)?fees?\b[^.\n]{0,180}/gi, " ")
+    .replace(/\bstart\s+tokenizing\b[^.\n]{0,160}/gi, " ")
     .replace(/\b(?:binance\s+)?simple\s+earn\b[^.\n]{0,160}/gi, " ")
     .replace(/\bdca\s+bot\b[^.\n]{0,160}/gi, " ")
     .replace(/\bspot\s+grid\s+bot\b[^.\n]{0,160}/gi, " ")
@@ -537,7 +540,7 @@ const PRIMARY_TRADING_OVERRIDE_RE =
   /\b(?:cease\s+trading\s+on\s+all\s+spot\s+trading\s+pairs|will\s+delist\s+the\s+following\s+spot\s+trading\s+pairs|execution\s+time\s*:|trading\s+of\s+the\s+[A-Z0-9]{2,12}\/[A-Z0-9]{2,10}\s+pair\s+on\s+[A-Za-z]+\s+spot\s+will\s+cease)\b/i;
 
 const ANCILLARY_SERVICE_RE =
-  /\b(?:copy\s+trading|simple\s+earn|easy\s+earn|dual\s+investment|auto[- ]?invest|binance\s+pay|gift\s+card|funding\s+rate\s+arbitrage\s+bot|buy\s*(?:&amp;|&)\s*sell\s+crypto|convert\s+low-?value\s+assets|vip\s+loans?|flexible\s+loans?|crypto\s+loans?|binance\s+loans?|collateral(?:ized)?\s+lending|lending\s+and\s+borrowing|suspend\s+borrowings?|cease\s+borrowings?|disable\s+borrowings?|stop\s+borrowings?|borrowing\s+on\s+the\s+aforementioned|mining\s+pool|staking|launchpool|binance\s+convert|bybit\s+convert|buy\/sell\s+and\s+convert|convert\s+market|trading\s+bots?|dca\s+bots?|spot\s+grid\s+bots?|rebalancing\s+bot|suspension\s+on\s+crypto\s+(?:deposits?|withdrawals?)|deposits?\s+(?:and\s+withdrawals?|for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer))|withdrawals?\s+(?:for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer|not\s+be))|will\s+(?:suspend|close|cease|halt|discontinue|end)\s+(?:the\s+)?(?:deposits?|withdrawals?)|unified\s+trading\s+account\s+collateral|collateral\s+value\s+ratio|institutional\s+loans?|bybit\s+earn|bybit\s+savings|shark\s+fin|liquidity\s+mining)\b/i;
+  /\b(?:copy\s+trading|simple\s+earn|easy\s+earn|dual\s+investment|auto[- ]?invest|binance\s+pay|gift\s+card|promotion\s+period|zero\s+(?:maker\s+)?fees?|tokenizing\s+their\s+direct\s+stock|funding\s+rate\s+arbitrage\s+bot|buy\s*(?:&amp;|&)\s*sell\s+crypto|convert\s+low-?value\s+assets|vip\s+loans?|flexible\s+loans?|crypto\s+loans?|binance\s+loans?|collateral(?:ized)?\s+lending|lending\s+and\s+borrowing|suspend\s+borrowings?|cease\s+borrowings?|disable\s+borrowings?|stop\s+borrowings?|borrowing\s+on\s+the\s+aforementioned|mining\s+pool|staking|launchpool|binance\s+convert|bybit\s+convert|buy\/sell\s+and\s+convert|convert\s+market|trading\s+bots?|dca\s+bots?|spot\s+grid\s+bots?|rebalancing\s+bot|suspension\s+on\s+crypto\s+(?:deposits?|withdrawals?)|deposits?\s+(?:and\s+withdrawals?|for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer))|withdrawals?\s+(?:for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer|not\s+be))|will\s+(?:suspend|close|cease|halt|discontinue|end)\s+(?:the\s+)?(?:deposits?|withdrawals?)|unified\s+trading\s+account\s+collateral|collateral\s+value\s+ratio|institutional\s+loans?|bybit\s+earn|bybit\s+savings|shark\s+fin|liquidity\s+mining)\b/i;
 
 /**
  * Extracts per-pair and per-asset effective dates when an announcement assigns
@@ -664,7 +667,7 @@ export function extractDateFromText(title: string, bodyText: string): string | n
 
   const actionAnchored = cleanedBody.match(
     new RegExp(
-      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|listing times?|opens?\\s+trading|trading\\s+opens?|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
+      `\\b(?:cease trading|remove|delist|delisting|will list|will launch|will open trading|trading pairs?\\s*:|listing times?|opens?\\s+trading|trading\\s+opens?|will open|enabled\\s+at|suspend trading|halt trading|effective|starting|from)[^.\\n]{0,160}?\\b${datePattern}\\b`,
       "i"
     )
   );
@@ -736,8 +739,20 @@ export function extractOfficialFieldsFromText(
 ): { officialClaim: ClaimFields; decisiveClause: string; detectedPairs: string[] } {
   const combined = `${source.title}. ${source.bodyText}`;
   const action = detectActionFromOfficialText(source.title, source.bodyText, source.domain);
+  const combinedForPairs =
+    action === "LISTING"
+      ? combined
+          .replace(
+            /\b(?:this\s+announcement\s+was\s+updated|note\s*:[^.\n]{0,60}updated)[^.\n]{0,100}\b(?:to\s+remove|removed|excluding|cancelled|canceled)\b[^.\n]{0,120}/gi,
+            " "
+          )
+          .replace(
+            /\b(?:to\s+remove|removed|will\s+no\s+longer\s+list|cancelled\s+the\s+listing\s+of)\s+(?:the\s+)?[A-Z0-9]{2,12}\/[A-Z0-9]{2,10}(?:\s+trading\s+pair(?:\s+listing)?)?/gi,
+            " "
+          )
+      : combined;
   const detectedPairs =
-    action === "REGULATORY_ACTION" ? [] : extractPairsFromText(combined);
+    action === "REGULATORY_ACTION" ? [] : extractPairsFromText(combinedForPairs);
   const prelimScope = detectScopeFromOfficialText(
     source.title,
     source.bodyText,
@@ -1031,7 +1046,7 @@ function scopeCompatibility(
     claimed.action === "DELISTING" &&
     official.action === "DELISTING" &&
     claimedScope === "SPECIFIC_PAIR" &&
-    officialScope === "FULL_ASSET" &&
+    officialScope === "ALL_SPOT" &&
     claimedPairs.length > 0 &&
     missingFromOfficial.length === 0
   ) {
@@ -1042,6 +1057,33 @@ function scopeCompatibility(
       officialDisplay: officialScope,
       missingFromOfficial: [],
     };
+  }
+
+  if (
+    claimed.action === "DELISTING" &&
+    official.action === "DELISTING" &&
+    claimedScope === "SPECIFIC_PAIR" &&
+    officialScope === "FULL_ASSET" &&
+    claimedPairs.length > 0
+  ) {
+    if (officialPairs.size === 0) {
+      return {
+        ok: false,
+        contradictory: false,
+        claimedDisplay: claimedPairs.join(", "),
+        officialDisplay: officialScope,
+        missingFromOfficial: [],
+      };
+    }
+    if (missingFromOfficial.length === 0) {
+      return {
+        ok: true,
+        contradictory: false,
+        claimedDisplay: claimedPairs.join(", "),
+        officialDisplay: officialScope,
+        missingFromOfficial: [],
+      };
+    }
   }
 
   if (claimedScope !== officialScope) {
@@ -1109,6 +1151,7 @@ export type MarketClass =
   | "SPOT"
   | "PERP_FUTURES"
   | "MARGIN"
+  | "EARN_STAKING"
   | "COMPOUND"
   | "REGULATORY"
   | "UNKNOWN";
@@ -1120,7 +1163,7 @@ export function detectMarketClass(
   action: ClaimAction
 ): MarketClass {
   if (action === "REGULATORY_ACTION") return "REGULATORY";
-  const titleMentionsSpot = /\bspot\s+trading\b|\bspot\s+pairs?\b|\bfor\s+spot\b|\bon\s+spot\b/i.test(
+  const titleMentionsSpot = /\bspot\s+trading\b|\bspot\/convert\b|\bspot\s+pairs?\b|\bfor\s+spot\b|\bon\s+spot\b/i.test(
     title
   );
   const titleMentionsMargin =
@@ -1129,7 +1172,27 @@ export function detectMarketClass(
     /\bperpetual\s+contract|\bperpetual\s+futures|\busdt\s+perpetual|\busdc\s+perpetual|\bx-perp\b|\btradfi\s+perpetual|\bfutures\s+contract|\bperpetuals?\b/i.test(
       title
     );
+  const titleIsEarnOrNonTrading =
+    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|eigenlayer\s+staking|staking\s+(?:product|delisting)|locked\s+products?|flexible\s+products?|savings|shark\s+fin|snowball|launchpool|liquidity\s+mining|crypto\s+loans?|vip\s+loans?|binance\s+alpha)\b/i.test(
+      title
+    ) &&
+    !/\b(?:spot\s+trading|spot\/convert|spot\s+pairs?|perpetual\s+contract|margin\s+trading)\b/i.test(
+      title
+    );
   const lead = bodyText.slice(0, 600);
+  if (titleIsEarnOrNonTrading) {
+    return "EARN_STAKING";
+  }
+  if (
+    !titleMentionsSpot &&
+    !titleMentionsPerp &&
+    !titleMentionsMargin &&
+    /\b(?:delist\s+the\s+following\s+onchain\s+earn\s+product|delisted\s+[A-Z0-9/]+\s+dual\s+investment\s+products?|onchain\s+earn\s+product)\b/i.test(
+      lead
+    )
+  ) {
+    return "EARN_STAKING";
+  }
   const leadMentionsMargin =
     /\b(?:binance|okx|bybit|coinbase|kraken)\s+margin\b|\bmargin\s+trading\s+pairs?\b|\bfrom\s+(?:cross|isolated|portfolio)\b[^.\n]{0,40}\bmargin\b|\bdelist\s+(?:several\s+)?margin\s+trading\s+pairs?\b/i.test(
       lead
@@ -1178,6 +1241,16 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
   if (explicitCount >= 2) {
     return "COMPOUND";
   }
+  if (
+    claim.scope !== "ALL_SPOT" &&
+    claim.scope !== "ALL_FUTURES" &&
+    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|staking|binance\s+alpha)\b/i.test(
+      quote
+    ) &&
+    !/\b(?:spot|perpetuals?|futures|margin)\b/i.test(quote)
+  ) {
+    return "EARN_STAKING";
+  }
   if (mentionsMargin) {
     return "MARGIN";
   }
@@ -1188,6 +1261,31 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
     return "SPOT";
   }
   return "UNKNOWN";
+}
+
+const ALLOWED_QUOTE_DOMAINS = new Set([
+  "binance.com",
+  "okx.com",
+  "bybit.com",
+  "upbit.com",
+  "coinbase.com",
+  "kraken.com",
+  "sec.gov",
+  "cftc.gov",
+]);
+
+function hasUntrustedExternalDomain(quote: string): boolean {
+  const re =
+    /(?:https?:\/\/)?\b([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|io|org|net|xyz|app|finance|exchange|network|site|co|ai|gg|me|example|pro|vip|link|top|cc|info|gov))\b/gi;
+  for (const m of quote.matchAll(re)) {
+    const host = (m[1] ?? "").toLowerCase();
+    if (!host) continue;
+    const isAllowed = [...ALLOWED_QUOTE_DOMAINS].some(
+      (d) => host === d || host.endsWith(`.${d}`)
+    );
+    if (!isAllowed) return true;
+  }
+  return false;
 }
 
 export function detectClaimCompoundHazards(claim: ClaimFields): {
@@ -1202,7 +1300,7 @@ export function detectClaimCompoundHazards(claim: ClaimFields): {
     /\b(?:does\s+not\s+affect|will\s+not\s+affect|unaffected)\b[^.\n]{0,40}\b(?:deposits?|withdrawals?)\b|\b(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open\b/i.test(
       quote
     ) &&
-    !/\b(?:close|halt|suspend|stop|cease|disable|end|freeze|discontinue|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|after\s+this\s+date)\b/i.test(
+    !/\b(?:close[ds]?|halt(?:ed|ing)?|suspend(?:ed|ing)?|stop(?:ped|ping)?|ceas(?:e|ed|ing)|disabl(?:e|ed|ing)|end(?:ed|ing)?|freez(?:e|ing)|frozen|discontinu(?:e|ed|ing)|until|before\s+then|after\s+this\s+date|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|lose\s+access)\b/i.test(
       quote
     );
   const assertsWithdrawalClosure =
@@ -1210,13 +1308,11 @@ export function detectClaimCompoundHazards(claim: ClaimFields): {
   const assertsDualMarket = detectClaimMarketClass(claim) === "COMPOUND";
   const assertsUnverifiedExtraClause =
     isTradingClaim &&
-    (/\b(?:will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds)\b/i.test(
-      quote
-    ) ||
-      /\b(?:airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|claim\s+(?:free|your\s+)?(?:reward|bonus|tokens?|airdrop)|send\s+\d+\s+[A-Z0-9]+\s+to\s+receive)\b/i.test(
+    (hasUntrustedExternalDomain(quote) ||
+      /\b(?:swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|recovery\s+address|send\s+(?:[A-Z0-9]{2,12}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|claim\s+(?:free|your\s+)?(?:reward|bonus|tokens?|airdrop))\b/i.test(
         quote
       ) ||
-      /\b(?:charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
+      /\b(?:balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:frozen|locked)\s+(?:all\s+)?(?:balances?|funds?|accounts?)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,12}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
         quote
       ));
   return {
@@ -1411,6 +1507,11 @@ export function evaluateClaim(
   const hasMarginMismatch =
     (officialMarketClass === "MARGIN" && claimMarketClass !== "MARGIN") ||
     (claimMarketClass === "MARGIN" && officialMarketClass !== "MARGIN");
+  const hasEarnStakingMismatch =
+    (officialMarketClass === "EARN_STAKING" && claimMarketClass !== "EARN_STAKING") ||
+    (claimMarketClass === "EARN_STAKING" &&
+      officialMarketClass !== "EARN_STAKING" &&
+      normalizedClaim.action !== "UNKNOWN");
   const compoundHazards = detectClaimCompoundHazards(normalizedClaim);
   const hasCompoundClauseHazard =
     compoundHazards.assertsWithdrawalClosure ||
@@ -1461,10 +1562,24 @@ export function evaluateClaim(
     claimedDate !== effectiveOfficialDate;
 
   const officialPairsListStr = Array.from(officialPairs).join(", ");
+  const isAllSpotSubsetPair =
+    officialPairs.size === 0 &&
+    officialClaim.scope === "ALL_SPOT" &&
+    normalizedClaim.action === "DELISTING" &&
+    officialClaim.action === "DELISTING" &&
+    effectiveAssetMatches;
   const pairDiffs: FieldDiff[] =
     claimedPairs.length > 0
       ? claimedPairs.map((p) => {
           const inOfficial = officialPairs.size > 0 && officialPairs.has(p);
+          if (isAllSpotSubsetPair) {
+            return {
+              field: "pair" as const,
+              claimedValue: p,
+              officialValue: "ALL_SPOT (all spot pairs)",
+              status: "MATCH" as const,
+            };
+          }
           return {
             field: "pair" as const,
             claimedValue: p,
@@ -1588,6 +1703,36 @@ export function evaluateClaim(
         officialMarketClass === "MARGIN"
           ? "Fail-closed (margin market mismatch): official notice applies exclusively to Margin trading, whereas the claim does not specify Margin scope."
           : "Fail-closed (margin market mismatch): claim specifies Margin trading, whereas the retrieved notice does not confirm Margin scope.",
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0-2 (v3.9): Non-trading Earn/Staking/Dual-Investment/Alpha product isolation
+  if (hasEarnStakingMismatch) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        "Fail-closed (product mismatch): official notice covers an Earn/Staking/Dual-Investment/Alpha product rather than spot/margin/futures trading.",
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0-3 (v3.9): Quote-level scope inflation guard on pair-only official notices
+  if (
+    officialClaim.scope === "SPECIFIC_PAIR" &&
+    normalizedClaim.scope === "SPECIFIC_PAIR" &&
+    /\b(?:all\s+spot(?:\s+trading)?\s+pairs?|every\s+spot\s+pair|all\s+trading\s+pairs?\s+for|delist(?:ing)?\s+[A-Z0-9]{2,12}\s+(?:completely|entirely|across\s+all\s+spot)|mọi\s+cặp\s+spot)\b/i.test(
+      rawClaim.quote
+    )
+  ) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        "Fail-closed (quote scope inflation): quote claims broad/all-spot removal whereas official notice is limited to specific pair(s).",
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -1727,6 +1872,26 @@ export function evaluateClaim(
         normalizedClaim.action === "UNKNOWN"
           ? "Fail-closed (out-of-scope notice type): claim does not specify a supported listing, delisting, pair-removal, trading-halt, or regulatory action."
           : `Fail-closed: retrieved notice does not establish an official ${normalizedClaim.action} event matching the claim.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P1-2 (v3.9): Cross-event opposite-action guard (e.g. listing KORU/USDC does not refute delisting KORU/USDT on a different date)
+  const isOppositeActionDirection =
+    (normalizedClaim.action === "LISTING" &&
+      (officialClaim.action === "DELISTING" ||
+        officialClaim.action === "PAIR_REMOVAL" ||
+        officialClaim.action === "TRADING_HALT")) ||
+    ((normalizedClaim.action === "DELISTING" ||
+      normalizedClaim.action === "PAIR_REMOVAL" ||
+      normalizedClaim.action === "TRADING_HALT") &&
+      officialClaim.action === "LISTING");
+  if (isOppositeActionDirection && (dateContradiction || missingFromOfficial.length > 0)) {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (distinct event): retrieved ${officialClaim.action} notice (${officialClaim.effectiveDate ?? "undated"}) does not refute a separate ${normalizedClaim.action} claim (${claimedDate ?? "undated"}).`,
       officialClaim,
       fieldDiffs,
       sourceProof,

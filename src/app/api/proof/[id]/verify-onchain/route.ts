@@ -1,64 +1,11 @@
 import { NextResponse } from "next/server";
 import { verifyBittensorAttestationOnchain } from "@/lib/bittensor-attest";
-import { SN19_BLOCKMACHINE_RPC_URL } from "@/lib/finney-anchor";
+import { verifyFinneyBlockHashOnchain } from "@/lib/finney-anchor";
 import { getStoredProof } from "@/lib/proof-store";
 import { NO_STORE_HEADERS, resolveBudgetStore } from "@/lib/route-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-async function verifySn19BlockHash(blockNumber: number, expectedHash: string) {
-  const startedAt = Date.now();
-  try {
-    const res = await fetch(SN19_BLOCKMACHINE_RPC_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "chain_getBlockHash",
-        params: [blockNumber],
-      }),
-      signal: AbortSignal.timeout(6000),
-    });
-    const latencyMs = Math.max(0, Date.now() - startedAt);
-    if (!res.ok) {
-      return {
-        available: true,
-        verified: false,
-        blockNumber,
-        expectedBlockHash: expectedHash,
-        liveBlockHash: null,
-        rpcProvider: "SN19_BLOCKMACHINE",
-        latencyMs,
-        error: `HTTP_${res.status}`,
-      };
-    }
-    const json = (await res.json()) as { result?: string };
-    const liveHash =
-      typeof json.result === "string" ? json.result.toLowerCase() : null;
-    return {
-      available: true,
-      verified: liveHash === expectedHash.toLowerCase(),
-      blockNumber,
-      expectedBlockHash: expectedHash.toLowerCase(),
-      liveBlockHash: liveHash,
-      rpcProvider: "SN19_BLOCKMACHINE",
-      latencyMs,
-    };
-  } catch (err) {
-    return {
-      available: true,
-      verified: false,
-      blockNumber,
-      expectedBlockHash: expectedHash.toLowerCase(),
-      liveBlockHash: null,
-      rpcProvider: "SN19_BLOCKMACHINE",
-      latencyMs: Math.max(0, Date.now() - startedAt),
-      error: err instanceof Error ? err.message : "SN19_RPC_FAILED",
-    };
-  }
-}
 
 export async function GET(
   _request: Request,
@@ -118,14 +65,18 @@ export async function GET(
           rpcEndpoint: wsEndpoint,
         }),
     finneyAnchor
-      ? verifySn19BlockHash(finneyAnchor.blockNumber, finneyAnchor.blockHash)
+      ? verifyFinneyBlockHashOnchain({
+          blockNumber: finneyAnchor.blockNumber,
+          expectedHash: finneyAnchor.blockHash,
+        })
       : Promise.resolve({
           available: false,
+          status: "UNAVAILABLE" as const,
           verified: false,
           blockNumber: null,
           expectedBlockHash: null,
           liveBlockHash: null,
-          rpcProvider: "SN19_BLOCKMACHINE",
+          rpcProvider: "SN19_BLOCKMACHINE" as const,
           latencyMs: 0,
         }),
   ]);

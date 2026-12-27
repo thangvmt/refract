@@ -357,7 +357,7 @@ const HTML = `<!doctype html>
           <tr>
             <td class="mono"><strong>SN22</strong> Desearch</td>
             <td><span class="pill pill-ok mono">VERDICT</span></td>
-            <td>Allowlisted primary-source discovery (won <span class="mono">PNUT</span> when direct feed hit 0). Off = <span class="mono">UNVERIFIED</span>.</td>
+            <td>Allowlisted primary-source discovery (rescued <span class="mono">PNUT</span> when direct feed hit 0 items from prod). Off = <span class="mono">UNVERIFIED</span>.</td>
             <td class="mono emerald">200 · 4.2s</td>
             <td class="mono tabnum">$0.005000</td>
           </tr>
@@ -490,8 +490,8 @@ const HTML = `<!doctype html>
         <div class="sub" style="font-size:11.5px; margin-top:4px;">4/24 baseline rows unparseable (8/9 parseable real). 95% CIs overlap (64.6-98.5% vs 39.1-86.2%).</div>
       </div>
       <div class="card" style="padding:12px 16px;">
-        <div class="mono emerald" style="font-size:10.5px; font-weight:700;">HARDENED v3.6 SECURITY GATES</div>
-        <div class="sub" style="font-size:11.5px; margin-top:4px;"><strong>18/18</strong> Mutants killed · <strong>91/91</strong> Unit tests · <strong>17/17</strong> offline retest · Studies A-F frozen verbatim.</div>
+        <div class="mono emerald" style="font-size:10.5px; font-weight:700;">HARDENED v3.9 SECURITY GATES</div>
+        <div class="sub" style="font-size:11.5px; margin-top:4px;"><strong>30/30</strong> Mutants killed · <strong>107/107</strong> Unit tests · <strong>17/17</strong> offline retest · Studies A-G frozen verbatim.</div>
       </div>
     </div>
   </div>
@@ -602,7 +602,7 @@ const HTML = `<!doctype html>
       <div class="card" style="display:flex; flex-direction:column; gap:13px;">
         <div class="mono sky" style="font-size:12px; font-weight:700;">4-LAYER DEFENSIBLE MOAT</div>
         <div class="list">
-          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine:</strong> 3 pre-REFUTED Identity Gates + v3.7 margin, multi-date &amp; compound guards hardened by 21/21 killed mutants.</span></div>
+          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine:</strong> 3 pre-REFUTED Identity Gates + v3.9 subset, Earn/Staking, phishing &amp; cross-event guards (30/30 killed mutants).</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>Preregistered Benchmark Discipline:</strong> 7 studies (A-G: 176 eval/control + 15 tune cases) with SHA-256 locks and published errata.</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>6-Subnet Bittensor Stack:</strong> OCR (SN64), discovery (SN22), spread (SN13), RPC (SN19), blind cross-audit (SN28), S3 archive (SN75).</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>Hash-Chained Source Ledger:</strong> growing daily 0-token archive (425 notices) preventing search lag on breaking exchange events.</span></div>
@@ -638,7 +638,7 @@ const HTML = `<!doctype html>
         <div class="mono emerald" style="font-size:11px; font-weight:700;">SHIPPED TODAY (DEC 2026)</div>
         <div class="list" style="margin-top:10px; font-size:13px;">
           <div class="list-item"><span class="dot"></span><span>6 live Bittensor subnets on flagship proof <span class="mono">${FLAGSHIP_ID}</span></span></div>
-          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + v3.8 P0 fixes (26/26 mutants · 105 tests)</span></div>
+          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + v3.9 P0/P1 fixes (30/30 mutants · 107 tests)</span></div>
           <div class="list-item"><span class="dot"></span><span>Public <span class="mono">/verify-vault</span> &amp; <span class="mono">/verify-onchain</span> checks</span></div>
           <div class="list-item"><span class="dot"></span><span>RFC 6376 DKIM payout verifier + MIT License</span></div>
           <div class="list-item"><span class="dot"></span><span>Telegram/Discord bots + 425-notice ledger</span></div>

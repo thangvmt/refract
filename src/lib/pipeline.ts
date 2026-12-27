@@ -79,7 +79,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.8";
+export const PIPELINE_CACHE_VERSION = "v3.9";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -546,12 +546,23 @@ export async function runVerificationPipeline(
         (claimMarketClass === "SPOT" && officialMarketClass === "MARGIN") ||
         (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
         (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
-        (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES");
+        (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES") ||
+        (officialMarketClass === "EARN_STAKING" && claimMarketClass !== "EARN_STAKING");
       const officialDate = officialParsed.officialClaim.effectiveDate;
       const dateMatched =
         Boolean(claim.effectiveDate) &&
         officialDate !== null &&
         officialDate === claim.effectiveDate;
+      const isOppositeActionCandidate =
+        !dateMatched &&
+        ((claim.action === "LISTING" &&
+          (officialParsed.officialClaim.action === "DELISTING" ||
+            officialParsed.officialClaim.action === "PAIR_REMOVAL" ||
+            officialParsed.officialClaim.action === "TRADING_HALT")) ||
+          ((claim.action === "DELISTING" ||
+            claim.action === "PAIR_REMOVAL" ||
+            claim.action === "TRADING_HALT") &&
+            officialParsed.officialClaim.action === "LISTING"));
       const dateDaysApart =
         claim.effectiveDate && officialDate
           ? Math.abs(
@@ -624,12 +635,19 @@ export async function runVerificationPipeline(
       if (isPromoOrMarginTitle) {
         score -= 15;
       }
+      if (isOppositeActionCandidate) {
+        score -= 12;
+      }
       if (rec.title.length > 15 && !rec.title.toLowerCase().includes("home")) {
         score += 1;
       }
       return {
         score,
-        penalized: isPromoOrMarginTitle || isHistoricalMismatch || marketClassMismatch,
+        penalized:
+          isPromoOrMarginTitle ||
+          isHistoricalMismatch ||
+          marketClassMismatch ||
+          isOppositeActionCandidate,
         matchesAsset,
         marketClassMismatch,
         dateMatched,
