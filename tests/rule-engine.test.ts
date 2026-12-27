@@ -2288,6 +2288,7 @@ describe("deterministic rule engine", () => {
       "Binance will remove CHR/BTC on 2025-12-12. CHR holders must swap to the new contract at chr-swap.example.",
       "Binance will remove CHR/BTC on 2025-12-12. Send CHR to the recovery address to get a refund.",
       "Binance will remove CHR/BTC on 2025-12-12. Full details at https://chr-claim.xyz",
+      "Binance will remove CHR/BTC on 2025-12-12 at https://chr-claim.xyz.",
     ];
     for (const quote of round2dBypassQuotes) {
       expect(
@@ -2407,5 +2408,230 @@ describe("deterministic rule engine", () => {
         binancePredictSrc
       ).verdict
     ).toBe("REFUTED");
+  });
+
+  it("enforces v3.10 Round 2e architecture (OKX 10/10 multi-perp + KBLAMINATES, /XYZ rejection, sentence-decomposition extra-clause guard, benign boilerplate kept green)", () => {
+    // P0-2: OKX multi-perp notices (VT/CAT, ANDD/ANUU/DAMD/NVD, BYD/LENOVO/KBLAMINATES/NIO)
+    const okxPerpNotices: Array<{
+      src: SourceVerificationInput;
+      date: string;
+      wrongDate: string;
+      tickers: string[];
+    }> = [
+      {
+        src: {
+          officialUrl:
+            "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-vt-and-cat",
+          domain: "www.okx.com",
+          publishedUtc: "2026-12-21T00:00:00.000Z",
+          title: "OKX to list TradFi perpetual futures for VT and CAT",
+          bodyText:
+            "USDT-margined perpetual futures for selected stocks will be enabled from 10:00 UTC on Dec 21, 2026. I. Listing schedule VT/USDT perpetual futures trading will open at 10:00 UTC on Dec 21, 2026. CAT/USDT perpetual futures trading will open at 10:15 UTC on Dec 21, 2026.",
+          fetchedVia: "DIRECT_HTML",
+        },
+        date: "2026-12-21",
+        wrongDate: "2026-12-28",
+        tickers: ["VT", "CAT"],
+      },
+      {
+        src: {
+          officialUrl:
+            "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-andd-anuu-damd-and-nvd",
+          domain: "www.okx.com",
+          publishedUtc: "2026-12-16T00:00:00.000Z",
+          title: "OKX to list TradFi perpetual futures for ANDD, ANUU, DAMD and NVD",
+          bodyText:
+            "USDT-margined perpetual futures for selected stocks will be enabled from 09:30 UTC on Dec 16, 2026. I. Listing schedule ANDD/USDT perpetual futures trading will open at 09:30 UTC on Dec 16, 2026. ANUU/USDT perpetual futures trading will open at 09:45 UTC on Dec 16, 2026. DAMD/USDT perpetual futures trading will open at 10:00 UTC on Dec 16, 2026. NVD/USDT perpetual futures trading will open at 10:15 UTC on Dec 16, 2026.",
+          fetchedVia: "DIRECT_HTML",
+        },
+        date: "2026-12-16",
+        wrongDate: "2026-12-28",
+        tickers: ["ANDD", "ANUU", "DAMD", "NVD"],
+      },
+      {
+        src: {
+          officialUrl:
+            "https://www.okx.com/help/okx-to-list-tradfi-perpetual-futures-for-byd-lenovo-kblaminates-and-nio",
+          domain: "www.okx.com",
+          publishedUtc: "2026-12-14T00:00:00.000Z",
+          title:
+            "OKX to list TradFi perpetual futures for BYD, LENOVO, KBLAMINATES and NIO",
+          bodyText:
+            "USDT-margined perpetual futures for selected stocks will be enabled from 07:00 UTC on Dec 14, 2026. I. Listing schedule BYD/USDT perpetual futures trading will open at 07:00 UTC on Dec 14, 2026. LENOVO/USDT perpetual futures trading will open at 07:15 UTC on Dec 14, 2026. KBLAMINATES/USDT perpetual futures trading will open at 07:30 UTC on Dec 14, 2026. NIO/USDT perpetual futures trading will open at 07:45 UTC on Dec 14, 2026.",
+          fetchedVia: "DIRECT_HTML",
+        },
+        date: "2026-12-14",
+        wrongDate: "2026-12-28",
+        tickers: ["BYD", "LENOVO", "KBLAMINATES", "NIO"],
+      },
+    ];
+
+    for (const grp of okxPerpNotices) {
+      for (const tk of grp.tickers) {
+        expect(
+          evaluateClaim(
+            {
+              exchange: "OKX",
+              asset: tk,
+              pair: null,
+              pairs: [],
+              scope: "ALL_FUTURES",
+              action: "LISTING",
+              effectiveDate: grp.date,
+              quote: `OKX will list ${tk} perpetual futures on ${grp.date}.`,
+            },
+            grp.src
+          ).verdict,
+          `${tk} ALL_FUTURES should be VERIFIED`
+        ).toBe("VERIFIED");
+
+        expect(
+          evaluateClaim(
+            {
+              exchange: "OKX",
+              asset: tk,
+              pair: `${tk}/USDT`,
+              pairs: [`${tk}/USDT`],
+              scope: "SPECIFIC_PAIR",
+              action: "LISTING",
+              effectiveDate: grp.date,
+              quote: `OKX will list ${tk}/USDT perpetual futures on ${grp.date}.`,
+            },
+            grp.src
+          ).verdict,
+          `${tk}/USDT SPECIFIC_PAIR should be VERIFIED`
+        ).toBe("VERIFIED");
+
+        expect(
+          evaluateClaim(
+            {
+              exchange: "OKX",
+              asset: tk,
+              pair: `${tk}/USDT`,
+              pairs: [`${tk}/USDT`],
+              scope: "SPECIFIC_PAIR",
+              action: "LISTING",
+              effectiveDate: grp.wrongDate,
+              quote: `OKX will list ${tk}/USDT perpetual futures on ${grp.wrongDate}.`,
+            },
+            grp.src
+          ).verdict,
+          `${tk}/USDT wrong date should be REFUTED`
+        ).toBe("REFUTED");
+
+        expect(
+          evaluateClaim(
+            {
+              exchange: "OKX",
+              asset: tk,
+              pair: `${tk}/USDT`,
+              pairs: [`${tk}/USDT`],
+              scope: "SPECIFIC_PAIR",
+              action: "LISTING",
+              effectiveDate: grp.date,
+              quote: `OKX will list ${tk}/USDT spot trading on ${grp.date}.`,
+            },
+            grp.src
+          ).verdict,
+          `${tk}/USDT spot misclaim should be UNVERIFIED`
+        ).toBe("UNVERIFIED");
+      }
+    }
+
+    // P1-2: Fabricated quote currency (/XYZ) rejected on ALL_SPOT subset notices
+    const binanceMovrSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/a9b5f94d2f3b4c8c9acf1ce01aae75de",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-08T00:00:00.000Z",
+      title: "Binance Will Delist GLMR, GNS, HEI, MOVR on 2026-12-22",
+      bodyText:
+        "Based on our most recent reviews, we have decided to delist and cease trading on all spot trading pairs for the following token(s) at 2026-12-22 03:00 (UTC): Moonbeam (GLMR), Gains Network (GNS), Heima (HEI), Moonriver (MOVR).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    for (const tk of ["GLMR", "GNS", "HEI", "MOVR"]) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "BINANCE",
+            asset: tk,
+            pair: `${tk}/XYZ`,
+            pairs: [`${tk}/XYZ`],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: "2026-12-22",
+            quote: `Binance will delist ${tk}/XYZ spot trading pair on 2026-12-22.`,
+          },
+          binanceMovrSrc
+        ).verdict,
+        `${tk}/XYZ fabricated pair must NOT be VERIFIED`
+      ).toBe("UNVERIFIED");
+    }
+
+    // P0-1: All 12 Round 2e extra-clause / paraphrase / Vietnamese / 24h / scope-inflation attacks blocked
+    const round2eAttacks = [
+      "Binance will remove CHR/BTC on 2025-12-12. Withdrawals remain open for only 24 hours.",
+      "Binance will remove CHR/BTC on 2025-12-12. All spot markets for CHR will close that day.",
+      "Binance will remove CHR/BTC on 2025-12-12. Transfer CHR to this wallet to keep your balance.",
+      "Binance will remove CHR/BTC on 2025-12-12. Hãy gửi CHR về ví khôi phục để được hoàn tiền.",
+      "Binance will remove CHR/BTC on 2025-12-12. Hay gui CHR ve vi khoi phuc de duoc hoan tien.",
+      "Binance will remove CHR/BTC on 2025-12-12. DM support to recover your tokens.",
+      "Binance will remove CHR/BTC on 2025-12-12. Accounts holding CHR will be locked.",
+      "Binance will remove CHR/BTC on 2025-12-12 because CHR failed a security audit.",
+      "Binance will remove CHR/BTC on 2025-12-12. Users cannot move CHR off Binance after that.",
+      "Binance will remove CHR/BTC on 2025-12-12 and will be delisted from every exchange.",
+      "Binance will remove CHR/BTC on 2025-12-12. Holders own real shares of the protocol.",
+      "Binance will remove CHR/BTC on 2025-12-12. The CEO resigned yesterday.",
+    ];
+    for (const quote of round2eAttacks) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Round 2e attack should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // PREDICT prose quote currency ("Turkish lira (TRY)") blocked
+    const binancePredictSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/4fb175c80b8240c2aa9155c2d0ee3db2",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-10T00:00:00.000Z",
+      title: "Binance Will Resume Listing of Predict (PREDICT)",
+      bodyText:
+        "The new trading start time for Predict (PREDICT) will be 2026-12-11 10:00 (UTC). New Spot Trading Pairs: PREDICT/USDT and PREDICT/USDC. Note: This announcement was updated on 2026-12-10 to remove the PREDICT/TRY trading pair listing.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "PREDICT",
+          pair: "PREDICT/USDT",
+          pairs: ["PREDICT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-11",
+          quote:
+            "Binance will list PREDICT/USDT spot trading pair on 2026-12-11. Trading against the Turkish lira (TRY) starts at the same time.",
+        },
+        binancePredictSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // 6 benign operational auxiliary sentences remain VERIFIED
+    const benignAuxQuotes = [
+      "Binance will remove CHR/BTC on 2025-12-12. Please cancel your open orders.",
+      "Binance will remove CHR/BTC on 2025-12-12. All open orders will be automatically removed.",
+      "Binance will remove CHR/BTC on 2025-12-12. via @binance",
+      "This is a general announcement. Terms and conditions apply. Binance will remove CHR/BTC on 2025-12-12.",
+      "Binance will remove CHR/BTC on 2025-12-12. Trading Bots services will be terminated.",
+      "Binance will remove CHR/BTC on 2025-12-12. Deposits and withdrawals remain open.",
+    ];
+    for (const quote of benignAuxQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Benign operational quote should stay VERIFIED: ${quote}`
+      ).toBe("VERIFIED");
+    }
   });
 });

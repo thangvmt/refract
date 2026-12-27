@@ -45,6 +45,7 @@ import { ProofCardModal } from "./ProofCardModal";
 import { ReceiptApiModal } from "./ReceiptApiModal";
 import {
   RefractPrismMark,
+  buildVerifiedFieldsHeadline,
   extractPrimarySummaryDiff,
   humanizeFieldLabel,
   splitClaimForTamper,
@@ -1330,11 +1331,17 @@ export function RefractApp({
                     </div>
 
                     <p className="mt-3.5 max-w-[44ch] text-lg font-medium leading-snug tracking-[-0.015em] text-[#F3F2EE] [text-wrap:pretty] sm:text-[21px]">
-                      &ldquo;{claimTamper.before}
-                      {claimTamper.tampered && (
-                        <span className="f12-hatch">{claimTamper.tampered}</span>
+                      {receipt.verdict === "VERIFIED" ? (
+                        buildVerifiedFieldsHeadline(receipt)
+                      ) : (
+                        <>
+                          &ldquo;{claimTamper.before}
+                          {claimTamper.tampered && (
+                            <span className="f12-hatch">{claimTamper.tampered}</span>
+                          )}
+                          {claimTamper.after}&rdquo;
+                        </>
                       )}
-                      {claimTamper.after}&rdquo;
                     </p>
 
                     <p className="mt-2 max-w-[54ch] text-xs leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
@@ -1342,10 +1349,14 @@ export function RefractApp({
                     </p>
 
                     {receipt.verdict === "VERIFIED" && (
-                      <p className="mt-1.5 max-w-[56ch] text-[11px] leading-relaxed text-[#8E939E]">
-                        Verified fields: Exchange, Asset/Pair, Action, Scope, Effective Date only.
-                        Narrative claims outside these fields are not endorsed.
-                      </p>
+                      <div className="mt-2.5 rounded border border-white/[0.08] bg-[#090A0D]/70 px-3 py-2">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
+                          Submitted quote (only the 6 structured fields above are verified)
+                        </div>
+                        <p className="mt-1 max-w-[56ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
+                          &ldquo;{receipt.claim.quote}&rdquo;
+                        </p>
+                      </div>
                     )}
 
                     {receipt.verdict === "UNVERIFIED" &&

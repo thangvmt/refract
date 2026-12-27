@@ -19,6 +19,7 @@ import { ProofSelfVerifyBar } from "@/components/ProofSelfVerifyBar";
 import {
   QrCodeSvg,
   RefractPrismMark,
+  buildVerifiedFieldsHeadline,
   extractPrimarySummaryDiff,
   humanizeFieldLabel,
   splitClaimForTamper,
@@ -98,21 +99,31 @@ function ClaimReceiptView({
           </div>
 
           <h1 className="mt-5 max-w-[46ch] text-xl font-medium leading-snug tracking-[-0.015em] text-[#F3F2EE] [text-wrap:pretty] sm:text-2xl">
-            &ldquo;{claimTamper.before}
-            {claimTamper.tampered && (
-              <span className="f12-hatch">{claimTamper.tampered}</span>
+            {receipt.verdict === "VERIFIED" ? (
+              buildVerifiedFieldsHeadline(receipt)
+            ) : (
+              <>
+                &ldquo;{claimTamper.before}
+                {claimTamper.tampered && (
+                  <span className="f12-hatch">{claimTamper.tampered}</span>
+                )}
+                {claimTamper.after}&rdquo;
+              </>
             )}
-            {claimTamper.after}&rdquo;
           </h1>
 
           <p className="mt-2.5 max-w-[56ch] text-sm leading-relaxed text-[#A1A5B0] [text-wrap:pretty]">
             {receipt.verdictReason}
           </p>
           {receipt.verdict === "VERIFIED" && (
-            <p className="mt-1.5 max-w-[56ch] text-xs leading-relaxed text-[#8E939E]">
-              Verified fields: Exchange, Asset/Pair, Action, Scope, Effective Date only. Narrative
-              claims outside these fields are not endorsed.
-            </p>
+            <div className="mt-3 rounded border border-white/[0.09] bg-[#090A0D] px-3.5 py-2.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
+                Submitted quote (only the 6 structured fields above are verified)
+              </div>
+              <p className="mt-1 max-w-[58ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
+                &ldquo;{receipt.claim.quote}&rdquo;
+              </p>
+            </div>
           )}
 
           {/* Center Optical Split Seam */}

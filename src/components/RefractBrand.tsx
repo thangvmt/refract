@@ -179,6 +179,10 @@ export function humanizeEnumValue(value: string | null): string {
   switch (value) {
     case "ALL_SPOT":
       return "All Spot pairs";
+    case "ALL_FUTURES":
+      return "Perpetual / Futures";
+    case "FULL_ASSET":
+      return "Full asset";
     case "SPECIFIC_PAIR":
       return "Specific pair(s) only";
     case "PLATFORM_WIDE":
@@ -200,6 +204,22 @@ export function humanizeEnumValue(value: string | null): string {
       }
       return value;
   }
+}
+
+export function buildVerifiedFieldsHeadline(receipt: ProofReceipt): string {
+  const { exchange, asset, pair, pairs, scope, action, effectiveDate } = receipt.claim;
+  const pairLabel =
+    pairs && pairs.length > 0
+      ? pairs.join(", ")
+      : pair
+        ? pair
+        : asset && asset !== "UNKNOWN"
+          ? asset
+          : "Unspecified";
+  const actionLabel = humanizeEnumValue(action);
+  const scopeLabel = humanizeEnumValue(scope);
+  const datePart = effectiveDate ? `, effective ${effectiveDate}` : "";
+  return `${exchange} · ${actionLabel}: ${pairLabel} (${scopeLabel}${datePart})`;
 }
 
 export interface ClaimTamperSpan {

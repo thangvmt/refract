@@ -203,17 +203,19 @@ const MUTANTS = [
     id: "M24_ALLOW_WITHDRAWAL_BYPASS_VERIFIED",
     file: ruleEnginePath,
     testFile: "tests/rule-engine.test.ts",
-    description: "Disable v3.8 generalized withdrawal/deposit compound clause check",
-    target: "  const mentionsWithdrawalOrDeposit = /\\b(?:withdrawals?|withdraw|deposits?)\\b/i.test(quote);",
-    replacement: "  const mentionsWithdrawalOrDeposit = false;",
+    description: "Disable v3.8/v3.10 withdrawal/deposit compound clause check",
+    target:
+      "  const assertsWithdrawalClosure =\n    isTradingClaim &&\n    withdrawalSentences.some((s) => !isUnconditionalBenignWithdrawalSentence(s));",
+    replacement:
+      "  const assertsWithdrawalClosure = false;",
   },
   {
     id: "M25_ALLOW_SCAM_EXTRA_CLAUSE_VERIFIED",
     file: ruleEnginePath,
     testFile: "tests/rule-engine.test.ts",
-    description: "Disable v3.8 unverified extra-clause guard (burn, airdrop, wallet-connect, fraud)",
-    target: "  const assertsUnverifiedExtraClause =\n    isTradingClaim &&",
-    replacement: "  const assertsUnverifiedExtraClause =\n    false && isTradingClaim &&",
+    description: "Disable v3.8/v3.10 intra-sentence unverified extra-clause guard (burn, airdrop, wallet-connect, fraud)",
+    target: "          hasIntraSentenceUnverifiedClause(s) ||",
+    replacement: "          false ||",
   },
   {
     id: "M26_BYBIT_PAIR_REMOVAL_AS_FULL_ASSET",
@@ -245,9 +247,9 @@ const MUTANTS = [
     id: "M29_ALLOW_UNTRUSTED_DOMAIN_PHISHING_VERIFIED",
     file: ruleEnginePath,
     testFile: "tests/rule-engine.test.ts",
-    description: "Disable v3.9 untrusted external domain phishing guard in quote",
-    target: "    (hasUntrustedExternalDomain(quote) ||",
-    replacement: "    (false && hasUntrustedExternalDomain(quote) ||",
+    description: "Disable v3.9/v3.10 untrusted external domain phishing guard in quote",
+    target: "  if (hasUntrustedExternalDomain(sentence)) return true;",
+    replacement: "  if (false && hasUntrustedExternalDomain(sentence)) return true;",
   },
   {
     id: "M30_ALLOW_CROSS_EVENT_OPPOSITE_REFUTED",
@@ -258,6 +260,36 @@ const MUTANTS = [
       "  if (isOppositeActionDirection && (dateContradiction || missingFromOfficial.length > 0)) {",
     replacement:
       "  if (false && isOppositeActionDirection && (dateContradiction || missingFromOfficial.length > 0)) {",
+  },
+  {
+    id: "M31_DISABLE_OKX_PERP_ALL_FUTURES_MATCH",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.10 ALL_FUTURES match for multi-perp OKX notices",
+    target:
+      '    claimedScope === "ALL_FUTURES" &&\n    officialScope === "SPECIFIC_PAIR" &&\n    officialMarketClass === "PERP_FUTURES" &&',
+    replacement:
+      '    false && claimedScope === "ALL_FUTURES" &&\n    officialScope === "SPECIFIC_PAIR" &&\n    officialMarketClass === "PERP_FUTURES" &&',
+  },
+  {
+    id: "M32_DISABLE_SENTENCE_DECOMPOSITION_EXTRA_CLAUSE",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.10 language-agnostic sentence-decomposition guard for extra unverified sentences",
+    target:
+      "          (!isBenignOperationalSentence(s) && !isCoreClaimSentence(s, claim))",
+    replacement:
+      "          false",
+  },
+  {
+    id: "M33_ALLOW_FABRICATED_XYZ_QUOTE_ON_ALL_SPOT",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.10 KNOWN_SPOT_QUOTE_CURRENCIES guard blocking fabricated /XYZ pairs",
+    target:
+      '      !claimedPairs.every((p) => KNOWN_SPOT_QUOTE_CURRENCIES.has(p.split("/")[1] ?? ""))',
+    replacement:
+      "      false",
   },
 ];
 

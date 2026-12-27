@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Download, Share2, X } from "lucide-react";
 import type { ProofReceipt, Verdict } from "@/lib/schemas";
 import {
+  buildVerifiedFieldsHeadline,
   drawPrismMarkOnCanvas,
   drawQrOnCanvas,
   extractPrimarySummaryDiff,
@@ -158,12 +159,33 @@ function drawReceiptCard(
 
   ctx.fillStyle = muted;
   ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText("INCOMING SCREENSHOT CLAIM", 64, 178);
+  ctx.fillText(
+    receipt.verdict === "VERIFIED"
+      ? "VERIFIED 6-FIELD SUMMARY"
+      : "INCOMING SCREENSHOT CLAIM",
+    64,
+    178
+  );
 
-  // Hero claim sentence with F12 hatch if tampered
+  // Hero claim sentence with F12 hatch if tampered, or 6-field summary if VERIFIED
   const tamper = splitClaimForTamper(receipt);
   ctx.font = '600 30px "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif';
-  if (tamper.tampered && ctx.measureText(receipt.claim.quote).width < 1040) {
+  if (receipt.verdict === "VERIFIED") {
+    ctx.fillStyle = ink;
+    const verifiedLines = wrapCanvasText(ctx, buildVerifiedFieldsHeadline(receipt), 1070, 2);
+    verifiedLines.forEach((line, idx) => {
+      ctx.fillText(line, 64, 214 + idx * 36);
+    });
+    ctx.fillStyle = muted;
+    ctx.font = '400 13px "JetBrains Mono", ui-monospace, monospace';
+    const quoteLine = wrapCanvasText(
+      ctx,
+      `Submitted quote (extra details unverified): "${receipt.claim.quote}"`,
+      1070,
+      1
+    )[0];
+    if (quoteLine) ctx.fillText(quoteLine, 64, 276);
+  } else if (tamper.tampered && ctx.measureText(receipt.claim.quote).width < 1040) {
     let cursorX = 64;
     const baseY = 222;
     ctx.fillStyle = ink;

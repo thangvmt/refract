@@ -3,7 +3,7 @@
 > **"Does this viral crypto exchange-listing, delisting, trading-halt, or regulator screenshot match an official primary announcement?"**
 
 - **Live Production App:** https://refract-dusky.vercel.app *(defaults to zero-cost deterministic `SNAPSHOT` replay via [`?source=snapshot`](https://refract-dusky.vercel.app/?source=snapshot))*
-- **Flagship 6/6 Live Proof (Self-Verifying, Real Bybit Webpage PNG):** [`/proof/bca04a754aa2`](https://refract-dusky.vercel.app/proof/bca04a754aa2) *(`SN64` PNG OCR, `SN22_DESEARCH` rescued discovery when direct Bybit feed returned 0 items from serverless production, `SN13` `4/12` relevant X, `SN19 #9,808,030`, blind `SN28 AGREE`, `SN75` Vault [`/verify-vault`](https://refract-dusky.vercel.app/api/proof/bca04a754aa2/verify-vault), Testnet `system.remark` `#8,746,385` [`/verify-onchain`](https://refract-dusky.vercel.app/api/proof/bca04a754aa2/verify-onchain))*
+- **Flagship 6/6 Live Proof (Self-Verifying, Real Bybit Webpage PNG):** [`/proof/bca04a754aa2`](https://refract-dusky.vercel.app/proof/bca04a754aa2) *(`SN64` PNG OCR, `SN22_DESEARCH` rescued discovery when direct Bybit feed returned 0 items from serverless production, `SN13` `4/12` token-related X posts, `SN19 #9,808,030`, blind `SN28 AGREE`, `SN75` Vault [`/verify-vault`](https://refract-dusky.vercel.app/api/proof/bca04a754aa2/verify-vault), Testnet `system.remark` `#8,746,385` [`/verify-onchain`](https://refract-dusky.vercel.app/api/proof/bca04a754aa2/verify-onchain))*
 - **Pitch Deck PDF (8 Slides):** [`docs/REFRACT_PITCH_DECK.pdf`](docs/REFRACT_PITCH_DECK.pdf) *(commercial Optical Bench v4 deck with clickable verification links, Study G erratum, and measured unit economics)*
 - **CP#2 Demo Video (`1m 53s`, V2 interface):** [Watch / Download MP4 (`v0.2.0-cp2-ready`)](https://github.com/thangvmt/refract/releases/tag/v0.2.0-cp2-ready) *(Final V3 walkthrough video `<= 90s` will be recorded next)*
 
@@ -108,7 +108,7 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 # 1. Install dependencies & configure .env.local from .env.example
 npm install
 
-# 2. Run static typecheck, lint, unit tests (107), and 30-mutant security/rule gate
+# 2. Run static typecheck, lint, unit tests (108), and 33-mutant security/rule gate
 npm run typecheck
 npm run lint
 npm test

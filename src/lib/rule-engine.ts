@@ -194,14 +194,14 @@ export function textMatchesAnyClaimAsset(
 export function normalizePair(raw: string | null): string | null {
   if (!raw) return null;
   const trimmed = raw.trim().toUpperCase();
-  const perpNoSlash = trimmed.match(/^([A-Z0-9]{2,12})PERP$/);
+  const perpNoSlash = trimmed.match(/^([A-Z0-9]{2,14})PERP$/);
   if (perpNoSlash && !["USD", "USDT", "USDC", "PERP"].includes(perpNoSlash[1])) {
     return `${perpNoSlash[1]}/PERP`;
   }
   const cleaned = trimmed
     .replace(/[\s_-]+/g, "/")
     .replace(/\/+/g, "/");
-  return /^[A-Z0-9]{2,12}\/[A-Z0-9]{2,12}$/.test(cleaned) ? cleaned : null;
+  return /^[A-Z0-9]{2,14}\/[A-Z0-9]{2,14}$/.test(cleaned) ? cleaned : null;
 }
 
 export function parseClaimPairs(
@@ -380,10 +380,10 @@ function extractPairsFromText(text: string): string[] {
     " "
   );
   const normalized = withoutDisclaimers.replace(
-    /\b([A-Za-z0-9]{2,10})\s+\/\s*([A-Za-z0-9]{2,10})\b/g,
+    /\b([A-Za-z0-9]{2,14})\s+\/\s*([A-Za-z0-9]{2,14})\b/g,
     "$1/$2"
   );
-  const matches = normalized.match(/\b[A-Za-z0-9]{2,10}\/[A-Za-z0-9]{2,10}\b/g) ?? [];
+  const matches = normalized.match(/\b[A-Za-z0-9]{2,14}\/[A-Za-z0-9]{2,14}\b/g) ?? [];
   const filtered = matches
     .filter((raw) => {
       const [rawBase, rawQuote] = raw.split("/");
@@ -493,7 +493,7 @@ function stripNonEffectiveDatePhrases(text: string): string {
   if (/\bcease\s+borrowing\s+feature\s+delisting\s+time\b/i.test(out)) {
     out = out.replace(
       new RegExp(
-        `([A-Z0-9]{2,12}\\/[A-Z0-9]{2,10})\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:,?\\s*\\d{1,2}:\\d{2}(?:\\s*[-~–]\\s*\\d{1,2}:\\d{2})?\\s*(?:\\(?UTC\\)?)?)?\\s+(${EFFECTIVE_DATE_TOKEN_SRC})`,
+        `([A-Z0-9]{2,14}\\/[A-Z0-9]{2,14})\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:,?\\s*\\d{1,2}:\\d{2}(?:\\s*[-~–]\\s*\\d{1,2}:\\d{2})?\\s*(?:\\(?UTC\\)?)?)?\\s+(${EFFECTIVE_DATE_TOKEN_SRC})`,
         "gi"
       ),
       "$1 $2"
@@ -512,7 +512,7 @@ const SLASHLESS_STOP_BASES = new Set([
 function extractAllPairsFromSegment(segment: string): string[] {
   const out = new Set<string>(extractPairsFromText(segment));
   const slashlessRe =
-    /\b([A-Za-z][A-Za-z0-9]{1,10})(USDT|USDC|BTC|ETH|BNB|FDUSD|EUR|TRY|USD)\b/g;
+    /\b([A-Za-z][A-Za-z0-9]{1,14})(USDT|USDC|BTC|ETH|BNB|FDUSD|EUR|TRY|USD)\b/g;
   for (const m of segment.matchAll(slashlessRe)) {
     const rawBase = m[1] ?? "";
     const quote = (m[2] ?? "").toUpperCase();
@@ -537,7 +537,7 @@ function recordBinding(map: Map<string, string>, key: string, iso: string): void
 }
 
 const PRIMARY_TRADING_OVERRIDE_RE =
-  /\b(?:cease\s+trading\s+on\s+all\s+spot\s+trading\s+pairs|will\s+delist\s+the\s+following\s+spot\s+trading\s+pairs|execution\s+time\s*:|trading\s+of\s+the\s+[A-Z0-9]{2,12}\/[A-Z0-9]{2,10}\s+pair\s+on\s+[A-Za-z]+\s+spot\s+will\s+cease)\b/i;
+  /\b(?:cease\s+trading\s+on\s+all\s+spot\s+trading\s+pairs|will\s+delist\s+the\s+following\s+spot\s+trading\s+pairs|execution\s+time\s*:|trading\s+of\s+the\s+[A-Z0-9]{2,14}\/[A-Z0-9]{2,14}\s+pair\s+on\s+[A-Za-z]+\s+spot\s+will\s+cease)\b/i;
 
 const ANCILLARY_SERVICE_RE =
   /\b(?:copy\s+trading|simple\s+earn|easy\s+earn|dual\s+investment|auto[- ]?invest|binance\s+pay|gift\s+card|promotion\s+period|zero\s+(?:maker\s+)?fees?|tokenizing\s+their\s+direct\s+stock|funding\s+rate\s+arbitrage\s+bot|buy\s*(?:&amp;|&)\s*sell\s+crypto|convert\s+low-?value\s+assets|vip\s+loans?|flexible\s+loans?|crypto\s+loans?|binance\s+loans?|collateral(?:ized)?\s+lending|lending\s+and\s+borrowing|suspend\s+borrowings?|cease\s+borrowings?|disable\s+borrowings?|stop\s+borrowings?|borrowing\s+on\s+the\s+aforementioned|mining\s+pool|staking|launchpool|binance\s+convert|bybit\s+convert|buy\/sell\s+and\s+convert|convert\s+market|trading\s+bots?|dca\s+bots?|spot\s+grid\s+bots?|rebalancing\s+bot|suspension\s+on\s+crypto\s+(?:deposits?|withdrawals?)|deposits?\s+(?:and\s+withdrawals?|for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer))|withdrawals?\s+(?:for|of|will\s+(?:be\s+)?(?:closed|suspended|halted|cease|end|discontinued|stopped|no\s+longer|not\s+be))|will\s+(?:suspend|close|cease|halt|discontinue|end)\s+(?:the\s+)?(?:deposits?|withdrawals?)|unified\s+trading\s+account\s+collateral|collateral\s+value\s+ratio|institutional\s+loans?|bybit\s+earn|bybit\s+savings|shark\s+fin|liquidity\s+mining)\b/i;
@@ -843,11 +843,11 @@ export function extractOfficialFieldsFromText(
       "PERPETUAL", "EXCHANGE", "TRADFI", "UNIFIED", "TOKENIZED", "STOCKS",
       "FUTURES", "CONTRACTS", "UTC", "GMT", "USD", "LOANS", "AND", "ON",
     ]);
-    const parenTitle = source.title.match(/\(([A-Z0-9]{2,10})\)/);
+    const parenTitle = source.title.match(/\(([A-Z0-9]{2,14})\)/);
     const titleVerb = source.title.match(
-      /\b(?:[Ww]ill\s+[Dd]elist|[Ww]ill\s+[Ll]ist|[Tt]o\s+[Dd]elist|[Tt]o\s+[Ll]ist|[Dd]elist|[Ll]ist|[Ll]isting\s+of|[Dd]elisting\s+of)\s+([A-Z0-9]{2,10})\b/
+      /\b(?:[Ww]ill\s+[Dd]elist|[Ww]ill\s+[Ll]ist|[Tt]o\s+[Dd]elist|[Tt]o\s+[Ll]ist|[Dd]elist|[Ll]ist|[Ll]isting\s+of|[Dd]elisting\s+of)\s+([A-Z0-9]{2,14})\b/
     );
-    const bodyParen = source.bodyText.slice(0, 600).match(/\(([A-Z0-9]{2,10})\)/);
+    const bodyParen = source.bodyText.slice(0, 600).match(/\(([A-Z0-9]{2,14})\)/);
     const candidate =
       (parenTitle?.[1] && !nonAssetStop.has(parenTitle[1]) ? parenTitle[1] : null) ??
       (titleVerb?.[1] && !nonAssetStop.has(titleVerb[1]) ? titleVerb[1] : null) ??
@@ -898,12 +898,19 @@ function buildMissingSourceOutcome(): EvaluationOutcome {
   };
 }
 
+const KNOWN_SPOT_QUOTE_CURRENCIES = new Set([
+  "USDT", "USDC", "FDUSD", "TUSD", "DAI", "USD", "BTC", "ETH", "BNB",
+  "TRY", "EUR", "BRL", "JPY", "KRW", "GBP", "AUD", "PLN", "RON", "ARS",
+  "ZAR", "UAH", "MXN", "COP", "IDR", "NGN", "AED", "SAR",
+]);
+
 function scopeCompatibility(
   claimed: ClaimFields,
   official: ClaimFields,
   detectedPairs: string[],
   claimedPairs: string[],
-  invalidPairTokens: string[]
+  invalidPairTokens: string[],
+  officialMarketClass: MarketClass = "UNKNOWN"
 ): {
   ok: boolean;
   contradictory: boolean;
@@ -929,6 +936,30 @@ function scopeCompatibility(
     claimedScope === "FULL_ASSET" &&
     officialScope === "SPECIFIC_PAIR" &&
     missingFromOfficial.length === 0
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  // P0-2 (v3.10): OKX/multi-perp notices list "TICKER/USDT perpetual futures" (SPECIFIC_PAIR)
+  // while headlines & OCR often omit quote pairs and emit ALL_FUTURES.
+  // Allow ALL_FUTURES match for same-action PERP_FUTURES notices unless a delisting quote claims "all futures".
+  const quoteClaimsAllFutures =
+    /\ball\s+futures\b|\ball\s+perpetual\s+contracts?\b|\bevery\s+perpetual\b/i.test(
+      claimed.quote ?? ""
+    );
+  if (
+    claimedScope === "ALL_FUTURES" &&
+    officialScope === "SPECIFIC_PAIR" &&
+    officialMarketClass === "PERP_FUTURES" &&
+    claimed.action === official.action &&
+    missingFromOfficial.length === 0 &&
+    !(claimed.action !== "LISTING" && quoteClaimsAllFutures)
   ) {
     return {
       ok: true,
@@ -1050,6 +1081,18 @@ function scopeCompatibility(
     claimedPairs.length > 0 &&
     missingFromOfficial.length === 0
   ) {
+    if (
+      officialPairs.size === 0 &&
+      !claimedPairs.every((p) => KNOWN_SPOT_QUOTE_CURRENCIES.has(p.split("/")[1] ?? ""))
+    ) {
+      return {
+        ok: false,
+        contradictory: false,
+        claimedDisplay: claimedPairs.join(", "),
+        officialDisplay: officialScope,
+        missingFromOfficial: [],
+      };
+    }
     return {
       ok: true,
       contradictory: false,
@@ -1288,37 +1331,120 @@ function hasUntrustedExternalDomain(quote: string): boolean {
   return false;
 }
 
+function isUnconditionalBenignWithdrawalSentence(sentence: string): boolean {
+  const mentions = /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(sentence);
+  if (!mentions) return false;
+  const benignVerb =
+    /\b(?:does\s+not\s+affect|will\s+not\s+affect|unaffected)\b[^.\n]{0,40}\b(?:deposits?|withdrawals?)\b|\b(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open\b/i.test(
+      sentence
+    );
+  const restrictionOrDuration =
+    /\b(?:for\s+(?:only\s+)?\d+|only\s+\d+|\d+\s*(?:hours?|hrs?|days?|mins?|minutes?|weeks?|months?)|until|within|before|after|then|limited|temporar|close[ds]?|halt(?:ed|ing)?|suspend(?:ed|ing)?|stop(?:ped|ping)?|ceas(?:e|ed|ing)|disabl(?:e|ed|ing)|end(?:ed|ing)?|freez(?:e|ing)|frozen|discontinu(?:e|ed|ing)|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|lose\s+access)\b/i.test(
+      sentence
+    );
+  return benignVerb && !restrictionOrDuration;
+}
+
+function splitQuoteSentences(quote: string): string[] {
+  return quote
+    .replace(/\bU\.S\./g, "U_S_")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.replace(/U_S_/g, "U.S.").trim())
+    .filter((s) => s.length >= 2);
+}
+
+function isBenignOperationalSentence(sentence: string): boolean {
+  if (
+    /\b(?:this\s+is\s+a\s+general|general\s+(?:announcement|update|notice)|products\s+and\s+services\s+referred|may\s+not\s+be\s+available\s+in\s+your\s+region|terms\s+and\s+conditions\s+apply|please\s+check\s+the\s+availability|fellow\s+binancians|dear\s+(?:okx|bybit|users)|thank\s+you\s+for\s+your\s+support|for\s+more\s+(?:details|information)|refer\s+to\s+our|published\s+on|updates?\s+will\s+cover|based\s+on\s+our\s+(?:most\s+)?recent\s+reviews?|to\s+expand\s+the\s+list\s+of\s+trading\s+choices|please\s+note|there\s+may\s+be\s+discrepancies|in\s+line\s+with\s+the\s+(?:bybit|binance|okx)\s+token\s+management|we\s+periodically\s+review)\b|^via\s+@(?:binance|okx|bybit|upbit|coinbase|kraken)\b|^source\s*:\s*@(?:binance|okx|bybit|upbit)\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:(?:all\s+)?open\s+(?:trade\s+)?orders?\s+will\s+be\s+(?:automatically\s+)?(?:removed|canceled|cancelled)|(?:please\s+)?cancel\s+(?:your\s+)?open\s+orders?|trading\s+bots?\s+(?:services?\s+)?will\s+be\s+(?:terminated|enabled|disabled|stopped)|rebalancing\s+bots?\b|spot\s+grid\s+bots?\b)\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  if (
+    isUnconditionalBenignWithdrawalSentence(sentence) ||
+    /\b(?:delisting|removal)\s+of\s+(?:a\s+specific\s+|a\s+)?(?:spot\s+)?trading\s+pair\s+does\s+not\s+affect\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isCoreClaimSentence(sentence: string, claim: ClaimFields): boolean {
+  if (
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+      sentence
+    )
+  ) {
+    return false;
+  }
+  const hasCoreVerbOrHeader =
+    /\b(?:manual\s+ocr\s+override\s*:|pair_removal|trading_halt|list|listed|listing|launch|launched|open\s+(?:spot\s+|futures\s+|perpetual\s+)?trading|opens?\s+(?:spot\s+)?trading|trading\s+will\s+(?:open|start|begin|cease|end|resume|halt)|be\s+opened\s+for\s+trading|be\s+enabled|adds?\s+(?:new|support)|resume\s+listing|delist|delisted|delisting|remove|removed|removal|cease\s+trading|will\s+end|trading\s+(?:of|for)\b.*\bwill\s+(?:end|cease)|suspend\s+trading|halt\s+trading|perpetual\s+(?:futures|contracts?)|trading\s+pairs?\s*:|delisted\s+trading\s+pairs?\s*:|new\s+spot\s+trading\s+pairs?\s*:|effective\s+date|execution\s+time|listing\s+schedule|delisting\s+schedule|simple\s+earn\b.*\bwill\s+delist|tradfi|margin)\b/i.test(
+      sentence
+    );
+  const ex = normalizeExchange(claim.exchange ?? "UNKNOWN");
+  const assets = parseClaimAssets(claim.asset ?? "UNKNOWN");
+  const mentionsAnchor =
+    (ex !== "UNKNOWN" && sentence.toUpperCase().includes(ex)) ||
+    assets.some((a) => textMatchesAssetToken(sentence, a)) ||
+    Boolean(claim.pair && sentence.toUpperCase().includes(claim.pair.toUpperCase())) ||
+    Boolean(claim.effectiveDate && sentence.includes(claim.effectiveDate)) ||
+    /\b(?:trading\s+pairs?|perpetual\s+contracts?|spot\s+trading|aforementioned)\b/i.test(sentence);
+  return hasCoreVerbOrHeader && mentionsAnchor;
+}
+
+function hasIntraSentenceUnverifiedClause(sentence: string): boolean {
+  if (hasUntrustedExternalDomain(sentence)) return true;
+  if (
+    /\b(?:every\s+exchange|all\s+exchanges|across\s+all\s+exchanges|all\s+spot\s+markets?\s+(?:for|will\s+close)|accounts?\s+(?:holding\s+[A-Z0-9]{2,14}\s+)?will\s+be\s+(?:locked|frozen|suspended|closed|banned)|cannot\s+(?:move|transfer|withdraw)\b|holders?\s+own\s+real\s+shares|backed\s+by\s+real\s+shares|failed\s+(?:a\s+)?security\s+audit|because\s+[^.!?\n]{0,80}\b(?:audit|scam|fraud|hack|rug|insolven|exploit|stolen|sec\s+sued)|dm\s+(?:support|admin|us)|transfer\s+[A-Z0-9]{2,14}\s+to\s+(?:this|a|the)\s+wallet|recovery\s+(?:address|wallet)|send\s+(?:[A-Z0-9]{2,14}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,14}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function detectClaimCompoundHazards(claim: ClaimFields): {
   assertsWithdrawalClosure: boolean;
   assertsDualMarket: boolean;
   assertsUnverifiedExtraClause: boolean;
+  unverifiedExtraSentences: string[];
 } {
   const quote = claim.quote ?? "";
-  const isTradingClaim = claim.action !== "REGULATORY_ACTION";
-  const mentionsWithdrawalOrDeposit = /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(quote);
-  const onlyBenignWithdrawalNote =
-    /\b(?:does\s+not\s+affect|will\s+not\s+affect|unaffected)\b[^.\n]{0,40}\b(?:deposits?|withdrawals?)\b|\b(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open\b/i.test(
-      quote
-    ) &&
-    !/\b(?:close[ds]?|halt(?:ed|ing)?|suspend(?:ed|ing)?|stop(?:ped|ping)?|ceas(?:e|ed|ing)|disabl(?:e|ed|ing)|end(?:ed|ing)?|freez(?:e|ing)|frozen|discontinu(?:e|ed|ing)|until|before\s+then|after\s+this\s+date|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|lose\s+access)\b/i.test(
-      quote
-    );
+  const isTradingClaim =
+    claim.action !== "REGULATORY_ACTION" && claim.action !== "UNKNOWN";
+  const sentences = splitQuoteSentences(quote);
+  const withdrawalSentences = sentences.filter((s) =>
+    /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(s)
+  );
   const assertsWithdrawalClosure =
-    isTradingClaim && mentionsWithdrawalOrDeposit && !onlyBenignWithdrawalNote;
-  const assertsDualMarket = detectClaimMarketClass(claim) === "COMPOUND";
-  const assertsUnverifiedExtraClause =
     isTradingClaim &&
-    (hasUntrustedExternalDomain(quote) ||
-      /\b(?:swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|recovery\s+address|send\s+(?:[A-Z0-9]{2,12}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|claim\s+(?:free|your\s+)?(?:reward|bonus|tokens?|airdrop))\b/i.test(
-        quote
-      ) ||
-      /\b(?:balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:frozen|locked)\s+(?:all\s+)?(?:balances?|funds?|accounts?)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,12}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
-        quote
-      ));
+    withdrawalSentences.some((s) => !isUnconditionalBenignWithdrawalSentence(s));
+  const assertsDualMarket = detectClaimMarketClass(claim) === "COMPOUND";
+  const unverifiedExtraSentences = isTradingClaim
+    ? sentences.filter(
+        (s) =>
+          hasIntraSentenceUnverifiedClause(s) ||
+          (!isBenignOperationalSentence(s) && !isCoreClaimSentence(s, claim))
+      )
+    : [];
+  const assertsUnverifiedExtraClause =
+    isTradingClaim && unverifiedExtraSentences.length > 0;
   return {
     assertsWithdrawalClosure,
     assertsDualMarket,
     assertsUnverifiedExtraClause,
+    unverifiedExtraSentences,
   };
 }
 
@@ -1463,13 +1589,21 @@ export function evaluateClaim(
     !isQuoteCurrencyMisclaimed &&
     !isAssetPairBaseMismatch;
 
+  const claimMarketClass = detectClaimMarketClass(normalizedClaim);
+  const officialMarketClass = detectMarketClass(
+    source.title,
+    source.bodyText,
+    officialClaim.scope,
+    officialClaim.action
+  );
   const actionCheck = actionContradiction(normalizedClaim.action, officialClaim.action);
   const scopeCheck = scopeCompatibility(
     normalizedClaim,
     officialClaim,
     detectedPairs,
     claimedPairs,
-    invalidPairTokens
+    invalidPairTokens,
+    officialMarketClass
   );
   const missingFromOfficial = scopeCheck.missingFromOfficial;
   const quoteMissingFromOfficial =
@@ -1489,14 +1623,6 @@ export function evaluateClaim(
         missingFromOfficial.length === 0 &&
         officialBaseAssets.has(claimedAsset)));
   const effectiveAssetMatches = assetMatches || assetMatchesBasket;
-
-  const claimMarketClass = detectClaimMarketClass(normalizedClaim);
-  const officialMarketClass = detectMarketClass(
-    source.title,
-    source.bodyText,
-    officialClaim.scope,
-    officialClaim.action
-  );
   const hasCrossProductMismatch =
     (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT") ||
@@ -1567,7 +1693,8 @@ export function evaluateClaim(
     officialClaim.scope === "ALL_SPOT" &&
     normalizedClaim.action === "DELISTING" &&
     officialClaim.action === "DELISTING" &&
-    effectiveAssetMatches;
+    effectiveAssetMatches &&
+    claimedPairs.every((p) => KNOWN_SPOT_QUOTE_CURRENCIES.has(p.split("/")[1] ?? ""));
   const pairDiffs: FieldDiff[] =
     claimedPairs.length > 0
       ? claimedPairs.map((p) => {
@@ -1721,11 +1848,11 @@ export function evaluateClaim(
     };
   }
 
-  // P0-3 (v3.9): Quote-level scope inflation guard on pair-only official notices
+  // P0-3 (v3.10): Quote-level scope inflation guard on pair-only official notices
   if (
     officialClaim.scope === "SPECIFIC_PAIR" &&
     normalizedClaim.scope === "SPECIFIC_PAIR" &&
-    /\b(?:all\s+spot(?:\s+trading)?\s+pairs?|every\s+spot\s+pair|all\s+trading\s+pairs?\s+for|delist(?:ing)?\s+[A-Z0-9]{2,12}\s+(?:completely|entirely|across\s+all\s+spot)|mọi\s+cặp\s+spot)\b/i.test(
+    /\b(?:all\s+spot(?:\s+trading)?\s+(?:pairs?|markets?)|every\s+spot\s+(?:pair|market)|all\s+markets?\s+for\s+[A-Z0-9]{2,14}|all\s+trading\s+pairs?\s+for|delist(?:ing)?\s+[A-Z0-9]{2,14}\s+(?:completely|entirely|across\s+all\s+spot)|mọi\s+cặp\s+spot)\b/i.test(
       rawClaim.quote
     )
   ) {
@@ -1739,14 +1866,47 @@ export function evaluateClaim(
     };
   }
 
-  // P0-C: Compound clause guard (never VERIFIED when claim combines withdrawal/deposit, multiple market classes, or unverified secondary claims)
+  // P0-3 (v3.10): Unverified prose quote-currency mention on LISTING notices (e.g. "Turkish lira (TRY)")
+  if (officialClaim.action === "LISTING" && officialPairs.size > 0) {
+    const officialQuotes = new Set(
+      Array.from(officialPairs).map((p) => p.split("/")[1] ?? "").filter(Boolean)
+    );
+    const proseQuoteRe =
+      /(?:against|in)\s+(?:the\s+)?(?:turkish\s+lira(?:\s*\(TRY\))?|euro(?:\s*\(EUR\))?|japanese\s+yen(?:\s*\(JPY\))?|korean\s+won(?:\s*\(KRW\))?|\b(TRY|EUR|JPY|KRW|BRL|FDUSD)\b)/gi;
+    for (const m of rawClaim.quote.matchAll(proseQuoteRe)) {
+      const whole = m[0].toLowerCase();
+      const code =
+        m[1]?.toUpperCase() ||
+        (whole.includes("turkish")
+          ? "TRY"
+          : whole.includes("euro")
+            ? "EUR"
+            : whole.includes("japanese")
+              ? "JPY"
+              : whole.includes("korean")
+                ? "KRW"
+                : "");
+      if (code && !officialQuotes.has(code)) {
+        return {
+          verdict: "UNVERIFIED",
+          verdictReason: `Fail-closed (unverified quote currency): quote references trading against ${code}, which is absent from official pairs (${officialPairsListStr}).`,
+          officialClaim,
+          fieldDiffs,
+          sourceProof,
+        };
+      }
+    }
+  }
+
+  // P0-C: Compound clause guard (never VERIFIED when claim combines withdrawal/deposit, multiple market classes, or unverified secondary sentences)
   if (hasCompoundClauseHazard) {
+    const sampleUnverified = compoundHazards.unverifiedExtraSentences[0]?.slice(0, 90);
     return {
       verdict: "UNVERIFIED",
       verdictReason: compoundHazards.assertsWithdrawalClosure
-        ? "Fail-closed (compound clause): claim asserts withdrawal/deposit status alongside trading removal; withdrawal/deposit dates require separate verification and cannot be confirmed by a single trading notice date."
+        ? "Fail-closed (compound clause): claim asserts withdrawal/deposit status or duration alongside trading removal; withdrawal/deposit schedules require separate verification."
         : compoundHazards.assertsUnverifiedExtraClause
-          ? "Fail-closed (unverified secondary claim): quote includes additional claims (e.g. token burn, airdrop, wallet-connect, or fraud/insolvency allegations) beyond verifiable exchange trading fields."
+          ? `Fail-closed (unverified extra sentence): quote contains unverified claim(s) outside the 6 structured fields${sampleUnverified ? ` ("${sampleUnverified}")` : ""}.`
           : "Fail-closed (compound clause): claim spans multiple market classes (e.g. spot and perpetual/margin); each market requires independent verification.",
       officialClaim,
       fieldDiffs,
