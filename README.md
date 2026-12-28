@@ -108,7 +108,7 @@ Every execution row in `SubnetTrace` and in the UI drawer emits one of four mutu
 # 1. Install dependencies & configure .env.local from .env.example
 npm install
 
-# 2. Run static typecheck, lint, unit tests (111), and 39-mutant security/rule gate
+# 2. Run static typecheck, lint, unit tests (113), and 42-mutant security/rule gate
 npm run typecheck
 npm run lint
 npm test

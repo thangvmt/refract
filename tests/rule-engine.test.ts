@@ -1977,7 +1977,14 @@ describe("deterministic rule engine", () => {
     const evV302Src = loadSource("sources-v3", "ev_v3_02_okx");
     expect(evaluateClaim(evV302.canonical_fields, evV302Src).verdict).toBe("REFUTED");
     expect(
-      evaluateClaim({ ...evV302.canonical_fields, effectiveDate: "2026-12-18" }, evV302Src).verdict
+      evaluateClaim(
+        {
+          ...evV302.canonical_fields,
+          effectiveDate: "2026-12-18",
+          quote: evV302.canonical_fields.quote.replace("2026-12-16", "2026-12-18"),
+        },
+        evV302Src
+      ).verdict
     ).toBe("VERIFIED");
 
     // P0-1 negative precision: wrong date on ev_22_binance GLMR must be REFUTED
@@ -3321,5 +3328,190 @@ describe("deterministic rule engine", () => {
     );
     expect(deepseekExtra.verdict).toBe("VERIFIED");
     expect(deepseekExtra.unverifiedExtraText).toEqual(["Community expects high volume."]);
+  });
+
+  it("enforces v3.13 Round 2h fixes (negation/debunk/quote consistency, OKX single-pair scope & PAIR_REMOVAL equivalence, OMGUSDT revised date, 4 lures)", () => {
+    // 1. P0-2: Negation, debunk, postpone, speculative, relist, date/exchange mismatch quotes -> UNVERIFIED
+    const negatedQuotes = [
+      "Binance will not remove CHR/BTC on 2025-12-12",
+      "Fake news: Binance will remove CHR/BTC on 2025-12-12",
+      "Binance sẽ không gỡ cặp CHR/BTC vào ngày 12/12/2025",
+      "Binance postpones the removal of CHR/BTC, originally 2025-12-12",
+      "Binance may remove CHR/BTC on 2025-12-12",
+      "Binance will relist CHR/BTC on 2025-12-12",
+      "OKX will remove CHR/BTC on 2025-12-12",
+      "Binance will remove CHR/BTC on 2025-12-20",
+    ];
+    for (const quote of negatedQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Negated/inconsistent quote should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // Positive controls preserved (no false positives on official exchange wording)
+    for (const quote of [
+      "Binance will remove CHR/BTC on 2025-12-12. Trading will no longer be supported.",
+      "Binance will remove CHR/BTC on 2025-12-12. Products may not be available in your region.",
+      "Binance will remove CHR/BTC on 2025-12-12. This removal does not affect deposits or withdrawals.",
+      "Binance sẽ gỡ cặp CHR/BTC vào ngày 12/12/2025",
+    ]) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Authentic exchange phrasing should stay VERIFIED: ${quote}`
+      ).toBe("VERIFIED");
+    }
+
+    // 2. P1: OKX single-pair spot delistings (AEON/USD & ptSPY/XP)
+    const okxAeonSrc: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/en-us/help/okx-to-delist-aeon-usd-spot-trading-pair",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to delist selected USD spot trading pair",
+      bodyText:
+        "Following our latest review, we will be delisting the following USD spot trading pair. Affected trading pair AEON/USD Execution time: We will delist the above-mentioned trading pair at 8:00 am UTC on September 30, 2026.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    const okxPtSpySrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/en-us/help/okx-announcement-on-the-delisting-of-the-exchange-os-ptspy-xp-spot-trading-pair",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX Announcement on the Delisting of the Exchange OS ptSPY/XP Spot Trading Pair",
+      bodyText:
+        "Spot trading pair ptSPY/XP Delisting time November 23, 2026, at 16:05 (UTC+8).",
+      fetchedVia: "DIRECT_HTML",
+    };
+    for (const inflatedScope of ["FULL_ASSET", "ALL_SPOT"] as const) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "AEON",
+            pair: null,
+            pairs: [],
+            scope: inflatedScope,
+            action: "DELISTING",
+            effectiveDate: "2026-09-30",
+            quote: "OKX will delist AEON on 2026-09-30.",
+          },
+          okxAeonSrc
+        ).verdict,
+        `AEON ${inflatedScope} should be REFUTED`
+      ).toBe("REFUTED");
+    }
+    for (const action of ["DELISTING", "PAIR_REMOVAL"] as const) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "AEON",
+            pair: "AEON/USD",
+            pairs: ["AEON/USD"],
+            scope: "SPECIFIC_PAIR",
+            action,
+            effectiveDate: "2026-09-30",
+            quote: "OKX will delist AEON/USD spot trading pair on 2026-09-30.",
+          },
+          okxAeonSrc
+        ).verdict,
+        `AEON/USD ${action} SPECIFIC_PAIR should be VERIFIED`
+      ).toBe("VERIFIED");
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "PTSPY",
+            pair: "PTSPY/XP",
+            pairs: ["PTSPY/XP"],
+            scope: "SPECIFIC_PAIR",
+            action,
+            effectiveDate: "2026-11-23",
+            quote: "OKX will delist ptSPY/XP spot trading pair on 2026-11-23.",
+          },
+          okxPtSpySrc
+        ).verdict,
+        `ptSPY/XP ${action} SPECIFIC_PAIR should be VERIFIED`
+      ).toBe("VERIFIED");
+    }
+
+    // 3. P2: OMGUSDT "has been revised to" & "postpone ... to"
+    const omgRevisedSrc: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/omg-revised-2025",
+      domain: "www.binance.com",
+      publishedUtc: "2025-01-20T00:00:00.000Z",
+      title: "Update on Delisting of OMGUSDT Perpetual Contract",
+      bodyText:
+        "The delisting date of OMGUSDT perpetual contract has been revised to 2025-01-31 09:00 (UTC), originally scheduled for 2025-01-25.",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "OMG",
+          pair: "OMG/USDT",
+          pairs: ["OMG/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2025-01-31",
+          quote: "Binance will delist OMG/USDT perpetual contract on 2025-01-31.",
+        },
+        omgRevisedSrc
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "OMG",
+          pair: "OMG/USDT",
+          pairs: ["OMG/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2025-01-25",
+          quote: "Binance will delist OMG/USDT perpetual contract on 2025-01-25.",
+        },
+        omgRevisedSrc
+      ).verdict
+    ).toBe("REFUTED");
+
+    const omgPostponeToSrc: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/omg-postpone-to-2025",
+      domain: "www.binance.com",
+      publishedUtc: "2025-01-20T00:00:00.000Z",
+      title: "Binance Will Postpone the Delisting of OMGUSDT Perpetual Contract",
+      bodyText:
+        "Binance will postpone the delisting of OMGUSDT perpetual contract to 2025-01-31 09:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BINANCE",
+          asset: "OMG",
+          pair: "OMG/USDT",
+          pairs: ["OMG/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2025-01-31",
+          quote: "Binance will delist OMG/USDT perpetual contract on 2025-01-31.",
+        },
+        omgPostponeToSrc
+      ).verdict
+    ).toBe("VERIFIED");
+
+    // 4 remaining P2 lures -> UNVERIFIED
+    for (const quote of [
+      "Binance will remove CHR/BTC on 2025-12-12 after the founder dumped his bag.",
+      "Regulators ordered the removal of CHR/BTC on 2025-12-12.",
+      "Binance will remove CHR/BTC on 2025-12-12 because the team abandoned it.",
+      "Binance will remove CHR/BTC on 2025-12-12 from accounts that skip KYC.",
+    ]) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `P2 lure should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
   });
 });

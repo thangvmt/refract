@@ -349,6 +349,36 @@ const MUTANTS = [
     replacement:
       "          if (false) {\n            trailingNonBlocking.push(rawClause.trim());\n          }",
   },
+  {
+    id: "M40_DISABLE_CROSS_ARTICLE_SUPERSEDING",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Disable v3.13 P0-1 cross-article superseding notice guard (GLMR/PORTO/PREDICT)",
+    target:
+      '    if (evaluation.verdict === "VERIFIED" && sourceRecord !== null) {',
+    replacement:
+      '    if (false && evaluation.verdict === "VERIFIED" && sourceRecord !== null) {',
+  },
+  {
+    id: "M41_DISABLE_QUOTE_NEGATION_DEBUNK_GUARD",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.13 P0-2 negated/debunked/postponed/speculative quote guard",
+    target:
+      "  if (quoteContradictionReason) {",
+    replacement:
+      "  if (false && quoteContradictionReason) {",
+  },
+  {
+    id: "M42_ALLOW_OKX_SINGLE_PAIR_AS_FULL_ASSET",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.13 P1 SPECIFIC_PAIR override for OKX single-pair spot delistings (AEON/USD)",
+    target:
+      '  if (\n    pairs.length > 0 &&\n    action === "DELISTING" &&\n    /\\b(?:spot\\s+)?trading\\s+pair\\b/i.test(title) &&',
+    replacement:
+      '  if (\n    false &&\n    pairs.length > 0 &&\n    action === "DELISTING" &&\n    /\\b(?:spot\\s+)?trading\\s+pair\\b/i.test(title) &&',
+  },
 ];
 
 const originals = new Map();

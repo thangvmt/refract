@@ -111,11 +111,19 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
     /\b(?:competition|reward|airdrop|funding\s+interval|risk\s+limit|tick\s+size|collateral|simple\s+earn|onchain\s+earn|dual\s+investment|dividend)\b/i.test(
       rawQuote
     );
+  const isNegatedOrPostponedQuote =
+    /\b(?:will\s+not|won't|is\s+not|does\s+not|fake\s+news|hoax|debunked|postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|se\s+khong|khong\s+go|khong\s+huy|tin\s+gia)\b/i.test(
+      rawQuote
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/gi, "d")
+    );
   if (
     exchangeFinal !== "UNKNOWN" &&
     finalAsset.trim().toUpperCase() !== "UNKNOWN" &&
     rawQuote.length > 0 &&
-    !isNonTradingHeadline
+    !isNonTradingHeadline &&
+    !isNegatedOrPostponedQuote
   ) {
     if (actionFinal === "UNKNOWN") {
       if (/\b(?:removal\s+of\s+spot\s+trading\s+pairs|will\s+remove\s+and\s+cease\s+trading)\b/i.test(rawQuote)) {
@@ -344,7 +352,7 @@ export async function extractClaimWithSn64(params: {
         {
           role: "system",
           content:
-            "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Copy uppercase ticker symbols character-for-character from the headline and body (e.g. PNUT, SOXX, ADX); verify spelling before outputting. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (exact base token/ticker claimed to be listed, delisted, or affected by the headline/body; NEVER silently replace a claimed quote currency with a pair's base token; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN; use SPECIFIC_PAIR whenever explicit slash pairs like CHR/BTC or CELO/TRY are named; use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without slash pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN), effectiveDate (YYYY-MM-DD from header Date badge, title, or listing/delisting line, ignoring deposit/withdrawal dates, else null), quote (headline plus decisive sentence). /no_think",
+            "Extract structured claim JSON from crypto announcement image/text. Output ONLY one compact JSON object immediately, zero explanation, zero <think>. Copy uppercase ticker symbols character-for-character from the headline and body (e.g. PNUT, SOXX, ADX); verify spelling before outputting. Keys: exchange (BINANCE|COINBASE|OKX|BYBIT|UPBIT|SEC|CFTC|UNKNOWN), asset (exact base token/ticker claimed to be listed, delisted, or affected by the headline/body; NEVER silently replace a claimed quote currency with a pair's base token; use CRYPTO for SEC/CFTC crypto regulatory notices), pair (e.g. CHR/BTC or null for ALL_SPOT/ALL_FUTURES/PLATFORM_WIDE), pairs (array of slash pairs if shown), scope (SPECIFIC_PAIR|ALL_SPOT|ALL_FUTURES|FULL_ASSET|PLATFORM_WIDE|UNKNOWN; use SPECIFIC_PAIR whenever explicit slash pairs like CHR/BTC or CELO/TRY are named; use ALL_SPOT ONLY if input explicitly states delisting/removing all spot trading pairs; use FULL_ASSET for token-level listing/delisting without slash pairs; use ALL_FUTURES for perpetual/futures contracts without slash pairs; use PLATFORM_WIDE for SEC/CFTC notices), action (LISTING|DELISTING|PAIR_REMOVAL|TRADING_HALT|REGULATORY_ACTION|UNKNOWN; if the input negates, debunks, denies, or postpones the trading action, e.g. 'will not remove', 'Fake news:', 'postpones', set action to UNKNOWN and keep the exact wording in quote), effectiveDate (YYYY-MM-DD from header Date badge, title, or listing/delisting line, ignoring deposit/withdrawal dates, else null), quote (headline plus decisive sentence). /no_think",
         },
         {
           role: "user",

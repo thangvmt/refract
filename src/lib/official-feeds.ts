@@ -451,11 +451,18 @@ export function scoreFeedCandidate(
   return score;
 }
 
+export const SUPERSEDING_FEED_TITLE_RE =
+  /\b(?:postpone|postponed|reschedule|rescheduled|delay|delayed|resume\s+listing|cancel|canceled|cancelled|revised)\b/i;
+
 export async function queryDirectOfficialFeeds(params: {
   claim: ClaimFields;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
-}): Promise<{ urls: string[]; trace: SubnetTraceEntry }> {
+}): Promise<{
+  urls: string[];
+  candidates?: DirectFeedCandidate[];
+  trace: SubnetTraceEntry;
+}> {
   const started = Date.now();
   const timeoutMs = params.timeoutMs ?? DEFAULT_FEED_TIMEOUT_MS;
   const fetchImpl = params.fetchImpl ?? fetch;
@@ -505,19 +512,42 @@ export async function queryDirectOfficialFeeds(params: {
     if (!dedup.has(item.url)) dedup.set(item.url, item);
   }
 
-  const ranked = [...dedup.values()]
+  const allRanked = [...dedup.values()]
     .filter((candidate) => isPrimaryAnnouncementPath(candidate.url))
     .map((candidate) => ({
       candidate,
       score: scoreFeedCandidate(candidate, params.claim),
     }))
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
+    .sort((a, b) => b.score - a.score);
+
+  const ranked = allRanked.filter((entry) => entry.score > 0).slice(0, 6);
+  const selectedUrls = new Set(ranked.map((r) => r.candidate.url));
+  const exchangeUpper = normalizeExchange(params.claim.exchange ?? "UNKNOWN");
+  const claimAssets = parseClaimAssets(params.claim.asset ?? "UNKNOWN").map((a) =>
+    a.replace(/[^A-Z0-9]/gi, "").toUpperCase()
+  );
+  const extraSuperseding: typeof ranked = [];
+  for (const entry of allRanked) {
+    if (extraSuperseding.length >= 3) break;
+    if (selectedUrls.has(entry.candidate.url)) continue;
+    if (!SUPERSEDING_FEED_TITLE_RE.test(entry.candidate.title)) continue;
+    const sameEx =
+      exchangeUpper === "UNKNOWN" ||
+      entry.candidate.sourceLabel.toUpperCase().includes(exchangeUpper);
+    const matchesAsset =
+      entry.score > 0 ||
+      claimAssets.some((sym) => textMatchesAssetToken(entry.candidate.title, sym));
+    if (sameEx && matchesAsset) {
+      selectedUrls.add(entry.candidate.url);
+      extraSuperseding.push(entry);
+    }
+  }
+  const selected = [...ranked, ...extraSuperseding];
 
   if (flat.length === 0) {
     return {
       urls: [],
+      candidates: [],
       trace: {
         netUid: null,
         name: "Direct Official Feed",
@@ -533,7 +563,8 @@ export async function queryDirectOfficialFeeds(params: {
   }
 
   return {
-    urls: ranked.map((r) => r.candidate.url),
+    urls: selected.map((r) => r.candidate.url),
+    candidates: selected.map((r) => r.candidate),
     trace: {
       netUid: null,
       name: "Direct Official Feed",
@@ -543,7 +574,7 @@ export async function queryDirectOfficialFeeds(params: {
       latencyMs: Date.now() - started,
       actualCostUsd: 0,
       payloadSha256: null,
-      role: `Queried ${flat.length} official feed items directly (${ranked.length} allowlisted candidate URLs)`,
+      role: `Queried ${flat.length} official feed items directly (${selected.length} allowlisted candidate URLs)`,
     },
   };
 }

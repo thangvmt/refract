@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { fetchOfficialSource, isAllowlistedUrl, isPrimaryAnnouncementPath } from "./allowlist";
 import { fetchFinneyBlockAnchor, SN19_BLOCKMACHINE_RPC_URL, FINNEY_RPC_URL } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
-import { queryDirectOfficialFeeds } from "./official-feeds";
+import {
+  queryDirectOfficialFeeds,
+  SUPERSEDING_FEED_TITLE_RE,
+  type DirectFeedCandidate,
+} from "./official-feeds";
 import {
   computeReceiptHash,
   detectClaimMarketClass,
@@ -10,6 +14,7 @@ import {
   evaluateClaim,
   extractOfficialFieldsFromText,
   isPayoutOrPrivateRevenueClaim,
+  normalizeExchange,
   parseClaimAssets,
   parseClaimPairs,
   textMatchesAnyClaimAsset,
@@ -79,7 +84,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.12";
+export const PIPELINE_CACHE_VERSION = "v3.13";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -391,15 +396,20 @@ export async function runVerificationPipeline(
 
   let directFeedTraceIdx = -1;
   let sn22TraceIdx = -1;
+  let queriedDirectFeeds = false;
+  let directFeedCandidates: DirectFeedCandidate[] = [];
+  const sn22HitTitles = new Map<string, string>();
 
   if (disabled.has(22)) {
     if (input.keepDirectFeedsWhenSn22Disabled && candidateUrls.length === 0) {
+      queriedDirectFeeds = true;
       const directFeedRes = await (input.directFeedsFn ?? queryDirectOfficialFeeds)({
         claim: lookupClaim,
       }).catch(() => null);
       if (directFeedRes) {
         directFeedTraceIdx = traces.length;
         traces.push(directFeedRes.trace);
+        directFeedCandidates = directFeedRes.candidates ?? [];
         for (const directUrl of directFeedRes.urls) {
           registerUrl(directUrl, "DIRECT_OFFICIAL_FEED");
         }
@@ -420,6 +430,7 @@ export async function runVerificationPipeline(
         : "Disabled via Toggle Ablation (primary source discovery off)",
     });
   } else if (candidateUrls.length === 0) {
+    queriedDirectFeeds = true;
     const [directFeedRes, sn22Res] = await Promise.all([
       (input.directFeedsFn ?? queryDirectOfficialFeeds)({ claim: lookupClaim }).catch(() => null),
       (input.sn22SearchFn ?? searchOfficialSourcesWithSn22)({
@@ -431,6 +442,7 @@ export async function runVerificationPipeline(
     if (directFeedRes) {
       directFeedTraceIdx = traces.length;
       traces.push(directFeedRes.trace);
+      directFeedCandidates = directFeedRes.candidates ?? [];
       for (const directUrl of directFeedRes.urls) {
         registerUrl(directUrl, "DIRECT_OFFICIAL_FEED");
       }
@@ -445,6 +457,9 @@ export async function runVerificationPipeline(
       );
       if (isPrimaryAnnouncementPath(normalizedHitUrl)) {
         registerUrl(normalizedHitUrl, "SN22_DESEARCH");
+        if (hit.title) {
+          sn22HitTitles.set(normalizedHitUrl, hit.title);
+        }
       }
     }
   } else {
@@ -463,6 +478,7 @@ export async function runVerificationPipeline(
   }
 
   let sourceRecord: SourceVerificationInput | null = null;
+  let pipelineEvaluation: ReturnType<typeof evaluateClaim> | null = null;
   if (candidateUrls.length > 0) {
     const assetTokens = parseClaimAssets(claim.asset)
       .map((a) => a.replace(/[^A-Za-z0-9]/g, ""))
@@ -655,6 +671,7 @@ export async function runVerificationPipeline(
     };
 
     const fetchOfficial = input.sourceFetchFn ?? fetchOfficialSource;
+    const fetchedRecords = new Map<string, SourceVerificationInput>();
     let bestScore = -999;
     for (const url of candidateUrls) {
       if (!isPrimaryAnnouncementPath(url)) continue;
@@ -668,6 +685,8 @@ export async function runVerificationPipeline(
           bodyText: fetched.bodyText,
           fetchedVia: fetched.fetchedVia,
         };
+        fetchedRecords.set(url, rec);
+        fetchedRecords.set(rec.officialUrl, rec);
         const {
           score: sc,
           penalized,
@@ -696,9 +715,198 @@ export async function runVerificationPipeline(
         // Try next allowlisted hit cleanly
       }
     }
+
+    let evaluation = evaluateClaim(claim, sourceRecord);
+
+    // P0-1 (v3.13): Cross-article superseding notice guard.
+    // Before returning VERIFIED, inspect newer postpone/reschedule/resume/cancel notices
+    // for the same exchange, asset, and market class (including when URL hint points to an older article).
+    if (evaluation.verdict === "VERIFIED" && sourceRecord !== null) {
+      const winningExchange = normalizeExchange(sourceRecord.domain);
+      const isSupportedExchange =
+        winningExchange === "BINANCE" ||
+        winningExchange === "OKX" ||
+        winningExchange === "BYBIT" ||
+        winningExchange === "UPBIT";
+      if (isSupportedExchange) {
+        const extraCheckUrls: string[] = [];
+        if (
+          directFeedCandidates.length === 0 &&
+          !queriedDirectFeeds &&
+          (Boolean(input.directFeedsFn) || !input.sourceFetchFn)
+        ) {
+          queriedDirectFeeds = true;
+          const hintFeedRes = await (input.directFeedsFn ?? queryDirectOfficialFeeds)({
+            claim: lookupClaim,
+          }).catch(() => null);
+          if (hintFeedRes) {
+            directFeedCandidates = hintFeedRes.candidates ?? [];
+            for (const u of hintFeedRes.urls) {
+              if (!extraCheckUrls.includes(u)) extraCheckUrls.push(u);
+            }
+          }
+        }
+
+        const winPubMs = sourceRecord.publishedUtc
+          ? Date.parse(sourceRecord.publishedUtc)
+          : Number.NaN;
+        const supCandidates: Array<{ url: string; isKnownSuperseding: boolean }> = [];
+        const seenSup = new Set<string>([sourceRecord.officialUrl]);
+
+        for (const cand of directFeedCandidates) {
+          if (seenSup.has(cand.url) || !isPrimaryAnnouncementPath(cand.url)) continue;
+          if (!SUPERSEDING_FEED_TITLE_RE.test(cand.title)) continue;
+          const candEx = normalizeExchange(cand.url.includes("binance") ? "binance" : cand.url.includes("okx") ? "okx" : cand.url.includes("bybit") ? "bybit" : cand.url.includes("upbit") ? "upbit" : cand.sourceLabel);
+          if (candEx !== winningExchange) continue;
+          const candPubMs = cand.publishedUtc ? Date.parse(cand.publishedUtc) : Number.NaN;
+          if (
+            Number.isFinite(winPubMs) &&
+            Number.isFinite(candPubMs) &&
+            candPubMs < winPubMs - 60_000
+          ) {
+            continue;
+          }
+          seenSup.add(cand.url);
+          supCandidates.push({ url: cand.url, isKnownSuperseding: true });
+        }
+
+        for (const [u, t] of sn22HitTitles.entries()) {
+          if (seenSup.has(u) || !isPrimaryAnnouncementPath(u)) continue;
+          if (!SUPERSEDING_FEED_TITLE_RE.test(t)) continue;
+          seenSup.add(u);
+          supCandidates.push({ url: u, isKnownSuperseding: true });
+        }
+
+        if (directFeedCandidates.length === 0) {
+          const fallbackUnfetched = [...candidateUrls, ...extraCheckUrls]
+            .filter((u) => !seenSup.has(u) && isPrimaryAnnouncementPath(u))
+            .slice(0, 4);
+          for (const u of fallbackUnfetched) {
+            seenSup.add(u);
+            supCandidates.push({ url: u, isKnownSuperseding: false });
+          }
+        }
+
+        if (supCandidates.length > 0) {
+          const sourceParsed = extractOfficialFieldsFromText(
+            sourceRecord,
+            effectiveAssetTokens[0],
+            claimedPairList
+          );
+          const sourceMarketClass = detectMarketClass(
+            sourceRecord.title,
+            sourceRecord.bodyText,
+            sourceParsed.officialClaim.scope,
+            sourceParsed.officialClaim.action
+          );
+          for (const item of supCandidates) {
+            let supRec: SourceVerificationInput | null =
+              fetchedRecords.get(item.url) ?? null;
+            if (!supRec) {
+              try {
+                const fetched = await fetchOfficial(item.url);
+                supRec = {
+                  officialUrl: fetched.officialUrl,
+                  domain: fetched.domain,
+                  publishedUtc: fetched.publishedUtc,
+                  title: fetched.title,
+                  bodyText: fetched.bodyText,
+                  fetchedVia: fetched.fetchedVia,
+                };
+                fetchedRecords.set(item.url, supRec);
+                fetchedRecords.set(supRec.officialUrl, supRec);
+              } catch {
+                if (item.isKnownSuperseding) {
+                  evaluation = {
+                    ...evaluation,
+                    verdict: "UNVERIFIED",
+                    verdictReason:
+                      "Fail-closed (superseding notice unreadable): a newer postponement, reschedule, or resume announcement exists for this asset/event but could not be retrieved.",
+                  };
+                  break;
+                }
+                continue;
+              }
+            }
+            if (!supRec) continue;
+            if (normalizeExchange(supRec.domain) !== winningExchange) continue;
+            const supMatchesAsset =
+              effectiveAssetTokens.length === 0 ||
+              textMatchesAnyClaimAsset(
+                `${supRec.title} ${supRec.bodyText}`,
+                effectiveAssetTokens,
+                claimedPairList
+              );
+            if (!supMatchesAsset) continue;
+            const supPubMs = supRec.publishedUtc
+              ? Date.parse(supRec.publishedUtc)
+              : Number.NaN;
+            if (
+              Number.isFinite(winPubMs) &&
+              Number.isFinite(supPubMs) &&
+              supPubMs < winPubMs - 60_000
+            ) {
+              continue;
+            }
+            const supParsed = extractOfficialFieldsFromText(
+              supRec,
+              effectiveAssetTokens[0],
+              claimedPairList
+            );
+            const supMarketClass = detectMarketClass(
+              supRec.title,
+              supRec.bodyText,
+              supParsed.officialClaim.scope,
+              supParsed.officialClaim.action
+            );
+            const supCrossMismatch =
+              (sourceMarketClass === "SPOT" &&
+                (supMarketClass === "PERP_FUTURES" || supMarketClass === "MARGIN")) ||
+              (sourceMarketClass === "PERP_FUTURES" &&
+                (supMarketClass === "SPOT" || supMarketClass === "MARGIN")) ||
+              (sourceMarketClass === "MARGIN" &&
+                (supMarketClass === "SPOT" || supMarketClass === "PERP_FUTURES")) ||
+              (supMarketClass === "EARN_STAKING" &&
+                sourceMarketClass !== "EARN_STAKING");
+            if (supCrossMismatch) continue;
+
+            const citesOriginal =
+              (Boolean(sourceParsed.officialClaim.effectiveDate) &&
+                supRec.bodyText.includes(sourceParsed.officialClaim.effectiveDate!)) ||
+              (sourceRecord.title.length >= 16 &&
+                supRec.bodyText
+                  .toLowerCase()
+                  .includes(sourceRecord.title.slice(0, 32).toLowerCase()));
+            const isPostponeOrReschedule =
+              supParsed.scheduleStatus.status !== "ACTIVE" &&
+              (citesOriginal ||
+                supParsed.officialClaim.action === sourceParsed.officialClaim.action ||
+                (sourceParsed.officialClaim.action === "PAIR_REMOVAL" &&
+                  supParsed.officialClaim.action === "DELISTING") ||
+                (sourceParsed.officialClaim.action === "DELISTING" &&
+                  supParsed.officialClaim.action === "PAIR_REMOVAL"));
+            const isResumeListingSupersede =
+              /\bresume\s+listing\b/i.test(supRec.title) &&
+              claim.action === "LISTING" &&
+              supParsed.officialClaim.effectiveDate !== null &&
+              supParsed.officialClaim.effectiveDate !== claim.effectiveDate;
+
+            if (isPostponeOrReschedule || isResumeListingSupersede) {
+              sourceRecord = supRec;
+              registerUrl(supRec.officialUrl, "DIRECT_OFFICIAL_FEED");
+              evaluation = evaluateClaim(claim, supRec);
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Store evaluation on outer scope via shared variable
+    pipelineEvaluation = evaluation;
   }
 
-  const evaluation = evaluateClaim(claim, sourceRecord);
+  const evaluation = pipelineEvaluation ?? evaluateClaim(claim, sourceRecord);
 
   if (evaluation.sourceProof && sourceRecord) {
     const origins = urlOrigins.get(sourceRecord.officialUrl);

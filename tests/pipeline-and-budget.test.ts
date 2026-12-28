@@ -1357,7 +1357,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v3.12");
+    expect(PIPELINE_CACHE_VERSION).toBe("v3.13");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(
@@ -1507,5 +1507,254 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     });
     expect(mismatchRes.status).toBe("MISMATCH");
     expect(mismatchRes.verified).toBe(false);
+  });
+
+  it("closes v3.13 P0-1 cross-article superseding notices (GLMR/PORTO 11/12 vs 14/12, PREDICT 30/10 vs 11/12, fetch error fail-closed)", async () => {
+    const glmrOldUrl =
+      "https://www.binance.com/en/support/announcement/detail/4ac62a4fbc444662a667fc6912feb82d";
+    const glmrNewUrl =
+      "https://www.binance.com/en/support/announcement/detail/94d1122c75c741aca623fb9aebf68c72";
+    const predictOldUrl =
+      "https://www.binance.com/en/support/announcement/detail/predict-orig-2026-10-30";
+    const predictNewUrl =
+      "https://www.binance.com/en/support/announcement/detail/predict-resume-2026-12-11";
+
+    const docs: Record<
+      string,
+      {
+        officialUrl: string;
+        domain: string;
+        publishedUtc: string;
+        title: string;
+        bodyText: string;
+        fetchedVia: "BINANCE_CMS_API";
+        httpStatus: number;
+        byteLength: number;
+      }
+    > = {
+      [glmrOldUrl]: {
+        officialUrl: glmrOldUrl,
+        domain: "www.binance.com",
+        publishedUtc: "2026-12-07T11:00:04.192Z",
+        title: "Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11",
+        bodyText:
+          "Binance Margin and Loans will delist and cease trading on all trading pairs for the following token(s) at 2026-12-11 10:00 (UTC) : Glimmer (GLMR) FC Porto (PORTO).",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 400,
+      },
+      [glmrNewUrl]: {
+        officialUrl: glmrNewUrl,
+        domain: "www.binance.com",
+        publishedUtc: "2026-12-08T08:00:01.997Z",
+        title: "Binance Margin and Loans Delisting of GLMR and PORTO Postponed to 2026-12-14",
+        bodyText:
+          "The delisting of Glimmer (GLMR) and FC Porto (PORTO) on Binance Margin and Loans, originally scheduled for 2026-12-11 10:00 (UTC), has been postponed to 2026-12-14 10:00 (UTC) and 07:00 (UTC), respectively. Please refer to the original announcement Binance Margin And Loans Will Delist GLMR, PORTO on 2026-12-11 for more details.",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 500,
+      },
+      [predictOldUrl]: {
+        officialUrl: predictOldUrl,
+        domain: "www.binance.com",
+        publishedUtc: "2026-10-29T06:00:00.000Z",
+        title: "Binance Will List Predict (PREDICT) on 2026-10-30",
+        bodyText:
+          "Binance will list Predict (PREDICT) and open trading for the PREDICT/USDT spot trading pair at 2026-10-30 10:00 (UTC).",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 350,
+      },
+      [predictNewUrl]: {
+        officialUrl: predictNewUrl,
+        domain: "www.binance.com",
+        publishedUtc: "2026-12-10T06:00:00.000Z",
+        title: "Binance Will Resume Listing of Predict (PREDICT)",
+        bodyText:
+          "The new trading start time for Predict (PREDICT) will be 2026-12-11 10:00 (UTC). New Spot Trading Pairs: PREDICT/USDT.",
+        fetchedVia: "BINANCE_CMS_API",
+        httpStatus: 200,
+        byteLength: 350,
+      },
+    };
+
+    const makeMockDirect = (cands: Array<{ url: string; title: string; publishedUtc: string }>) =>
+      async () => ({
+        urls: cands.map((c) => c.url),
+        candidates: cands.map((c) => ({ ...c, sourceLabel: "Binance CMS catalog 161" })),
+        trace: {
+          netUid: null,
+          name: "Direct Official Feed",
+          endpoint: "local://direct-official-feeds",
+          status: "LOCAL_RULE" as const,
+          httpStatus: 200,
+          latencyMs: 5,
+          actualCostUsd: 0,
+          payloadSha256: null,
+          role: "Mocked Binance feed",
+        },
+      });
+
+    const glmrFeed = makeMockDirect([
+      { url: glmrOldUrl, title: docs[glmrOldUrl].title, publishedUtc: docs[glmrOldUrl].publishedUtc },
+      { url: glmrNewUrl, title: docs[glmrNewUrl].title, publishedUtc: docs[glmrNewUrl].publishedUtc },
+    ]);
+    const predictFeed = makeMockDirect([
+      { url: predictOldUrl, title: docs[predictOldUrl].title, publishedUtc: docs[predictOldUrl].publishedUtc },
+      { url: predictNewUrl, title: docs[predictNewUrl].title, publishedUtc: docs[predictNewUrl].publishedUtc },
+    ]);
+
+    const mockFetch = async (url: string) => {
+      const hit = docs[url];
+      if (!hit) throw new Error(`unexpected URL: ${url}`);
+      return hit;
+    };
+
+    const finneyMock = async () => null;
+
+    for (const asset of ["GLMR", "PORTO"] as const) {
+      // Auto-discovery on old date 2026-12-11 -> REFUTED via newer 2026-12-14 notice
+      const oldAuto = await runVerificationPipeline({
+        mode: "LIVE",
+        byokOnly: true,
+        disabledSubnets: [13, 19, 22, 28],
+        keepDirectFeedsWhenSn22Disabled: true,
+        claimText: `Binance Margin and Loans will delist ${asset} on 2026-12-11.`,
+        claimOverride: {
+          exchange: "BINANCE",
+          asset,
+          pair: null,
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-11",
+          quote: `Binance Margin and Loans will delist ${asset} on 2026-12-11.`,
+        },
+        directFeedsFn: glmrFeed,
+        sourceFetchFn: mockFetch,
+        finneyAnchorFn: finneyMock,
+      });
+      expect(oldAuto.receipt.verdict, `${asset} 11/12 auto should be REFUTED`).toBe("REFUTED");
+      expect(oldAuto.receipt.sourceProof?.officialUrl).toBe(glmrNewUrl);
+
+      // Pinned URL hint to old article -> REFUTED via newer notice
+      const oldHint = await runVerificationPipeline({
+        mode: "LIVE",
+        byokOnly: true,
+        disabledSubnets: [13, 19, 28],
+        officialUrlHint: glmrOldUrl,
+        claimText: `Binance Margin and Loans will delist ${asset} on 2026-12-11.`,
+        claimOverride: {
+          exchange: "BINANCE",
+          asset,
+          pair: null,
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-11",
+          quote: `Binance Margin and Loans will delist ${asset} on 2026-12-11.`,
+        },
+        directFeedsFn: glmrFeed,
+        sourceFetchFn: mockFetch,
+        finneyAnchorFn: finneyMock,
+      });
+      expect(oldHint.receipt.verdict, `${asset} 11/12 urlHint should be REFUTED`).toBe("REFUTED");
+      expect(oldHint.receipt.sourceProof?.officialUrl).toBe(glmrNewUrl);
+
+      // New date 2026-12-14 -> VERIFIED
+      const newAuto = await runVerificationPipeline({
+        mode: "LIVE",
+        byokOnly: true,
+        disabledSubnets: [13, 19, 22, 28],
+        keepDirectFeedsWhenSn22Disabled: true,
+        claimText: `Binance Margin and Loans will delist ${asset} on 2026-12-14.`,
+        claimOverride: {
+          exchange: "BINANCE",
+          asset,
+          pair: null,
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-14",
+          quote: `Binance Margin and Loans will delist ${asset} on 2026-12-14.`,
+        },
+        directFeedsFn: glmrFeed,
+        sourceFetchFn: mockFetch,
+        finneyAnchorFn: finneyMock,
+      });
+      expect(newAuto.receipt.verdict, `${asset} 14/12 should be VERIFIED`).toBe("VERIFIED");
+    }
+
+    // PREDICT 2026-10-30 pinned to old URL -> REFUTED via newer Resume Listing notice
+    const predOld = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 28],
+      officialUrlHint: predictOldUrl,
+      claimText: "Binance will list PREDICT/USDT on 2026-10-30.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "PREDICT",
+        pair: "PREDICT/USDT",
+        pairs: ["PREDICT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-10-30",
+        quote: "Binance will list PREDICT/USDT on 2026-10-30.",
+      },
+      directFeedsFn: predictFeed,
+      sourceFetchFn: mockFetch,
+      finneyAnchorFn: finneyMock,
+    });
+    expect(predOld.receipt.verdict).toBe("REFUTED");
+    expect(predOld.receipt.sourceProof?.officialUrl).toBe(predictNewUrl);
+
+    // PREDICT 2026-12-11 -> VERIFIED
+    const predNew = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22, 28],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: "Binance will list PREDICT/USDT on 2026-12-11.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "PREDICT",
+        pair: "PREDICT/USDT",
+        pairs: ["PREDICT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-11",
+        quote: "Binance will list PREDICT/USDT on 2026-12-11.",
+      },
+      directFeedsFn: predictFeed,
+      sourceFetchFn: mockFetch,
+      finneyAnchorFn: finneyMock,
+    });
+    expect(predNew.receipt.verdict).toBe("VERIFIED");
+
+    // Superseding notice fetch failure (HTTP 429) -> fails closed UNVERIFIED
+    const unreadable = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22, 28],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: "Binance Margin and Loans will delist GLMR on 2026-12-11.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "GLMR",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-11",
+        quote: "Binance Margin and Loans will delist GLMR on 2026-12-11.",
+      },
+      directFeedsFn: glmrFeed,
+      sourceFetchFn: async (url: string) => {
+        if (url === glmrNewUrl) throw new Error("HTTP 429");
+        return docs[url];
+      },
+      finneyAnchorFn: finneyMock,
+    });
+    expect(unreadable.receipt.verdict).toBe("UNVERIFIED");
+    expect(unreadable.receipt.verdictReason.toLowerCase()).toContain(
+      "superseding notice unreadable"
+    );
   });
 });
