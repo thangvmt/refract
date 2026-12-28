@@ -3759,4 +3759,40 @@ describe("deterministic rule engine", () => {
       ).toBe("UNVERIFIED");
     }
   });
+
+  it("enforces v3.15.2 Round 2k P1-A and P1-B tightening (bullet dates and Vietnamese event negation)", () => {
+    const blockedQuotes = [
+      // P1-A: real dates after middle-dot / bullet / hyphen must NOT be stripped
+      "Binance will remove CHR/BTC · Dec 20",
+      "Binance will remove CHR/BTC · 20 Dec 2025",
+      "CHR/BTC removal date · December 20, 2025",
+      "Binance will remove CHR/BTC.\n• Dec 20, 2026",
+      "Binance will remove CHR/BTC. Trading ends: 10:00 - 20 Dec 2026",
+      // P1-B: Vietnamese event-level negation (thong bao / lich / dung viec go)
+      "Binance đã hủy bỏ thông báo gỡ cặp CHR/BTC ngày 12/12/2025",
+      "Lịch gỡ cặp CHR/BTC ngày 12/12/2025 đã bị hủy bỏ",
+      "Thông báo hủy niêm yết cặp CHR/BTC ngày 12/12/2025 bị hủy bỏ",
+      "Binance dừng việc gỡ cặp CHR/BTC ngày 12/12/2025",
+    ];
+    for (const quote of blockedQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `v3.15.2 P1-A/P1-B should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // Positive controls must stay VERIFIED
+    const allowedQuotes = [
+      "Binance @binance · Dec 11\nBinance will remove CHR/BTC on 2025-12-12.",
+      "Binance will remove CHR/BTC on 2025-12-12. 16:20 · 15 Dec 2026",
+      "Binance will remove CHR/BTC on 2025-12-12. 4:20 PM · Dec 15, 2026",
+      "Binance sẽ gỡ cặp CHR/BTC vào ngày 12/12/2025. Các lệnh đang mở sẽ bị hủy bỏ.",
+    ];
+    for (const quote of allowedQuotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `v3.15.2 positive control should stay VERIFIED: ${quote}`
+      ).toBe("VERIFIED");
+    }
+  });
 });

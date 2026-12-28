@@ -1835,7 +1835,7 @@ export function detectQuoteSemanticContradiction(
       return "Fail-closed (debunk/rumor quote): quote frames the claim as fake news, rumor, or denied.";
     }
     if (
-      /\b(?:will\s+not|won't|is\s+not|isn't|are\s+not|aren't|does\s+not|doesn't|did\s+not|didn't|has\s+not|hasn't|have\s+not|haven't|refuses?\s+to|never)\s+(?:be(?:ing)?\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bno\s+plans?\s+to\s+(?:delist|remove|list|halt|suspend)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:call(?:s|ed|ing)?\s+off|scraps?|scrapped|reverses?|reversed|drops?\s+plans?\s+to|on\s+hold|backtracks?(?:\s+on)?|walks?\s+back|pulls?\s+the\s+plug\s+on)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b|\b(?:rut\s+lai(?:\s+(?:ke\s+hoach|quyet\s+dinh|thong\s+bao))?|huy\s+bo\s+(?:viec\s+|ke\s+hoach\s+|quyet\s+dinh\s+)?(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|delist|list)|(?:viec|ke\s+hoach|quyet\s+dinh)\s+(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap)\s+(?:da\s+|se\s+)?(?:bi\s+)?huy\s+bo)\b/i.test(
+      /\b(?:will\s+not|won't|is\s+not|isn't|are\s+not|aren't|does\s+not|doesn't|did\s+not|didn't|has\s+not|hasn't|have\s+not|haven't|refuses?\s+to|never)\s+(?:be(?:ing)?\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bno\s+plans?\s+to\s+(?:delist|remove|list|halt|suspend)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:call(?:s|ed|ing)?\s+off|scraps?|scrapped|reverses?|reversed|drops?\s+plans?\s+to|on\s+hold|backtracks?(?:\s+on)?|walks?\s+back|pulls?\s+the\s+plug\s+on)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b|\b(?:rut\s+lai(?:\s+(?:ke\s+hoach|quyet\s+dinh|thong\s+bao|lich))?|huy\s+bo\s+(?:viec\s+|ke\s+hoach\s+|quyet\s+dinh\s+|thong\s+bao\s+|lich\s+)?(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|delist|list)|(?:viec|ke\s+hoach|quyet\s+dinh|thong\s+bao|lich)\s+(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|delist|list)[^.\n]{0,90}\b(?:da\s+|se\s+)?(?:bi\s+)?huy\s+bo|(?:dung|ngung|tam\s+dung)\s+(?:viec\s+|ke\s+hoach\s+|lich\s+)?(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}))\b/i.test(
         ascii
       )
     ) {
@@ -1873,19 +1873,14 @@ function extractExplicitDatesFromQuote(
     "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
   const anyDateTokenSrc = `(?:\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d{1,2}[-/]\\d{1,2}[-/]20\\d{2}|\\d{1,2}\\s+(?:${monthNamesSrc})\\.?\\s+20\\d{2}|(?:${monthNamesSrc})\\.?\\s+\\d{1,2},?\\s+20\\d{2}|(?:${monthNamesSrc})\\.?\\s+\\d{1,2}|\\d{1,2}\\s+(?:${monthNamesSrc})\\.?)`;
   const cleaned = text
-    // X / social timestamps with 12h or 24h clock + bullet/middle-dot separator
+    // X / social timestamps with 12h or 24h clock + middle-dot/bullet ONLY (never hyphen "-")
     .replace(
-      new RegExp(`\\b\\d{1,2}:\\d{2}(?:\\s*(?:AM|PM))?\\s*[·•\\-]\\s*${anyDateTokenSrc}\\b`, "gi"),
+      new RegExp(`\\b\\d{1,2}:\\d{2}(?:\\s*(?:AM|PM))?\\s*[·•]\\s*${anyDateTokenSrc}\\b`, "gi"),
       " "
     )
     // X timeline header dates adjacent to @handle + bullet/middle-dot
     .replace(
       new RegExp(`@[A-Za-z0-9_]{1,32}\\s*[·•]\\s*${anyDateTokenSrc}\\b`, "gi"),
-      " "
-    )
-    // Standalone bullet-prefixed social metadata date (e.g. "· Dec 11", "· 15 Dec 2026")
-    .replace(
-      new RegExp(`[·•]\\s*${anyDateTokenSrc}(?=\\s*(?:$|[·•\\n|]|[-–]\\s))`, "gi"),
       " "
     )
     .replace(
