@@ -79,7 +79,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.10";
+export const PIPELINE_CACHE_VERSION = "v3.11";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -842,6 +842,9 @@ export async function runVerificationPipeline(
     subnetTrace: traces,
     ...(finneyAnchor ? { finneyAnchor } : {}),
     ...(crossAudit ? { crossAudit } : {}),
+    ...(evaluation.unverifiedExtraText && evaluation.unverifiedExtraText.length > 0
+      ? { unverifiedExtraText: evaluation.unverifiedExtraText }
+      : {}),
   };
 
   return {

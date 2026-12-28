@@ -116,13 +116,25 @@ function ClaimReceiptView({
             {receipt.verdictReason}
           </p>
           {receipt.verdict === "VERIFIED" && (
-            <div className="mt-3 rounded border border-white/[0.09] bg-[#090A0D] px-3.5 py-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
-                Submitted quote (only the 6 structured fields above are verified)
+            <div className="mt-3 space-y-2">
+              {receipt.unverifiedExtraText && receipt.unverifiedExtraText.length > 0 && (
+                <div className="rounded border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                    Unverified extra text (not in official source)
+                  </div>
+                  <p className="mt-1 max-w-[58ch] text-xs leading-relaxed text-amber-100 break-words">
+                    {receipt.unverifiedExtraText.join(" ")}
+                  </p>
+                </div>
+              )}
+              <div className="rounded border border-white/[0.09] bg-[#090A0D] px-3.5 py-2.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
+                  Submitted quote (only the 6 structured fields above are verified)
+                </div>
+                <p className="mt-1 max-w-[58ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
+                  &ldquo;{receipt.claim.quote}&rdquo;
+                </p>
               </div>
-              <p className="mt-1 max-w-[58ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
-                &ldquo;{receipt.claim.quote}&rdquo;
-              </p>
             </div>
           )}
 

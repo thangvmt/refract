@@ -213,9 +213,9 @@ const MUTANTS = [
     id: "M25_ALLOW_SCAM_EXTRA_CLAUSE_VERIFIED",
     file: ruleEnginePath,
     testFile: "tests/rule-engine.test.ts",
-    description: "Disable v3.8/v3.10 intra-sentence unverified extra-clause guard (burn, airdrop, wallet-connect, fraud)",
-    target: "          hasIntraSentenceUnverifiedClause(s) ||",
-    replacement: "          false ||",
+    description: "Disable v3.8/v3.11 intra-sentence unverified extra-clause guard (burn, airdrop, wallet-connect, fraud, admin, 0x)",
+    target: "      let flaggedRisk = hasIntraSentenceUnverifiedClause(\n        s,\n        officialScope,\n        claim.scope\n      );",
+    replacement: "      let flaggedRisk = false;",
   },
   {
     id: "M26_BYBIT_PAIR_REMOVAL_AS_FULL_ASSET",
@@ -272,14 +272,14 @@ const MUTANTS = [
       '    false && claimedScope === "ALL_FUTURES" &&\n    officialScope === "SPECIFIC_PAIR" &&\n    officialMarketClass === "PERP_FUTURES" &&',
   },
   {
-    id: "M32_DISABLE_SENTENCE_DECOMPOSITION_EXTRA_CLAUSE",
+    id: "M32_DISABLE_SOURCE_GROUNDED_NONBLOCKING_EXTRA_TEXT",
     file: ruleEnginePath,
     testFile: "tests/rule-engine.test.ts",
-    description: "Disable v3.10 language-agnostic sentence-decomposition guard for extra unverified sentences",
+    description: "Disable v3.11 non-blocking unverifiedExtraText branch (would break '100x leverage' surfacing test)",
     target:
-      "          (!isBenignOperationalSentence(s) && !isCoreClaimSentence(s, claim))",
+      "        if (sourceContext) {\n          // Source-grounded mode (v3.11): non-risk extra prose does not break VERIFIED; surface explicitly as unverifiedExtraText\n          nonBlockingExtraText.push(s);\n        } else {",
     replacement:
-      "          false",
+      "        if (false && sourceContext) {\n          nonBlockingExtraText.push(s);\n        } else {",
   },
   {
     id: "M33_ALLOW_FABRICATED_XYZ_QUOTE_ON_ALL_SPOT",
@@ -290,6 +290,36 @@ const MUTANTS = [
       '      !claimedPairs.every((p) => KNOWN_SPOT_QUOTE_CURRENCIES.has(p.split("/")[1] ?? ""))',
     replacement:
       "      false",
+  },
+  {
+    id: "M34_DISABLE_SOURCE_GROUNDED_VERBATIM_MATCH",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.11 source-grounded verbatim sentence matcher (would break flagship PNUT & 18/18 exchange excerpts)",
+    target:
+      "  if (norm.length >= 6 && normalizedSource.includes(norm)) {",
+    replacement:
+      "  if (false && norm.length >= 6 && normalizedSource.includes(norm)) {",
+  },
+  {
+    id: "M35_DISABLE_OKX_PERPETUAL_FUTURES_DELIST_SCOPE",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.11 perpetual futures scope detection for OKX PNUTUSDT/RVNUSDT delistings",
+    target:
+      "    (/perpetual contract|perpetual futures|all futures|all perpetual|x-perp/i.test(title) ||\n      (/perpetual contract|perpetual futures|x-perp/i.test(combined) &&",
+    replacement:
+      "    (/perpetual contract|all futures|all perpetual|x-perp/i.test(title) ||\n      (/perpetual contract|x-perp/i.test(combined) &&",
+  },
+  {
+    id: "M36_DISABLE_WORD_DURATION_WITHDRAWAL_BLOCK",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.11 anchored unconditional withdrawal sentence check (would leak 'one additional business day' / 'forty-eight hours')",
+    target:
+      "  return /^(?:(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:will\\s+)?remain\\s+open(?:\\s+(?:as\\s+normal|normally))?|(?:this\\s+|the\\s+)?(?:delisting|removal|notice)?\\s*(?:does|will)\\s+not\\s+affect\\s+(?:deposits?|withdrawals?|deposits?\\s+and\\s+withdrawals?)(?:\\s+or\\s+(?:deposits?|withdrawals?))?|(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:are|will\\s+be)\\s+unaffected)$/i.test(",
+    replacement:
+      "  return /remain\\s+open|does\\s+not\\s+affect/i.test(",
   },
 ];
 

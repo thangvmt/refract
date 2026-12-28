@@ -162,6 +162,7 @@ export const ProofReceiptSchema = z.object({
   subnetTrace: z.array(SubnetTraceEntrySchema),
   finneyAnchor: FinneyAnchorSchema.nullable().optional(),
   crossAudit: CrossAuditSchema.nullable().optional(),
+  unverifiedExtraText: z.array(z.string()).optional(),
   generatedAtUtc: z.string(),
 });
 export type ProofReceipt = z.infer<typeof ProofReceiptSchema>;

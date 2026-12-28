@@ -5,7 +5,7 @@ import {
   buildDesearchQuery,
   searchOfficialSourcesWithSn22,
 } from "../src/lib/subnets/sn22-desearch";
-import { extractClaimWithSn64 } from "../src/lib/subnets/sn64-chutes";
+import { extractClaimWithSn64, parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
 
 describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
   it("runs fast primary OCR without response_format and repairs prose into strict JSON with summed cost", async () => {
@@ -101,6 +101,40 @@ describe("Engine v2: SN64 JSON repair & SN22 action-neutral search", () => {
     expect(dateFree).toContain("FET");
     expect(dateFree).toContain("perpetual");
     expect(dateFree).toContain("announcement");
+  });
+
+  it("infers LISTING and SPECIFIC_PAIR when SN64 returns UNKNOWN on explicit exchange headlines, while keeping competitions UNKNOWN (v3.11)", () => {
+    const inferred = parseChutesClaimJson(
+      JSON.stringify({
+        exchange: "OKX",
+        asset: "VT,CAT",
+        pair: "VT/USDT,CAT/USDT",
+        pairs: ["VT/USDT", "CAT/USDT"],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-21",
+        quote: "OKX to list TradFi perpetual futures for VT and CAT",
+      }),
+      ""
+    );
+    expect(inferred.action).toBe("LISTING");
+    expect(inferred.scope).toBe("SPECIFIC_PAIR");
+
+    const comp = parseChutesClaimJson(
+      JSON.stringify({
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards",
+      }),
+      ""
+    );
+    expect(comp.action).toBe("UNKNOWN");
+    expect(comp.scope).toBe("UNKNOWN");
   });
 
   it("triggers broad fallback when Tier 1 returns only promo/staking hits and ranks genuine listing first", async () => {

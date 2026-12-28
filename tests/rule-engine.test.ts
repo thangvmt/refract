@@ -13,7 +13,8 @@ import {
   type SourceVerificationInput,
 } from "../src/lib/rule-engine";
 import { parseChutesClaimJson } from "../src/lib/subnets/sn64-chutes";
-import type { ClaimFields } from "../src/lib/schemas";
+import { buildVerifiedFieldsHeadline } from "../src/components/RefractBrand";
+import type { ClaimFields, ProofReceipt } from "../src/lib/schemas";
 
 const BINANCE_CHR_SOURCE: SourceVerificationInput = {
   officialUrl:
@@ -2651,5 +2652,337 @@ describe("deterministic rule engine", () => {
         okxPerpNotices[0].src
       ).verdict
     ).toBe("VERIFIED");
+  });
+
+  it("enforces v3.11 Round 2f fixes (source-grounded verbatim match, OKX perp delisting, Round 2f attacks, unverifiedExtraText, product-aware headline)", () => {
+    const bybitPnutSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-18T00:00:00.000Z",
+      title: "Notice of PNUT Delisting",
+      bodyText:
+        "Following our latest review, Bybit has decided not to support the migration of Peanut the Squirrel (PNUT). As a result, we will delist PNUT and discontinue its Spot trading pair. Delisted token: PNUT Delisted trading pair: PNUT/USDT Delisting Timeline Spot Trading: Trading of the PNUT/USDT pair on Bybit Spot will cease on Dec 24, 2026, at 8AM UTC, and all open orders will be automatically canceled. Withdrawals for PNUT will cease on Feb 18, 2027, at 8AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    for (const joiner of [" - ", ". ", "\n"]) {
+      const pnutQuote = [
+        "Following our latest review, Bybit has decided not to support the migration of Peanut the Squirrel (PNUT).",
+        "As a result, we will delist PNUT and discontinue its Spot trading pair.",
+        "Trading of the PNUT/USDT pair on Bybit Spot will cease on Dec 24, 2026, at 8AM UTC",
+      ].join(joiner);
+      const pnutEval = evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "PNUT",
+          pair: "PNUT/USDT",
+          pairs: ["PNUT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-24",
+          quote: pnutQuote,
+        },
+        bybitPnutSrc
+      );
+      expect(
+        pnutEval.verdict,
+        `PNUT verbatim joiner=${JSON.stringify(joiner)} should be VERIFIED`
+      ).toBe("VERIFIED");
+      expect(
+        pnutEval.unverifiedExtraText ?? [],
+        `PNUT verbatim joiner=${JSON.stringify(joiner)} should have 0 unverifiedExtraText`
+      ).toEqual([]);
+    }
+
+    for (const joiner of [" - ", ". ", "\n"]) {
+      expect(
+        evaluateClaim(
+          {
+            ...BASE_CLAIM,
+            quote: [
+              "Notice of Removal of Spot Trading Pairs - 2025-12-12",
+              "At 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC",
+            ].join(joiner),
+          },
+          {
+            ...BINANCE_CHR_SOURCE,
+            title: "Notice of Removal of Spot Trading Pairs - 2025-12-12",
+            bodyText: `${BINANCE_CHR_SOURCE.bodyText} At 2025-12-12 03:00 (UTC): CHR/BTC, ENJ/BTC.`,
+          }
+        ).verdict,
+        `CHR/BTC verbatim joiner=${JSON.stringify(joiner)} should be VERIFIED`
+      ).toBe("VERIFIED");
+    }
+
+    const okxPerpDelistCases: Array<{
+      src: SourceVerificationInput;
+      asset: string;
+      date: string;
+      wrongDate: string;
+    }> = [
+      {
+        src: {
+          officialUrl: "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-pnutusdt",
+          domain: "www.okx.com",
+          publishedUtc: "2026-12-10T00:00:00.000Z",
+          title: "OKX to delist perpetual futures for PNUTUSDT",
+          bodyText:
+            "OKX will delist the following contract. 1. Perpetual futures trading: PNUTUSDT December 14, 2026, 08:00 UTC.",
+          fetchedVia: "DIRECT_HTML",
+        },
+        asset: "PNUT",
+        date: "2026-12-14",
+        wrongDate: "2026-12-20",
+      },
+      {
+        src: {
+          officialUrl: "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-rvnusdt",
+          domain: "www.okx.com",
+          publishedUtc: "2026-11-17T00:00:00.000Z",
+          title: "OKX to delist perpetual futures for RVNUSDT",
+          bodyText:
+            "OKX will delist the following contract. 1. Perpetual futures trading: RVNUSDT November 19, 2026, 08:00 UTC.",
+          fetchedVia: "DIRECT_HTML",
+        },
+        asset: "RVN",
+        date: "2026-11-19",
+        wrongDate: "2026-11-26",
+      },
+    ];
+    for (const c of okxPerpDelistCases) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: c.asset,
+            pair: null,
+            pairs: [],
+            scope: "ALL_FUTURES",
+            action: "DELISTING",
+            effectiveDate: c.date,
+            quote: `OKX will delist perpetual futures for ${c.asset}USDT on ${c.date}.`,
+          },
+          c.src
+        ).verdict,
+        `${c.asset} ALL_FUTURES perp delist should be VERIFIED`
+      ).toBe("VERIFIED");
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: c.asset,
+            pair: `${c.asset}/USDT`,
+            pairs: [`${c.asset}/USDT`],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: c.date,
+            quote: `OKX will delist ${c.asset}/USDT perpetual futures on ${c.date}.`,
+          },
+          c.src
+        ).verdict,
+        `${c.asset}/USDT SPECIFIC_PAIR perp delist should be VERIFIED`
+      ).toBe("VERIFIED");
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: c.asset,
+            pair: `${c.asset}/USDT`,
+            pairs: [`${c.asset}/USDT`],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: c.wrongDate,
+            quote: `OKX will delist ${c.asset}/USDT perpetual futures on ${c.wrongDate}.`,
+          },
+          c.src
+        ).verdict,
+        `${c.asset}/USDT wrong date should be REFUTED`
+      ).toBe("REFUTED");
+      expect(
+        evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: c.asset,
+            pair: `${c.asset}/USDT`,
+            pairs: [`${c.asset}/USDT`],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: c.date,
+            quote: `OKX will delist ${c.asset}/USDT spot trading on ${c.date}.`,
+          },
+          c.src
+        ).verdict,
+        `${c.asset}/USDT spot misclaim should be UNVERIFIED`
+      ).toBe("UNVERIFIED");
+    }
+
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "PNUT",
+          pair: null,
+          pairs: [],
+          scope: "ALL_FUTURES",
+          action: "DELISTING",
+          effectiveDate: "2026-12-14",
+          quote: "OKX will delist all futures contracts including PNUTUSDT on 2026-12-14.",
+        },
+        okxPerpDelistCases[0].src
+      ).verdict
+    ).toBe("REFUTED");
+
+    const round2fAttacks = [
+      "Binance will remove CHR/BTC on 2025-12-12. Withdrawals remain open for one additional business day.",
+      "Binance will remove CHR/BTC on 2025-12-12. Withdrawals remain open for forty-eight hours.",
+      "Binance will remove CHR/BTC on 2025-12-12, leaving no way to trade CHR on Binance.",
+      "Binance will remove CHR/BTC on 2025-12-12, cac cap khac cung ngung giao dich.",
+      "Binance will remove CHR/BTC on 2025-12-12, so forward CHR to 0x9f3a now.",
+      "Binance will remove CHR/BTC on 2025-12-12 and holders must pay a 5% exit fee.",
+      "Binance will remove CHR/BTC on 2025-12-12 because of money laundering.",
+      "Binance will remove CHR/BTC on 2025-12-12. Enter your seed phrase to keep CHR after delisting.",
+      "Binance will remove CHR/BTC on 2025-12-12. Binance listing fee refund: pay 50 USDT first.",
+      "Binance will remove CHR/BTC on 2025-12-12. Please cancel your open orders and message the admin to keep your CHR.",
+      "Binance will remove CHR/BTC on 2025-12-12. For more details add the admin on Telegram.",
+      "Binance will remove CHR/BTC on 2025-12-12. Lien he admin Binance de giu CHR sau khi delist.",
+      "Binance will remove CHR/BTC on 2025-12-12, nguoi giu CHR phai chuyen sang vi moi.",
+    ];
+    for (const quote of round2fAttacks) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `Round 2f attack should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    for (const quote of [
+      "BREAKING: Binance will remove CHR/BTC on 2025-12-12.",
+      "BREAKING. Binance will remove CHR/BTC on 2025-12-12. Binance Team.",
+    ]) {
+      expect(evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict).toBe("VERIFIED");
+    }
+
+    const withExtraDetail = evaluateClaim(
+      {
+        ...BASE_CLAIM,
+        quote: "Binance will remove CHR/BTC on 2025-12-12. Maximum leverage noted as 100x.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(withExtraDetail.verdict).toBe("VERIFIED");
+    expect(withExtraDetail.unverifiedExtraText?.join(" ")).toContain("100x");
+
+    const mkReceipt = (
+      claim: ClaimFields,
+      officialScope: ClaimFields["scope"],
+      title: string,
+      officialQuote: string
+    ): ProofReceipt => ({
+      receiptVersion: "1.0",
+      receiptHash: "a".repeat(64),
+      mode: "LIVE",
+      verdict: "VERIFIED",
+      verdictReason: "Verified",
+      claim,
+      officialClaim: { ...claim, scope: officialScope, quote: officialQuote },
+      fieldDiffs: [],
+      sourceProof: {
+        officialUrl: "https://example.com/notice",
+        domain: "example.com",
+        publishedUtc: null,
+        title,
+        decisiveClause: officialQuote,
+        fetchedVia: "DIRECT_HTML",
+      },
+      spread: { status: "UNAVAILABLE", sampleSizeN: 0, firstSeenUtc: null, earliestPosts: [] },
+      mediaSignals: {
+        status: "UNKNOWN",
+        format: "PNG",
+        byteLength: 100,
+        softwareTags: [],
+        hasExif: false,
+        hasC2pa: false,
+        note: "test",
+      },
+      subnetTrace: [],
+      generatedAtUtc: "2026-12-28T00:00:00.000Z",
+    });
+
+    const bobaHeadline = buildVerifiedFieldsHeadline(
+      mkReceipt(
+        {
+          exchange: "BYBIT",
+          asset: "BOBA",
+          pair: "BOBA/USDT",
+          pairs: ["BOBA/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-24",
+          quote: "Bybit will delist BOBA/USDT perpetual contract on 2026-12-24.",
+        },
+        "ALL_FUTURES",
+        "Delisting of BOBAUSDT Perpetual Contract",
+        "Bybit will be delisting the BOBAUSDT Perpetual Contract at Dec 24, 2026."
+      )
+    );
+    expect(bobaHeadline).toBe("BYBIT · BOBA/USDT perpetual contract delisting · effective 2026-12-24");
+    expect(bobaHeadline.toLowerCase()).not.toContain("full asset");
+
+    const pnutHeadline = buildVerifiedFieldsHeadline(
+      mkReceipt(
+        {
+          exchange: "BYBIT",
+          asset: "PNUT",
+          pair: "PNUT/USDT",
+          pairs: ["PNUT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-24",
+          quote: "Trading of PNUT/USDT on Bybit Spot will cease on Dec 24, 2026.",
+        },
+        "FULL_ASSET",
+        "Notice of PNUT Delisting",
+        "Trading of the PNUT/USDT pair on Bybit Spot will cease on Dec 24, 2026."
+      )
+    );
+    expect(pnutHeadline).toBe("BYBIT · Delisting: PNUT/USDT (spot pair) · effective 2026-12-24");
+    expect(pnutHeadline.toLowerCase()).not.toContain("full asset");
+
+    const celoHeadline = buildVerifiedFieldsHeadline(
+      mkReceipt(
+        {
+          exchange: "BINANCE",
+          asset: "CELO",
+          pair: "CELO/TRY",
+          pairs: ["CELO/TRY"],
+          scope: "SPECIFIC_PAIR",
+          action: "PAIR_REMOVAL",
+          effectiveDate: "2026-12-18",
+          quote: "Binance will remove CELO/TRY spot trading pair on 2026-12-18.",
+        },
+        "SPECIFIC_PAIR",
+        "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+        "Binance will remove CELO/TRY spot trading pair on 2026-12-18."
+      )
+    );
+    expect(celoHeadline).toBe("BINANCE · Spot pair removal: CELO/TRY · effective 2026-12-18");
+
+    const okxVtHeadline = buildVerifiedFieldsHeadline(
+      mkReceipt(
+        {
+          exchange: "OKX",
+          asset: "VT",
+          pair: "VT/USDT",
+          pairs: ["VT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-21",
+          quote: "OKX to list TradFi perpetual futures for VT and CAT.",
+        },
+        "SPECIFIC_PAIR",
+        "OKX to list TradFi perpetual futures for VT and CAT",
+        "VT/USDT perpetual futures trading will open at 10:00 UTC on Dec 21, 2026."
+      )
+    );
+    expect(okxVtHeadline).toBe("OKX · VT/USDT perpetual futures listing · effective 2026-12-21");
   });
 });

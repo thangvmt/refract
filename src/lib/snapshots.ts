@@ -451,6 +451,12 @@ export function runSnapshotReplay(params: {
     spread: OFFLINE_UNAVAILABLE_SPREAD,
     mediaSignals: scenario.mediaSignals,
     subnetTrace,
+    ...(!sn64Disabled &&
+    !sn22Disabled &&
+    evaluation.unverifiedExtraText &&
+    evaluation.unverifiedExtraText.length > 0
+      ? { unverifiedExtraText: evaluation.unverifiedExtraText }
+      : {}),
   };
 
   return ProofReceiptSchema.parse({

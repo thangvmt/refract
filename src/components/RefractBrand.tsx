@@ -190,7 +190,7 @@ export function humanizeEnumValue(value: string | null): string {
     case "PAIR_REMOVAL":
       return "Spot pair removal";
     case "DELISTING":
-      return "Full asset delisting";
+      return "Delisting";
     case "LISTING":
       return "New trading listing";
     case "TRADING_HALT":
@@ -208,6 +208,7 @@ export function humanizeEnumValue(value: string | null): string {
 
 export function buildVerifiedFieldsHeadline(receipt: ProofReceipt): string {
   const { exchange, asset, pair, pairs, scope, action, effectiveDate } = receipt.claim;
+  const ex = exchange.toUpperCase();
   const pairLabel =
     pairs && pairs.length > 0
       ? pairs.join(", ")
@@ -216,10 +217,64 @@ export function buildVerifiedFieldsHeadline(receipt: ProofReceipt): string {
         : asset && asset !== "UNKNOWN"
           ? asset
           : "Unspecified";
-  const actionLabel = humanizeEnumValue(action);
-  const scopeLabel = humanizeEnumValue(scope);
-  const datePart = effectiveDate ? `, effective ${effectiveDate}` : "";
-  return `${exchange} · ${actionLabel}: ${pairLabel} (${scopeLabel}${datePart})`;
+  const datePart = effectiveDate ? ` · effective ${effectiveDate}` : "";
+  const officialScope = receipt.officialClaim?.scope ?? scope;
+  const sourceTitle = receipt.sourceProof?.title ?? "";
+  const sourceText = `${sourceTitle} ${receipt.officialClaim?.quote ?? ""}`;
+
+  const isPerp =
+    officialScope === "ALL_FUTURES" ||
+    /\bperpetual\b|\bfutures\b|\bx-perp\b/i.test(sourceTitle);
+  const isMargin =
+    !isPerp &&
+    /\bmargin\b/i.test(sourceTitle) &&
+    !/\bspot\b/i.test(sourceTitle);
+  const isSpot =
+    !isPerp &&
+    !isMargin &&
+    (officialScope === "ALL_SPOT" ||
+      action === "PAIR_REMOVAL" ||
+      /\bspot\b/i.test(sourceText));
+
+  if (isPerp) {
+    const noun =
+      action === "DELISTING"
+        ? "perpetual contract delisting"
+        : action === "LISTING"
+          ? "perpetual futures listing"
+          : action === "TRADING_HALT"
+            ? "perpetual trading halt"
+            : `perpetual ${action.replace(/_/g, " ").toLowerCase()}`;
+    return `${ex} · ${pairLabel} ${noun}${datePart}`;
+  }
+  if (isMargin) {
+    const noun =
+      action === "DELISTING"
+        ? "margin delisting"
+        : action === "LISTING"
+          ? "margin listing"
+          : `margin ${action.replace(/_/g, " ").toLowerCase()}`;
+    return `${ex} · ${pairLabel} ${noun}${datePart}`;
+  }
+  if (action === "PAIR_REMOVAL") {
+    return `${ex} · Spot pair removal: ${pairLabel}${datePart}`;
+  }
+  if (action === "DELISTING" && scope === "SPECIFIC_PAIR" && isSpot) {
+    return `${ex} · Delisting: ${pairLabel} (spot pair)${datePart}`;
+  }
+  if (action === "DELISTING" && officialScope === "ALL_SPOT") {
+    return `${ex} · Spot delisting: ${pairLabel} (all spot pairs)${datePart}`;
+  }
+  if (action === "DELISTING" && officialScope === "FULL_ASSET" && scope !== "SPECIFIC_PAIR") {
+    return `${ex} · Delisting: ${pairLabel} (full asset)${datePart}`;
+  }
+  if (action === "LISTING") {
+    return `${ex} · ${isSpot ? "Spot listing" : "Listing"}: ${pairLabel}${datePart}`;
+  }
+  if (action === "REGULATORY_ACTION") {
+    return `${ex} · Regulatory notice: ${pairLabel}${datePart}`;
+  }
+  return `${ex} · ${humanizeEnumValue(action)}: ${pairLabel}${datePart}`;
 }
 
 export interface ClaimTamperSpan {

@@ -176,14 +176,13 @@ function drawReceiptCard(
     verifiedLines.forEach((line, idx) => {
       ctx.fillText(line, 64, 214 + idx * 36);
     });
-    ctx.fillStyle = muted;
+    const hasExtra = Boolean(receipt.unverifiedExtraText && receipt.unverifiedExtraText.length > 0);
+    ctx.fillStyle = hasExtra ? (isPaper ? "#92400E" : "#FCD34D") : muted;
     ctx.font = '400 13px "JetBrains Mono", ui-monospace, monospace';
-    const quoteLine = wrapCanvasText(
-      ctx,
-      `Submitted quote (extra details unverified): "${receipt.claim.quote}"`,
-      1070,
-      1
-    )[0];
+    const noteText = hasExtra
+      ? `UNVERIFIED EXTRA TEXT: ${receipt.unverifiedExtraText!.join(" ")}`
+      : `Submitted quote (extra details unverified): "${receipt.claim.quote}"`;
+    const quoteLine = wrapCanvasText(ctx, noteText, 1070, 1)[0];
     if (quoteLine) ctx.fillText(quoteLine, 64, 276);
   } else if (tamper.tampered && ctx.measureText(receipt.claim.quote).width < 1040) {
     let cursorX = 64;

@@ -27,6 +27,7 @@ export interface EvaluationOutcome {
   officialClaim: ClaimFields | null;
   fieldDiffs: FieldDiff[];
   sourceProof: SourceProof | null;
+  unverifiedExtraText?: string[];
 }
 
 const EXCHANGE_ALIASES: Record<string, string> = {
@@ -348,8 +349,8 @@ function detectScopeFromOfficialText(
   }
   if (
     !/\bmargin\b/i.test(title) &&
-    (/perpetual contract|all futures|all perpetual|x-perp/i.test(title) ||
-      (/perpetual contract|x-perp/i.test(combined) &&
+    (/perpetual contract|perpetual futures|all futures|all perpetual|x-perp/i.test(title) ||
+      (/perpetual contract|perpetual futures|x-perp/i.test(combined) &&
         !/\bspot trading\b|\bmargin\b/i.test(bodyText.slice(0, 350)))) &&
     pairs.length === 0
   ) {
@@ -763,7 +764,10 @@ export function extractOfficialFieldsFromText(
 
   // Extract slashless pairs like PTBUSDT (futures) or A8USDT,ZKJUSDT,xKOUSDC (spot trading pairs lists)
   const slashlessPairs: string[] = [];
-  if (prelimScope === "ALL_FUTURES" || /\btrading pairs?\b|\bpair\(s\)\b/i.test(combined)) {
+  if (
+    prelimScope === "ALL_FUTURES" ||
+    /\btrading pairs?\b|\bpair\(s\)\b|\bperpetual\s+futures\b/i.test(combined)
+  ) {
     const contractMatches =
       combined.match(/\b([A-Za-z0-9]{2,14})(USDT|USDC|BTC|ETH|BNB|TRY|USD|PERP)\b/g) ?? [];
     for (const tok of contractMatches) {
@@ -1331,18 +1335,42 @@ function hasUntrustedExternalDomain(quote: string): boolean {
   return false;
 }
 
+function normalizeForSourceMatch(text: string): string {
+  return text
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#x27;|&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .toLowerCase()
+    .replace(/\b(\d{1,2}):00\s*(am|pm)\b/gi, "$1$2")
+    .replace(/\b([a-z0-9]{2,14})\s*\/\s*([a-z0-9]{2,14})\b/gi, "$1$2")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isSentenceGroundedInSource(sentence: string, normalizedSource: string): boolean {
+  if (!normalizedSource) return false;
+  const norm = normalizeForSourceMatch(sentence);
+  if (norm.length >= 6 && normalizedSource.includes(norm)) {
+    return true;
+  }
+  // Support excerpts stitched with " - " or " : " (e.g. "Title - Decisive clause")
+  const dashParts = sentence
+    .split(/\s+[-–:]\s+/)
+    .map((p) => normalizeForSourceMatch(p))
+    .filter((p) => p.length >= 6);
+  if (dashParts.length >= 2 && dashParts.every((p) => normalizedSource.includes(p))) {
+    return true;
+  }
+  return false;
+}
+
 function isUnconditionalBenignWithdrawalSentence(sentence: string): boolean {
-  const mentions = /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(sentence);
-  if (!mentions) return false;
-  const benignVerb =
-    /\b(?:does\s+not\s+affect|will\s+not\s+affect|unaffected)\b[^.\n]{0,40}\b(?:deposits?|withdrawals?)\b|\b(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open\b/i.test(
-      sentence
-    );
-  const restrictionOrDuration =
-    /\b(?:for\s+(?:only\s+)?\d+|only\s+\d+|\d+\s*(?:hours?|hrs?|days?|mins?|minutes?|weeks?|months?)|until|within|before|after|then|limited|temporar|close[ds]?|halt(?:ed|ing)?|suspend(?:ed|ing)?|stop(?:ped|ping)?|ceas(?:e|ed|ing)|disabl(?:e|ed|ing)|end(?:ed|ing)?|freez(?:e|ing)|frozen|discontinu(?:e|ed|ing)|no\s+withdrawals?|no\s+longer|not\s+be\s+supported|lose\s+access)\b/i.test(
-      sentence
-    );
-  return benignVerb && !restrictionOrDuration;
+  const clean = sentence.trim().replace(/[.!]+$/, "").trim();
+  return /^(?:(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open(?:\s+(?:as\s+normal|normally))?|(?:this\s+|the\s+)?(?:delisting|removal|notice)?\s*(?:does|will)\s+not\s+affect\s+(?:deposits?|withdrawals?|deposits?\s+and\s+withdrawals?)(?:\s+or\s+(?:deposits?|withdrawals?))?|(?:deposits?\s+and\s+)?withdrawals?\s+(?:are|will\s+be)\s+unaffected)$/i.test(
+    clean
+  );
 }
 
 function splitQuoteSentences(quote: string): string[] {
@@ -1355,8 +1383,8 @@ function splitQuoteSentences(quote: string): string[] {
 
 function isBenignOperationalSentence(sentence: string): boolean {
   if (
-    /\b(?:this\s+is\s+a\s+general|general\s+(?:announcement|update|notice)|products\s+and\s+services\s+referred|may\s+not\s+be\s+available\s+in\s+your\s+region|terms\s+and\s+conditions\s+apply|please\s+check\s+the\s+availability|fellow\s+binancians|dear\s+(?:okx|bybit|users)|thank\s+you\s+for\s+your\s+support|for\s+more\s+(?:details|information)|refer\s+to\s+our|published\s+on|updates?\s+will\s+cover|based\s+on\s+our\s+(?:most\s+)?recent\s+reviews?|to\s+expand\s+the\s+list\s+of\s+trading\s+choices|please\s+note|there\s+may\s+be\s+discrepancies|in\s+line\s+with\s+the\s+(?:bybit|binance|okx)\s+token\s+management|we\s+periodically\s+review)\b|^via\s+@(?:binance|okx|bybit|upbit|coinbase|kraken)\b|^source\s*:\s*@(?:binance|okx|bybit|upbit)\b/i.test(
-      sentence
+    /\b(?:this\s+is\s+a\s+general|general\s+(?:announcement|update|notice)|products\s+and\s+services\s+referred|may\s+not\s+be\s+available\s+in\s+your\s+region|terms\s+and\s+conditions\s+apply|please\s+check\s+the\s+availability|fellow\s+binancians|dear\s+(?:okx|bybit|users)|thank\s+you\s+for\s+your\s+support|for\s+more\s+(?:details|information)|refer\s+to\s+our|published\s+on|updates?\s+will\s+cover|based\s+on\s+our\s+(?:most\s+)?recent\s+reviews?|to\s+expand\s+the\s+list\s+of\s+trading\s+choices|please\s+note|there\s+may\s+be\s+discrepancies|in\s+line\s+with\s+the\s+(?:bybit|binance|okx)\s+token\s+management|we\s+periodically\s+review)\b|^via\s+@(?:binance|okx|bybit|upbit|coinbase|kraken)\b|^source\s*:\s*@(?:binance|okx|bybit|upbit)\b|^(?:breaking|alert|update)\s*:?$|^binance\s+team\b|^okx\s+team\b|^bybit\s+team\b/i.test(
+      sentence.trim()
     )
   ) {
     return true;
@@ -1403,10 +1431,43 @@ function isCoreClaimSentence(sentence: string, claim: ClaimFields): boolean {
   return hasCoreVerbOrHeader && mentionsAnchor;
 }
 
-function hasIntraSentenceUnverifiedClause(sentence: string): boolean {
+function hasIntraSentenceUnverifiedClause(
+  sentence: string,
+  officialScope: ClaimScope = "UNKNOWN",
+  claimScope: ClaimScope = "UNKNOWN"
+): boolean {
   if (hasUntrustedExternalDomain(sentence)) return true;
+  if (/\b0x[a-f0-9]{4,40}\b/i.test(sentence)) return true;
+  if (/\b(?:bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}\b/.test(sentence)) return true;
   if (
-    /\b(?:every\s+exchange|all\s+exchanges|across\s+all\s+exchanges|all\s+spot\s+markets?\s+(?:for|will\s+close)|accounts?\s+(?:holding\s+[A-Z0-9]{2,14}\s+)?will\s+be\s+(?:locked|frozen|suspended|closed|banned)|cannot\s+(?:move|transfer|withdraw)\b|holders?\s+own\s+real\s+shares|backed\s+by\s+real\s+shares|failed\s+(?:a\s+)?security\s+audit|because\s+[^.!?\n]{0,80}\b(?:audit|scam|fraud|hack|rug|insolven|exploit|stolen|sec\s+sued)|dm\s+(?:support|admin|us)|transfer\s+[A-Z0-9]{2,14}\s+to\s+(?:this|a|the)\s+wallet|recovery\s+(?:address|wallet)|send\s+(?:[A-Z0-9]{2,14}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,14}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|airdrop|connect\s+(?:your\s+)?wallet|kết\s+nối\s+ví|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+      sentence
+    ) ||
+    /\b(?:lien\s+he|hoan\s+tien|khoi\s+phuc|cap\s+khac|giao\s+dich|vi\s+moi|nguoi\s+giu|phai\s+chuyen|cung\s+ngung)\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  if (
+    (officialScope === "SPECIFIC_PAIR" || officialScope === "UNKNOWN") &&
+    /\b(?:leaving\s+no\s+way\s+to\s+trade|no\s+other\s+(?:way|pairs?)\s+to\s+trade|cannot\s+be\s+traded\s+anywhere|all\s+other\s+pairs?\s+(?:also\s+)?(?:close|stop|cease|end|halt))\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  if (
+    (officialScope === "SPECIFIC_PAIR" || officialScope === "UNKNOWN") &&
+    claimScope === "SPECIFIC_PAIR" &&
+    /\b(?:all\s+spot(?:\s+trading)?\s+(?:pairs?|markets?)|every\s+spot\s+(?:pair|market)|all\s+markets?\s+for\s+[A-Z0-9]{2,14}|all\s+trading\s+pairs?\s+for|delist(?:ing)?\s+[A-Z0-9]{2,14}\s+(?:completely|entirely|across\s+all\s+spot))\b/i.test(
+      sentence
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:seed\s+phrase|private\s+key|recovery\s+phrase|mnemonic|exit\s+fee|listing\s+fee\s+refund|pay\s+\d+(?:\.\d+)?%?\s*(?:usdt|usdc|btc|eth|fee|tax)|(?:message|contact|add|dm|reach\s+out\s+to)\s+(?:the\s+|our\s+)?(?:admin|support|moderator|mod)\b|on\s+telegram|forward\s+[A-Z0-9]{2,14}\s+to\b|money\s+laundering|ceo\s+resigned|founder\s+resigned|stepped\s+down|subpoena|every\s+exchange|all\s+exchanges|across\s+all\s+exchanges|accounts?\s+(?:holding\s+[A-Z0-9]{2,14}\s+)?will\s+be\s+(?:locked|frozen|suspended|closed|banned)|cannot\s+(?:move|transfer|withdraw)\b|holders?\s+own\s+real\s+shares|backed\s+by\s+real\s+shares|failed\s+(?:a\s+)?security\s+audit|because\s+[^.!?\n]{0,80}\b(?:audit|scam|fraud|hack|rug|insolven|exploit|stolen|money\s+laundering|sec\s+sued)|transfer\s+[A-Z0-9]{2,14}\s+to\s+(?:this|a|the)\s+wallet|recovery\s+(?:address|wallet)|send\s+(?:[A-Z0-9]{2,14}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,14}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|airdrop|connect\s+(?:your\s+)?wallet|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
       sentence
     )
   ) {
@@ -1415,30 +1476,73 @@ function hasIntraSentenceUnverifiedClause(sentence: string): boolean {
   return false;
 }
 
-export function detectClaimCompoundHazards(claim: ClaimFields): {
+export function detectClaimCompoundHazards(
+  claim: ClaimFields,
+  sourceContext?: { title: string; bodyText: string; officialScope?: ClaimScope }
+): {
   assertsWithdrawalClosure: boolean;
   assertsDualMarket: boolean;
   assertsUnverifiedExtraClause: boolean;
   unverifiedExtraSentences: string[];
+  nonBlockingExtraText: string[];
 } {
   const quote = claim.quote ?? "";
   const isTradingClaim =
     claim.action !== "REGULATORY_ACTION" && claim.action !== "UNKNOWN";
+  const normalizedSource = sourceContext
+    ? normalizeForSourceMatch(`${sourceContext.title} ${sourceContext.bodyText}`)
+    : "";
+  const officialScope = sourceContext?.officialScope ?? "UNKNOWN";
   const sentences = splitQuoteSentences(quote);
-  const withdrawalSentences = sentences.filter((s) =>
+  const ungroundedSentences = normalizedSource
+    ? sentences.filter((s) => !isSentenceGroundedInSource(s, normalizedSource))
+    : sentences;
+
+  const withdrawalSentences = ungroundedSentences.filter((s) =>
     /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(s)
   );
   const assertsWithdrawalClosure =
     isTradingClaim &&
     withdrawalSentences.some((s) => !isUnconditionalBenignWithdrawalSentence(s));
   const assertsDualMarket = detectClaimMarketClass(claim) === "COMPOUND";
-  const unverifiedExtraSentences = isTradingClaim
-    ? sentences.filter(
-        (s) =>
-          hasIntraSentenceUnverifiedClause(s) ||
-          (!isBenignOperationalSentence(s) && !isCoreClaimSentence(s, claim))
-      )
-    : [];
+
+  const unverifiedExtraSentences: string[] = [];
+  const nonBlockingExtraText: string[] = [];
+
+  if (isTradingClaim) {
+    for (const s of ungroundedSentences) {
+      let flaggedRisk = hasIntraSentenceUnverifiedClause(
+        s,
+        officialScope,
+        claim.scope
+      );
+      if (!flaggedRisk) {
+        const trailingClauses = s.split(/,\s+(?=[a-z])/).slice(1);
+        for (const clause of trailingClauses) {
+          if (
+            (!normalizedSource || !isSentenceGroundedInSource(clause, normalizedSource)) &&
+            hasIntraSentenceUnverifiedClause(clause, officialScope, claim.scope)
+          ) {
+            flaggedRisk = true;
+            break;
+          }
+        }
+      }
+      if (flaggedRisk) {
+        unverifiedExtraSentences.push(s);
+        continue;
+      }
+      if (!isBenignOperationalSentence(s) && !isCoreClaimSentence(s, claim)) {
+        if (sourceContext) {
+          // Source-grounded mode (v3.11): non-risk extra prose does not break VERIFIED; surface explicitly as unverifiedExtraText
+          nonBlockingExtraText.push(s);
+        } else {
+          unverifiedExtraSentences.push(s);
+        }
+      }
+    }
+  }
+
   const assertsUnverifiedExtraClause =
     isTradingClaim && unverifiedExtraSentences.length > 0;
   return {
@@ -1446,6 +1550,7 @@ export function detectClaimCompoundHazards(claim: ClaimFields): {
     assertsDualMarket,
     assertsUnverifiedExtraClause,
     unverifiedExtraSentences,
+    nonBlockingExtraText,
   };
 }
 
@@ -1639,7 +1744,11 @@ export function evaluateClaim(
     (claimMarketClass === "EARN_STAKING" &&
       officialMarketClass !== "EARN_STAKING" &&
       normalizedClaim.action !== "UNKNOWN");
-  const compoundHazards = detectClaimCompoundHazards(normalizedClaim);
+  const compoundHazards = detectClaimCompoundHazards(normalizedClaim, {
+    title: source.title,
+    bodyText: source.bodyText,
+    officialScope: officialClaim.scope,
+  });
   const hasCompoundClauseHazard =
     compoundHazards.assertsWithdrawalClosure ||
     compoundHazards.assertsDualMarket ||
@@ -1849,7 +1958,7 @@ export function evaluateClaim(
     };
   }
 
-  // P0-3 (v3.10): Quote-level scope inflation guard on pair-only official notices
+  // P0-3 (v3.10/v3.11): Quote-level scope inflation guard on pair-only official notices & "delist all futures"
   if (
     officialClaim.scope === "SPECIFIC_PAIR" &&
     normalizedClaim.scope === "SPECIFIC_PAIR" &&
@@ -1861,6 +1970,22 @@ export function evaluateClaim(
       verdict: "UNVERIFIED",
       verdictReason:
         "Fail-closed (quote scope inflation): quote claims broad/all-spot removal whereas official notice is limited to specific pair(s).",
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+  if (
+    officialClaim.action === "DELISTING" &&
+    officialMarketClass === "PERP_FUTURES" &&
+    officialPairs.size > 0 &&
+    /\bdelist(?:ing)?\s+all\s+futures(?:\s+contracts?)?\b|\bdelist(?:ing)?\s+all\s+perpetual\s+contracts?\b/i.test(
+      rawClaim.quote
+    )
+  ) {
+    return {
+      verdict: "REFUTED",
+      verdictReason: `Refuted: quote claims all futures contracts are delisted, whereas official notice applies only to specific contract(s) (${officialPairsListStr}).`,
       officialClaim,
       fieldDiffs,
       sourceProof,
@@ -2141,13 +2266,17 @@ export function evaluateClaim(
     dateMatches &&
     decisiveClause.length > 0
   ) {
+    const extraText = compoundHazards.nonBlockingExtraText;
     return {
       verdict: "VERIFIED",
       verdictReason:
-        "Verified against allowlisted primary announcement: exchange, asset, action, scope/pair, and effective date all match.",
+        extraText.length > 0
+          ? `Verified 6 structured fields against allowlisted primary announcement. Unverified extra text outside source: "${extraText[0].slice(0, 80)}".`
+          : "Verified against allowlisted primary announcement: exchange, asset, action, scope/pair, and effective date all match.",
       officialClaim,
       fieldDiffs,
       sourceProof,
+      ...(extraText.length > 0 ? { unverifiedExtraText: extraText } : {}),
     };
   }
 

@@ -101,16 +101,49 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
     finalAsset = pairRaw.trim().split("/")[0].toUpperCase();
   }
 
+  const exchangeFinal =
+    typeof parsed.exchange === "string" && parsed.exchange.trim()
+      ? parsed.exchange.trim()
+      : "UNKNOWN";
+  let actionFinal = actionParsed.success ? actionParsed.data : "UNKNOWN";
+  let scopeFinal = scopeParsed.success ? scopeParsed.data : "UNKNOWN";
+  const isNonTradingHeadline =
+    /\b(?:competition|reward|airdrop|funding\s+interval|risk\s+limit|tick\s+size|collateral|simple\s+earn|onchain\s+earn|dual\s+investment|dividend)\b/i.test(
+      rawQuote
+    );
+  if (
+    exchangeFinal !== "UNKNOWN" &&
+    finalAsset.trim().toUpperCase() !== "UNKNOWN" &&
+    rawQuote.length > 0 &&
+    !isNonTradingHeadline
+  ) {
+    if (actionFinal === "UNKNOWN") {
+      if (/\b(?:removal\s+of\s+spot\s+trading\s+pairs|will\s+remove\s+and\s+cease\s+trading)\b/i.test(rawQuote)) {
+        actionFinal = "PAIR_REMOVAL";
+      } else if (/\b(?:to\s+delist|will\s+delist|will\s+be\s+delisting|notice\s+of\s+[a-z0-9]+\s+delisting)\b/i.test(rawQuote)) {
+        actionFinal = "DELISTING";
+      } else if (/\b(?:to\s+list|will\s+list|new\s+listing|opens?\s+trading|trading\s+will\s+open|will\s+launch)\b/i.test(rawQuote)) {
+        actionFinal = "LISTING";
+      }
+    }
+    if (scopeFinal === "UNKNOWN" && actionFinal !== "UNKNOWN") {
+      if (pairsList && pairsList.length > 0) {
+        scopeFinal = "SPECIFIC_PAIR";
+      } else if (/\bperpetual\b|\bfutures\b|\bx-perp\b/i.test(rawQuote)) {
+        scopeFinal = "ALL_FUTURES";
+      } else if (/\ball\s+spot\b/i.test(rawQuote)) {
+        scopeFinal = "ALL_SPOT";
+      }
+    }
+  }
+
   return ClaimFieldsSchema.parse({
-    exchange:
-      typeof parsed.exchange === "string" && parsed.exchange.trim()
-        ? parsed.exchange.trim()
-        : "UNKNOWN",
+    exchange: exchangeFinal,
     asset: finalAsset,
     pair: pairRaw,
     pairs: pairsList,
-    scope: scopeParsed.success ? scopeParsed.data : "UNKNOWN",
-    action: actionParsed.success ? actionParsed.data : "UNKNOWN",
+    scope: scopeFinal,
+    action: actionFinal,
     effectiveDate: dateRaw,
     quote: rawQuote,
   });
