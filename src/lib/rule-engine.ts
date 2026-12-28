@@ -1571,7 +1571,7 @@ function isSentenceGroundedInSource(sentence: string, normalizedSource: string):
 
 function isUnconditionalBenignWithdrawalSentence(sentence: string): boolean {
   const clean = sentence.trim().replace(/[.!]+$/, "").trim();
-  return /^(?:(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open(?:\s+(?:as\s+normal|normally))?|(?:this\s+|the\s+)?(?:delisting|removal|notice)?\s*(?:does|will)\s+not\s+affect\s+(?:deposits?|withdrawals?|deposits?\s+and\s+withdrawals?)(?:\s+or\s+(?:deposits?|withdrawals?))?|(?:deposits?\s+and\s+)?withdrawals?\s+(?:are|will\s+be)\s+unaffected)$/i.test(
+  return /^(?:(?:deposits?\s+and\s+)?withdrawals?\s+(?:will\s+)?remain\s+open(?:\s+(?:as\s+normal|normally))?|(?:this\s+|the\s+)?(?:delisting|removal|notice)?\s*(?:does|will)\s+not\s+affect\s+(?:deposits?|withdrawals?|deposits?\s+and\s+withdrawals?)(?:\s+or\s+(?:deposits?|withdrawals?))?|(?:deposits?\s+and\s+)?withdrawals?\s+(?:are|will\s+be)\s+(?:unaffected|not\s+affected))$/i.test(
     clean
   );
 }
@@ -1586,6 +1586,7 @@ function splitQuoteSentences(quote: string): string[] {
 
 function stripVietnameseDiacritics(text: string): string {
   return text
+    .replace(/[\u2018\u2019\u02BC\u2032]/g, "'")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
@@ -1712,15 +1713,18 @@ export function detectQuoteSemanticContradiction(
 
   for (const s of ungrounded) {
     const ascii = stripVietnameseDiacritics(s);
+    if (/\?\s*$/.test(ascii)) {
+      return "Fail-closed (question quote): quote asks a question rather than asserting a confirmed event.";
+    }
     if (
-      /\b(?:fake\s+news|hoax|debunked|false\s+(?:rumor|report|claim|screenshot|news)|not\s+true|untrue|rumors?\s+(?:only|denied|false)|denied\s+(?:the\s+)?(?:delisting|listing|removal)|denies\s+(?:delisting|listing|removal)|tin\s+gia|tin\s+don\s+sai|bac\s+bo(?:\s+tin)?|khong\s+co\s+that|gia\s+mao)\b/i.test(
+      /\b(?:fake\s+news|hoax|debunked|false\s+(?:rumor|report|claim|screenshot|news)|not\s+true|untrue|rumors?\s+(?:only|denied|false)|denied\s+(?:the\s+)?(?:delisting|listing|removal)|denies\b|refutes?\b|tin\s+gia|tin\s+don|bac\s+bo(?:\s+tin)?|khong\s+co\s+that|gia\s+mao)\b|^rumors?\s*:/i.test(
         ascii
       )
     ) {
       return "Fail-closed (debunk/rumor quote): quote frames the claim as fake news, rumor, or denied.";
     }
     if (
-      /\b(?:will\s+not|won't|is\s+not|are\s+not|does\s+not|did\s+not|has\s+not|have\s+not|refuses?\s+to|never)\s+(?:be\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b/i.test(
+      /\b(?:will\s+not|won't|is\s+not|are\s+not|does\s+not|did\s+not|has\s+not|have\s+not|refuses?\s+to|never)\s+(?:be\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bno\s+plans?\s+to\s+(?:delist|remove|list|halt|suspend)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:call(?:s|ed|ing)?\s+off|scraps?|scrapped|reverses?|reversed)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b|\b(?:rut\s+lai|huy\s+bo)\b/i.test(
         ascii
       )
     ) {
@@ -1750,22 +1754,50 @@ export function detectQuoteSemanticContradiction(
   return null;
 }
 
-function extractExplicitDatesFromQuote(text: string): string[] {
-  const cleaned = text.replace(
-    /\b(?:published|posted|updated)\s+(?:on|at)\s+(?:\d{4}[-/]\d{2}[-/]\d{2}|\d{1,2}\/\d{1,2}\/\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})/gi,
-    " "
-  );
+function extractExplicitDatesFromQuote(
+  text: string,
+  fallbackYear?: string | null
+): string[] {
+  const cleaned = text
+    .replace(
+      /\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*[·•\-]\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+20\d{2}\b/gi,
+      " "
+    )
+    .replace(
+      /\b(?:published|posted|updated)\s+(?:on|at)\s+(?:\d{4}[-/]\d{2}[-/]\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})/gi,
+      " "
+    );
   const out = new Set<string>();
   const isoAndEngRe = new RegExp(`\\b(${EFFECTIVE_DATE_TOKEN_SRC})\\b`, "gi");
   for (const m of cleaned.matchAll(isoAndEngRe)) {
     const parsed = parseDateToken(m[1] ?? "");
     if (parsed) out.add(parsed);
   }
-  for (const m of cleaned.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g)) {
+  const monthNamesSrc =
+    "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+  const dmyWordRe = new RegExp(`\\b(\\d{1,2})\\s+(${monthNamesSrc})\\.?\\s+(20\\d{2})\\b`, "gi");
+  for (const m of cleaned.matchAll(dmyWordRe)) {
+    const mon = MONTH_NAME_MAP[(m[2] ?? "").toLowerCase()];
+    const day = Number(m[1]);
+    if (mon && day >= 1 && day <= 31) {
+      out.add(`${m[3]}-${mon}-${String(day).padStart(2, "0")}`);
+    }
+  }
+  for (const m of cleaned.matchAll(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/g)) {
     const day = Number(m[1]);
     const month = Number(m[2]);
     if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
       out.add(`${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+    }
+  }
+  if (fallbackYear && /^\d{4}$/.test(fallbackYear)) {
+    const yearlessRe = new RegExp(`\\b(${monthNamesSrc})\\.?\\s+(\\d{1,2})(?!\\s*,?\\s*20\\d{2})\\b`, "gi");
+    for (const m of cleaned.matchAll(yearlessRe)) {
+      const mon = MONTH_NAME_MAP[(m[1] ?? "").toLowerCase()];
+      const day = Number(m[2]);
+      if (mon && day >= 1 && day <= 31) {
+        out.add(`${fallbackYear}-${mon}-${String(day).padStart(2, "0")}`);
+      }
     }
   }
   return Array.from(out);
@@ -2671,7 +2703,10 @@ export function evaluateClaim(
           sourceProof,
         };
       }
-      const explicitQuoteDates = extractExplicitDatesFromQuote(ungroundedQuoteText);
+      const explicitQuoteDates = extractExplicitDatesFromQuote(
+        ungroundedQuoteText,
+        claimedDate?.slice(0, 4)
+      );
       if (
         claimedDate !== null &&
         explicitQuoteDates.length > 0 &&

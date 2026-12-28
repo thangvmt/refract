@@ -1357,7 +1357,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v3.13");
+    expect(PIPELINE_CACHE_VERSION).toBe("v3.14");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(
@@ -1756,5 +1756,79 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(unreadable.receipt.verdictReason.toLowerCase()).toContain(
       "superseding notice unreadable"
     );
+
+    // v3.14 (May 504, 508, 703, 708): Pinned old URL + NEW valid date -> VERIFIED from NEW superseding URL
+    for (const asset of ["GLMR", "PORTO"] as const) {
+      const resNewWithOldHint = await runVerificationPipeline({
+        mode: "LIVE",
+        byokOnly: true,
+        disabledSubnets: [13, 19, 22, 28],
+        keepDirectFeedsWhenSn22Disabled: true,
+        officialUrlHint: glmrOldUrl,
+        claimText: `Binance Margin and Loans will delist ${asset} on 2026-12-14.`,
+        claimOverride: {
+          exchange: "BINANCE",
+          asset,
+          pair: null,
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-14",
+          quote: `Binance Margin and Loans will delist ${asset} on 2026-12-14.`,
+        },
+        directFeedsFn: glmrFeed,
+        sourceFetchFn: mockFetch,
+        finneyAnchorFn: finneyMock,
+      });
+      expect(resNewWithOldHint.receipt.verdict, `${asset} 14/12 + old hint should be VERIFIED`).toBe("VERIFIED");
+      expect(resNewWithOldHint.receipt.sourceProof?.officialUrl).toBe(glmrNewUrl);
+    }
+
+    const pred703 = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22, 28],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: predictOldUrl,
+      claimText: "Binance will list PREDICT/USDT on 2026-12-11.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "PREDICT",
+        pair: "PREDICT/USDT",
+        pairs: ["PREDICT/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-11",
+        quote: "Binance will list PREDICT/USDT on 2026-12-11.",
+      },
+      directFeedsFn: predictFeed,
+      sourceFetchFn: mockFetch,
+      finneyAnchorFn: finneyMock,
+    });
+    expect(pred703.receipt.verdict).toBe("VERIFIED");
+    expect(pred703.receipt.sourceProof?.officialUrl).toBe(predictNewUrl);
+
+    const pred708Try = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22, 28],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: predictOldUrl,
+      claimText: "Binance will list PREDICT/TRY on 2026-12-11.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "PREDICT",
+        pair: "PREDICT/TRY",
+        pairs: ["PREDICT/TRY"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-11",
+        quote: "Binance will list PREDICT/TRY on 2026-12-11.",
+      },
+      directFeedsFn: predictFeed,
+      sourceFetchFn: mockFetch,
+      finneyAnchorFn: finneyMock,
+    });
+    expect(pred708Try.receipt.verdict).toBe("REFUTED");
+    expect(pred708Try.receipt.sourceProof?.officialUrl).toBe(predictNewUrl);
   });
 });

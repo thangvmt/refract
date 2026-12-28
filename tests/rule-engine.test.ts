@@ -3514,4 +3514,46 @@ describe("deterministic rule engine", () => {
       ).toBe("UNVERIFIED");
     }
   });
+
+  it("enforces v3.14 Round 2i P1-1/P2 fixes (curly apostrophe, negation variants, question quotes, date formats, tweet timestamp, withdrawals unaffected)", () => {
+    const augP11Quotes = [
+      "Binance won\u2019t remove CHR/BTC on 2025-12-12",
+      "Binance has no plans to remove CHR/BTC on 2025-12-12",
+      "Binance denies it will remove CHR/BTC on 2025-12-12",
+      "CHR/BTC removal has been called off by Binance on 2025-12-12",
+      "Tin đồn: Binance gỡ cặp CHR/BTC vào ngày 12/12/2025",
+      "Will Binance remove CHR/BTC on 2025-12-12?",
+      "Binance will remove CHR/BTC on 20 December 2025",
+      "Binance will remove CHR/BTC on December 20",
+      "Binance will remove CHR/BTC on 20-12-2025",
+    ];
+    for (const quote of augP11Quotes) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `v3.14 P1-1 quote should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // Tweet timestamp ignored (no false date mismatch)
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance will remove CHR/BTC. 4:20 PM · Dec 15, 2026",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+
+    // "Withdrawals are not affected." stays VERIFIED
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance will remove CHR/BTC on 2025-12-12. Withdrawals are not affected.",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+  });
 });

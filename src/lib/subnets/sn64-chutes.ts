@@ -112,8 +112,9 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
       rawQuote
     );
   const isNegatedOrPostponedQuote =
-    /\b(?:will\s+not|won't|is\s+not|does\s+not|fake\s+news|hoax|debunked|postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|se\s+khong|khong\s+go|khong\s+huy|tin\s+gia)\b/i.test(
+    /\b(?:will\s+not|won't|is\s+not|does\s+not|no\s+plans?\s+to|denies|refutes?|called\s+off|scraps?|reverses?|fake\s+news|hoax|debunked|postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|se\s+khong|khong\s+go|khong\s+huy|tin\s+gia|tin\s+don|rut\s+lai)\b|\?\s*$/i.test(
       rawQuote
+        .replace(/[\u2018\u2019\u02BC\u2032]/g, "'")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/gi, "d")

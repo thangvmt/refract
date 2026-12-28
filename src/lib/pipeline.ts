@@ -84,7 +84,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.13";
+export const PIPELINE_CACHE_VERSION = "v3.14";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -718,10 +718,20 @@ export async function runVerificationPipeline(
 
     let evaluation = evaluateClaim(claim, sourceRecord);
 
-    // P0-1 (v3.13): Cross-article superseding notice guard.
-    // Before returning VERIFIED, inspect newer postpone/reschedule/resume/cancel notices
-    // for the same exchange, asset, and market class (including when URL hint points to an older article).
-    if (evaluation.verdict === "VERIFIED" && sourceRecord !== null) {
+    // P0-1 (v3.13/v3.14): Two-way cross-article superseding notice guard.
+    // Before returning VERIFIED or a date/pair REFUTED verdict, inspect newer postpone/reschedule/resume/cancel
+    // notices for the same exchange, asset, and market class (including when URL hint points to an older article).
+    const hasDateOrPairRefutation =
+      evaluation.verdict === "REFUTED" &&
+      evaluation.fieldDiffs.some(
+        (d) =>
+          (d.field === "effectiveDate" || d.field === "pair") &&
+          d.status === "MISMATCH"
+      );
+    if (
+      sourceRecord !== null &&
+      (evaluation.verdict === "VERIFIED" || hasDateOrPairRefutation)
+    ) {
       const winningExchange = normalizeExchange(sourceRecord.domain);
       const isSupportedExchange =
         winningExchange === "BINANCE" ||
@@ -889,7 +899,8 @@ export async function runVerificationPipeline(
               /\bresume\s+listing\b/i.test(supRec.title) &&
               claim.action === "LISTING" &&
               supParsed.officialClaim.effectiveDate !== null &&
-              supParsed.officialClaim.effectiveDate !== claim.effectiveDate;
+              supParsed.officialClaim.effectiveDate !==
+                sourceParsed.officialClaim.effectiveDate;
 
             if (isPostponeOrReschedule || isResumeListingSupersede) {
               sourceRecord = supRec;

@@ -317,7 +317,7 @@ const MUTANTS = [
     testFile: "tests/rule-engine.test.ts",
     description: "Disable v3.11 anchored unconditional withdrawal sentence check (would leak 'one additional business day' / 'forty-eight hours')",
     target:
-      "  return /^(?:(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:will\\s+)?remain\\s+open(?:\\s+(?:as\\s+normal|normally))?|(?:this\\s+|the\\s+)?(?:delisting|removal|notice)?\\s*(?:does|will)\\s+not\\s+affect\\s+(?:deposits?|withdrawals?|deposits?\\s+and\\s+withdrawals?)(?:\\s+or\\s+(?:deposits?|withdrawals?))?|(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:are|will\\s+be)\\s+unaffected)$/i.test(",
+      "  return /^(?:(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:will\\s+)?remain\\s+open(?:\\s+(?:as\\s+normal|normally))?|(?:this\\s+|the\\s+)?(?:delisting|removal|notice)?\\s*(?:does|will)\\s+not\\s+affect\\s+(?:deposits?|withdrawals?|deposits?\\s+and\\s+withdrawals?)(?:\\s+or\\s+(?:deposits?|withdrawals?))?|(?:deposits?\\s+and\\s+)?withdrawals?\\s+(?:are|will\\s+be)\\s+(?:unaffected|not\\s+affected))$/i.test(",
     replacement:
       "  return /remain\\s+open|does\\s+not\\s+affect/i.test(",
   },
@@ -335,7 +335,7 @@ const MUTANTS = [
     testFile: "tests/rule-engine.test.ts",
     description: "Disable v3.12 Vietnamese diacritic normalization used for legitimate VN notices and accented VN scam parity",
     target:
-      'function stripVietnameseDiacritics(text: string): string {\n  return text\n    .normalize("NFD")\n    .replace(/[\\u0300-\\u036f]/g, "")\n    .replace(/đ/g, "d")\n    .replace(/Đ/g, "D");\n}',
+      'function stripVietnameseDiacritics(text: string): string {\n  return text\n    .replace(/[\\u2018\\u2019\\u02BC\\u2032]/g, "\'")\n    .normalize("NFD")\n    .replace(/[\\u0300-\\u036f]/g, "")\n    .replace(/đ/g, "d")\n    .replace(/Đ/g, "D");\n}',
     replacement:
       "function stripVietnameseDiacritics(text: string): string {\n  return text;\n}",
   },
@@ -353,11 +353,11 @@ const MUTANTS = [
     id: "M40_DISABLE_CROSS_ARTICLE_SUPERSEDING",
     file: pipelinePath,
     testFile: "tests/pipeline-and-budget.test.ts",
-    description: "Disable v3.13 P0-1 cross-article superseding notice guard (GLMR/PORTO/PREDICT)",
+    description: "Disable v3.13/v3.14 P0-1 cross-article superseding notice guard (GLMR/PORTO/PREDICT)",
     target:
-      '    if (evaluation.verdict === "VERIFIED" && sourceRecord !== null) {',
+      "    if (\n      sourceRecord !== null &&\n      (evaluation.verdict === \"VERIFIED\" || hasDateOrPairRefutation)\n    ) {",
     replacement:
-      '    if (false && evaluation.verdict === "VERIFIED" && sourceRecord !== null) {',
+      "    if (false && sourceRecord !== null) {",
   },
   {
     id: "M41_DISABLE_QUOTE_NEGATION_DEBUNK_GUARD",
@@ -378,6 +378,14 @@ const MUTANTS = [
       '  if (\n    pairs.length > 0 &&\n    action === "DELISTING" &&\n    /\\b(?:spot\\s+)?trading\\s+pair\\b/i.test(title) &&',
     replacement:
       '  if (\n    false &&\n    pairs.length > 0 &&\n    action === "DELISTING" &&\n    /\\b(?:spot\\s+)?trading\\s+pair\\b/i.test(title) &&',
+  },
+  {
+    id: "M43_DISABLE_TWOWAY_SUPERSEDING_ON_REFUTED",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Disable v3.14 two-way superseding check when old URL initially returns date/pair REFUTED (May 504/508/703)",
+    target: '      (evaluation.verdict === "VERIFIED" || hasDateOrPairRefutation)',
+    replacement: '      (evaluation.verdict === "VERIFIED" || false)',
   },
 ];
 
