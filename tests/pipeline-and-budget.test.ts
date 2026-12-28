@@ -1357,7 +1357,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v3.14");
+    expect(PIPELINE_CACHE_VERSION).toBe("v3.15");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(
@@ -1830,5 +1830,235 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     });
     expect(pred708Try.receipt.verdict).toBe("REFUTED");
     expect(pred708Try.receipt.sourceProof?.officialUrl).toBe(predictNewUrl);
+  });
+
+  it("enforces v3.15 P1-C hint feed failure fail-closed and asymmetric SN28 blind cross-model veto", async () => {
+    const glmrOldUrl =
+      "https://www.binance.com/en/support/announcement/detail/4ac62a4fbc444662a667fc6912feb82d";
+    const glmrOldDoc = {
+      officialUrl: glmrOldUrl,
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-01T00:00:00.000Z",
+      title: "Binance Margin Will Delist GLMR and PORTO on 2026-12-11",
+      bodyText:
+        "Binance Margin will delist GLMR and PORTO cross and isolated margin pairs on 2026-12-11 06:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API" as const,
+      httpStatus: 200,
+      byteLength: 400,
+    };
+    const unavailableFeed = async () => ({
+      urls: [],
+      candidates: [],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "UNAVAILABLE" as const,
+        httpStatus: null,
+        latencyMs: 5,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Simulated feed failure",
+      },
+    });
+    const finneyMock = async () => null;
+    const baseHintInput = {
+      mode: "LIVE" as const,
+      byokOnly: true,
+      disabledSubnets: [13, 19, 28],
+      officialUrlHint: glmrOldUrl,
+      directFeedsFn: unavailableFeed,
+      sourceFetchFn: async () => glmrOldDoc,
+      finneyAnchorFn: finneyMock,
+    };
+
+    // P1-C: When direct feed is UNAVAILABLE on officialUrlHint, fail closed UNVERIFIED (never VERIFIED old 11/12 or REFUTED new 14/12)
+    const oldRes = await runVerificationPipeline({
+      ...baseHintInput,
+      claimText: "Binance Margin will delist GLMR on 2026-12-11.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "GLMR",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-11",
+        quote: "Binance Margin will delist GLMR on 2026-12-11.",
+      },
+    });
+    expect(oldRes.receipt.verdict).toBe("UNVERIFIED");
+    expect(oldRes.receipt.verdictReason.toLowerCase()).toContain("superseding feed unavailable");
+
+    const newRes = await runVerificationPipeline({
+      ...baseHintInput,
+      claimText: "Binance Margin will delist GLMR on 2026-12-14.",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "GLMR",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-14",
+        quote: "Binance Margin will delist GLMR on 2026-12-14.",
+      },
+    });
+    expect(newRes.receipt.verdict).toBe("UNVERIFIED");
+    expect(newRes.receipt.verdictReason.toLowerCase()).toContain("superseding feed unavailable");
+
+    // SN28 asymmetric fail-closed veto tests
+    const chrSrc = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/chr-btc-remove-2025",
+      domain: "www.binance.com",
+      publishedUtc: "2025-12-10T00:00:00.000Z",
+      title: "Notice of Removal of Spot Trading Pairs - 2025-12-12",
+      bodyText:
+        "Binance will remove and cease trading on the following spot trading pairs at 2025-12-12 03:00 (UTC): CHR/BTC.",
+      fetchedVia: "BINANCE_CMS_API" as const,
+      httpStatus: 200,
+      byteLength: 400,
+    };
+    const makeSn28 = (agreement: "AGREE" | "CAVEAT" | "CONFLICT", summary: string) => async () => ({
+      crossAudit: {
+        netUid: 28 as const,
+        provider: "SN28_SAYGM" as const,
+        status: "LIVE_SUBNET" as const,
+        model: "deepseek-v4.1-flash",
+        agreement,
+        summary,
+        latencyMs: 120,
+        actualCostUsd: 0.0001,
+      },
+      trace: {
+        netUid: 28,
+        name: "SayGM Blind Cross-Auditor",
+        endpoint: "https://api.saygm.com/v1/chat/completions",
+        status: "LIVE_SUBNET" as const,
+        httpStatus: 200,
+        latencyMs: 120,
+        actualCostUsd: 0.0001,
+        payloadSha256: "abc",
+        role: `Blind audit (${agreement})`,
+      },
+    });
+    const okFeed = async () => ({
+      urls: [chrSrc.officialUrl],
+      candidates: [{ url: chrSrc.officialUrl, title: chrSrc.title, publishedUtc: chrSrc.publishedUtc, sourceLabel: "Binance CMS catalog 161" }],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "LOCAL_RULE" as const,
+        httpStatus: 200,
+        latencyMs: 5,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Mock ok feed",
+      },
+    });
+    const chrClaim = {
+      exchange: "BINANCE",
+      asset: "CHR",
+      pair: "CHR/BTC",
+      pairs: ["CHR/BTC"],
+      scope: "SPECIFIC_PAIR" as const,
+      action: "PAIR_REMOVAL" as const,
+      effectiveDate: "2025-12-12",
+      quote: "Binance will remove CHR/BTC on 2025-12-12.",
+    };
+
+    // 1. VERIFIED + SN28 CONFLICT -> UNVERIFIED
+    const vetoVerified = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: chrClaim.quote,
+      claimOverride: chrClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => chrSrc,
+      finneyAnchorFn: finneyMock,
+      sn28AuditFn: makeSn28("CONFLICT", "Blind verdict REFUTED: disagrees with claim."),
+    });
+    expect(vetoVerified.receipt.verdict).toBe("UNVERIFIED");
+    expect(vetoVerified.receipt.subnetTrace.find((t) => t.netUid === 28)?.role).toContain(
+      "[VETOED VERIFIED -> UNVERIFIED]"
+    );
+
+    // 2. REFUTED + SN28 CAVEAT -> UNVERIFIED
+    const vetoRefuted = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: "Binance will remove CHR/BTC on 2025-12-20.",
+      claimOverride: { ...chrClaim, effectiveDate: "2025-12-20", quote: "Binance will remove CHR/BTC on 2025-12-20." },
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => chrSrc,
+      finneyAnchorFn: finneyMock,
+      sn28AuditFn: makeSn28("CAVEAT", "Blind verdict UNVERIFIED: date unclear."),
+    });
+    expect(vetoRefuted.receipt.verdict).toBe("UNVERIFIED");
+    expect(vetoRefuted.receipt.subnetTrace.find((t) => t.netUid === 28)?.role).toContain(
+      "[VETOED REFUTED -> UNVERIFIED]"
+    );
+
+    // 3. UNVERIFIED + SN28 CAVEAT (blind VERIFIED) -> stays UNVERIFIED (asymmetric)
+    const noUpgrade = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: "Binance won't remove CHR/BTC on 2025-12-12.",
+      claimOverride: { ...chrClaim, quote: "Binance won't remove CHR/BTC on 2025-12-12." },
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => chrSrc,
+      finneyAnchorFn: finneyMock,
+      sn28AuditFn: makeSn28("CAVEAT", "Blind verdict VERIFIED: pair listed."),
+    });
+    expect(noUpgrade.receipt.verdict).toBe("UNVERIFIED");
+
+    // 4. VERIFIED + SN28 AGREE -> stays VERIFIED
+    const agreePass = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: chrClaim.quote,
+      claimOverride: chrClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => chrSrc,
+      finneyAnchorFn: finneyMock,
+      sn28AuditFn: makeSn28("AGREE", "Blind verdict VERIFIED: all fields match."),
+    });
+    expect(agreePass.receipt.verdict).toBe("VERIFIED");
+
+    // 5. VERIFIED + SN28 null -> stays VERIFIED
+    const nullPass = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: chrClaim.quote,
+      claimOverride: chrClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => chrSrc,
+      finneyAnchorFn: finneyMock,
+      sn28AuditFn: async () => ({
+        crossAudit: null,
+        trace: {
+          netUid: 28,
+          name: "SayGM Blind Cross-Auditor",
+          endpoint: "https://api.saygm.com/v1/chat/completions",
+          status: "UNAVAILABLE" as const,
+          httpStatus: null,
+          latencyMs: 5,
+          actualCostUsd: null,
+          payloadSha256: null,
+          role: "Mock unavailable",
+        },
+      }),
+    });
+    expect(nullPass.receipt.verdict).toBe("VERIFIED");
   });
 });

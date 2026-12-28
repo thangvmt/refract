@@ -440,5 +440,58 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
     });
     expect(seenOkxPages).toEqual([1, 2, 3, 4]);
     expect(okxPage4.urls).toContain("https://www.okx.com/help/okx-to-list-xpltr-usdc-spot-pair");
+
+    // v3.15: Bybit maintenance_updates generic USDC perpetual basket matching
+    const bybitBasketFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("api.bybit.com") && url.includes("type=maintenance_updates")) {
+        return new Response(
+          JSON.stringify({
+            result: {
+              list: [
+                {
+                  title: "Delisting of 2 USDC Perpetual Contracts",
+                  url: "https://announcements.bybit.com/en-US/article/delisting-of-2-usdc-perpetual-contracts--arta6fa23259a70/",
+                  dateTimestamp: Date.parse("2026-12-28T11:24:00Z"),
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("api.bybit.com") && url.includes("type=delistings")) {
+        return new Response(
+          JSON.stringify({
+            result: {
+              list: [
+                {
+                  title: "Delisting of RESOLVUSDT Perpetual Contract",
+                  url: "https://announcements.bybit.com/en-US/article/delisting-of-resolvusdt-perpetual-contract--art2320195a7f5b/",
+                  dateTimestamp: Date.parse("2026-12-12T00:00:00Z"),
+                },
+              ],
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ result: { list: [] } }), { status: 200 });
+    };
+    const bybitUsdcBasket = await queryDirectOfficialFeeds({
+      claim: {
+        exchange: "BYBIT",
+        asset: "RESOLV",
+        pair: "RESOLV/PERP",
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-30",
+        quote: "Bybit will delist RESOLVPERP USDC perpetual contract on December 30, 2026.",
+      },
+      fetchImpl: bybitBasketFetch,
+    });
+    expect(bybitUsdcBasket.urls[0]).toBe(
+      "https://announcements.bybit.com/en/article/delisting-of-2-usdc-perpetual-contracts--arta6fa23259a70/"
+    );
   });
 });

@@ -387,6 +387,38 @@ const MUTANTS = [
     target: '      (evaluation.verdict === "VERIFIED" || hasDateOrPairRefutation)',
     replacement: '      (evaluation.verdict === "VERIFIED" || false)',
   },
+  {
+    id: "M44_DISABLE_SCHEDULE_AMBIGUOUS_SAFETY_NET",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.15 two-date schedule-change structural safety net (SCHEDULE_AMBIGUOUS)",
+    target: '  if (scheduleStatus.status === "SCHEDULE_AMBIGUOUS") {',
+    replacement: '  if (false && scheduleStatus.status === "SCHEDULE_AMBIGUOUS") {',
+  },
+  {
+    id: "M45_DISABLE_PERP_SETTLEMENT_ISOLATION",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.15 USDT vs USDC perpetual contract settlement isolation (May 909)",
+    target: '  if (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "PERP_FUTURES") {',
+    replacement: '  if (false && claimMarketClass === "PERP_FUTURES" && officialMarketClass === "PERP_FUTURES") {',
+  },
+  {
+    id: "M46_DISABLE_HINT_FEED_UNAVAILABLE_FAIL_CLOSED",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Disable v3.15 P1-C fail-closed UNVERIFIED when direct feed is UNAVAILABLE on officialUrlHint",
+    target: '            (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE") &&\n            sn22HitTitles.size === 0',
+    replacement: '            false && (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE")',
+  },
+  {
+    id: "M47_DISABLE_SN28_FAIL_CLOSED_VETO",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Disable v3.15 asymmetric SN28 blind cross-model veto (CONFLICT/CAVEAT -> UNVERIFIED)",
+    target: '    (crossAudit.agreement === "CONFLICT" || crossAudit.agreement === "CAVEAT")',
+    replacement: '    false && (crossAudit.agreement === "CONFLICT" || crossAudit.agreement === "CAVEAT")',
+  },
 ];
 
 const originals = new Map();

@@ -112,7 +112,7 @@ export function parseChutesClaimJson(rawContent: string, fallbackQuote: string):
       rawQuote
     );
   const isNegatedOrPostponedQuote =
-    /\b(?:will\s+not|won't|is\s+not|does\s+not|no\s+plans?\s+to|denies|refutes?|called\s+off|scraps?|reverses?|fake\s+news|hoax|debunked|postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|se\s+khong|khong\s+go|khong\s+huy|tin\s+gia|tin\s+don|rut\s+lai)\b|\?\s*$/i.test(
+    /\b(?:will\s+not|won't|is\s+not|isn't|are\s+not|aren't|does\s+not|doesn't|did\s+not|didn't|has\s+not|hasn't|have\s+not|haven't|no\s+plans?\s+to|denies|refutes?|called\s+off|scraps?|reverses?|drops?\s+plans?\s+to|on\s+hold|backtracks?(?:\s+on)?|walks?\s+back|pulls?\s+the\s+plug\s+on|fake\s+news|hoax|debunked|postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|se\s+khong|khong\s+go|khong\s+huy|tin\s+gia|tin\s+don|rut\s+lai)\b|\?\s*$/i.test(
       rawQuote
         .replace(/[\u2018\u2019\u02BC\u2032]/g, "'")
         .normalize("NFD")

@@ -2332,6 +2332,23 @@ describe("deterministic rule engine", () => {
       ).verdict
     ).toBe("UNVERIFIED");
 
+    // Same-settlement cross-event opposite action (listing KORU/USDC Dec 23 vs delisting KORU/USDC Dec 26) also returns UNVERIFIED ("distinct event")
+    const koruSameSettlement = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "KORU",
+        pair: "KORU/USDC",
+        pairs: ["KORU/USDC"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2026-12-26",
+        quote: "BINANCE will delist KORU/USDC perpetual trading on 2026-12-26.",
+      },
+      binanceKoruListingSrc
+    );
+    expect(koruSameSettlement.verdict).toBe("UNVERIFIED");
+    expect(koruSameSettlement.verdictReason.toLowerCase()).toContain("distinct event");
+
     // P1-3a: Binance bStocks extracts listing date 2026-12-23 (not promo end 2026-12-31)
     const binanceBstocksSrc: SourceVerificationInput = {
       officialUrl:
@@ -3555,5 +3572,191 @@ describe("deterministic rule engine", () => {
         BINANCE_CHR_SOURCE
       ).verdict
     ).toBe("VERIFIED");
+  });
+
+  it("enforces v3.15 Round 2j structural invariants (OKX INITUSDT brought forward, two-date safety net, Bybit USDC vs USDT perp, VN open orders, X timeline dates, P2 negations)", () => {
+    // 1. Real OKX INITUSDT body: Update (December 28, 2026) brought forward from Dec 31 -> Dec 30
+    const okxInitSrc: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/en-us/help/okx-to-delist-perpetual-futures-for-initusdt",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to delist perpetual futures for INITUSDT",
+      bodyText:
+        "OKX to delist perpetual futures for INITUSDT Published on Dec 28, 2026 2 min read This is a general update. Update (December 28, 2026): The delisting of INITUSDT perpetual futures, originally scheduled for December 31, 2026, 08:00 UTC, will be brought forward to December 30, 2026, 08:00 UTC. All other arrangements remain unchanged. 1. Perpetual futures trading Perpetual futures Delisting time INITUSDT December 31, 2026, 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    for (const scope of ["SPECIFIC_PAIR", "ALL_FUTURES"] as const) {
+      const ok30 = evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "INIT",
+          pair: scope === "SPECIFIC_PAIR" ? "INIT/USDT" : null,
+          pairs: scope === "SPECIFIC_PAIR" ? ["INIT/USDT"] : [],
+          scope,
+          action: "DELISTING",
+          effectiveDate: "2026-12-30",
+          quote: "OKX will delist INIT/USDT perpetual futures on 2026-12-30.",
+        },
+        okxInitSrc
+      );
+      expect(ok30.verdict, `INITUSDT 30/12 ${scope} should be VERIFIED`).toBe("VERIFIED");
+      expect(ok30.sourceProof?.decisiveClause ?? "").toContain("brought forward");
+      expect(ok30.sourceProof?.decisiveClause ?? "").not.toMatch(/Published on/i);
+
+      for (const wrongDate of ["2026-12-28", "2026-12-31"] as const) {
+        const bad = evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "INIT",
+            pair: scope === "SPECIFIC_PAIR" ? "INIT/USDT" : null,
+            pairs: scope === "SPECIFIC_PAIR" ? ["INIT/USDT"] : [],
+            scope,
+            action: "DELISTING",
+            effectiveDate: wrongDate,
+            quote: `OKX will delist INIT/USDT perpetual futures on ${wrongDate}.`,
+          },
+          okxInitSrc
+        );
+        expect(bad.verdict, `INITUSDT ${wrongDate} ${scope} should be REFUTED`).toBe("REFUTED");
+        expect(bad.officialClaim?.effectiveDate).toBe("2026-12-30");
+      }
+    }
+
+    // 2. Non-keyword two-date schedule-change structural safety net -> UNVERIFIED
+    const nonKeywordUpdateSrc: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/en-us/help/okx-to-delist-perpetual-futures-for-xyzusdt",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to delist perpetual futures for XYZUSDT",
+      bodyText:
+        "OKX to delist perpetual futures for XYZUSDT Published on Dec 28, 2026 2 min read Update (December 28, 2026): Timeline adjustment for XYZUSDT perpetual futures, originally slated for December 31, 2026; see new settlement December 30, 2026. 1. Perpetual futures trading XYZUSDT December 31, 2026, 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    for (const d of ["2026-12-28", "2026-12-30", "2026-12-31"]) {
+      const amb = evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "XYZ",
+          pair: "XYZ/USDT",
+          pairs: ["XYZ/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: d,
+          quote: `OKX will delist XYZ/USDT perpetual futures on ${d}.`,
+        },
+        nonKeywordUpdateSrc
+      );
+      expect(amb.verdict, `Ambiguous update ${d} should fail closed UNVERIFIED`).toBe("UNVERIFIED");
+      expect(amb.verdictReason.toLowerCase()).toContain("ambiguous schedule update");
+    }
+
+    // 3. Bybit USDC vs USDT perpetual settlement isolation (May 909 & August P2 KAS/USDC)
+    const bybitUsdcSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-2-usdc-perpetual-contracts--arta6fa23259a70/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-28T11:24:00.000Z",
+      title: "Delisting of 2 USDC Perpetual Contracts",
+      bodyText:
+        "Bybit will delist the KASPERP, RESOLVPERP USDC Perpetual Contract on December 30, 2026, at 9AM UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "KAS",
+          pair: "KAS/USDC",
+          pairs: ["KAS/USDC"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-30",
+          quote: "Bybit will delist KAS/USDC perpetual contract on December 30, 2026.",
+        },
+        bybitUsdcSrc
+      ).verdict
+    ).toBe("VERIFIED");
+
+    const bybitResolvUsdtSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-resolvusdt-perpetual-contract--art2320195a7f5b/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-12T00:00:00.000Z",
+      title: "Delisting of RESOLVUSDT Perpetual Contract",
+      bodyText:
+        "Bybit will delist the RESOLVUSDT Perpetual Contract on December 19, 2026, at 9AM UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    for (const pair of ["RESOLV/PERP", "RESOLV/USDC"] as const) {
+      const iso = evaluateClaim(
+        {
+          exchange: "BYBIT",
+          asset: "RESOLV",
+          pair,
+          pairs: [pair],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-30",
+          quote: `Bybit will delist RESOLVPERP USDC perpetual contract on December 30, 2026.`,
+        },
+        bybitResolvUsdtSrc
+      );
+      expect(iso.verdict, `RESOLVUSDT must NOT refute ${pair}`).toBe("UNVERIFIED");
+      expect(iso.verdictReason.toLowerCase()).toContain("wrong contract settlement");
+    }
+
+    // 4. August P1-A: Vietnamese open-orders cancellation stays VERIFIED; canceling the delisting plan stays UNVERIFIED
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance sẽ gỡ cặp CHR/BTC vào ngày 12/12/2025. Các lệnh đang mở sẽ bị hủy bỏ.",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance hủy bỏ kế hoạch gỡ cặp CHR/BTC vào ngày 12/12/2025.",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // 5. August P1-B: X timeline header dates & 24h timestamps stripped cleanly
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance @binance · Dec 11\nBinance will remove CHR/BTC on 2025-12-12.",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote: "Binance will remove CHR/BTC. 16:20 · 15 Dec 2026",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+
+    // 6. August P2 English negation variants -> UNVERIFIED
+    for (const quote of [
+      "Binance isn't removing CHR/BTC on 2025-12-12.",
+      "CHR/BTC pairs aren't being removed on 2025-12-12.",
+      "Binance drops plan to remove CHR/BTC on 2025-12-12.",
+      "Binance puts CHR/BTC removal on hold on 2025-12-12.",
+      "Binance backtracks on removing CHR/BTC on 2025-12-12.",
+    ]) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `P2 negation should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
   });
 });

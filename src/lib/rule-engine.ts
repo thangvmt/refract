@@ -459,6 +459,14 @@ function stripNonEffectiveDatePhrases(text: string): string {
   let out = text
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(
+      /\b(?:update|updated|edit|edited|correction|amended|revised)\s*\(\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\s*\)\s*:?/gi,
+      " "
+    )
+    .replace(
+      /\b(?:update|updated|edit|edited|correction)\s*:\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
+      " "
+    )
+    .replace(
       /\b(?:published|posted|updated|announced|released|created|last\s+updated)\s*(?:on|at|:)?\s*(?:\d{4}[-/]\d{2}[-/]\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4})\b/gi,
       " "
     )
@@ -580,7 +588,7 @@ export function extractMultiDatePairMap(
   const distinctDateSet = new Set<string>();
   const dateRe = new RegExp(`\\b(${EFFECTIVE_DATE_TOKEN_SRC})\\b`, "gi");
   const clauseTrigger =
-    /\b(?:will\s+(?:delist|list|remove|launch|suspend|be\s+(?:delisted|listed|removed|suspended|halted|launched|closed|settled))|cease\s+trading|spot\s+trading\s+opens?|execution\s+time|listing\s+timeline|close\s+all\s+positions|automatic\s+settlement|delisting\s+of|perpetual\s+contract)\b|\btrading\s+(?:of|for)\b[^.\n]{0,80}\b(?:will\s+cease|will\s+end|will\s+be\s+(?:halted|suspended|terminated|discontinued))\b/i;
+    /\b(?:will\s+(?:delist|list|remove|launch|suspend|be\s+(?:delisted|listed|removed|suspended|halted|launched|closed|settled))|cease\s+trading|spot\s+trading\s+opens?|execution\s+time|listing\s+timeline|delisting\s+time|close\s+all\s+positions|automatic\s+settlement|delisting\s+of|perpetual\s+contract)\b|\btrading\s+(?:of|for)\b[^.\n]{0,80}\b(?:will\s+cease|will\s+end|will\s+be\s+(?:halted|suspended|terminated|discontinued))\b/i;
 
   for (const sentence of sentences) {
     if (!clauseTrigger.test(sentence)) continue;
@@ -745,10 +753,11 @@ function pickDecisiveClause(title: string, bodyText: string, claimedAsset: strin
 export type EventScheduleStatus =
   | { status: "ACTIVE" }
   | { status: "POSTPONED_NO_DATE"; clause: string }
-  | { status: "RESCHEDULED"; replacementDate: string; clause: string };
+  | { status: "RESCHEDULED"; replacementDate: string; clause: string }
+  | { status: "SCHEDULE_AMBIGUOUS"; dates: string[]; clause: string };
 
 const POSTPONE_VERB_RE =
-  /\b(?:to\s+postpone|will\s+postpone|has\s+postponed|have\s+postponed|is\s+postponing|postponing|will\s+delay|has\s+delayed|will\s+reschedule|has\s+rescheduled|is\s+rescheduled|has\s+been\s+(?:postponed|delayed|rescheduled)|will\s+be\s+(?:postponed|delayed|rescheduled)|has\s+been\s+revised\s+to|will\s+be\s+revised\s+to|revised\s+(?:its\s+|the\s+)?(?:delisting|listing|removal)\s+(?:date|time|schedule)\s+to|(?:delisting|listing|removal)\b[^.\n]{0,40}\b(?:has\s+been|will\s+be|is)\s+(?:postponed|delayed|rescheduled|canceled|cancelled)|postponed\s+(?:until\s+further\s+notice|indefinitely)|will\s+no\s+longer\s+(?:delist|list|remove)|cancel(?:s|ed|led)?\s+the\s+(?:delisting|listing|removal))\b/i;
+  /\b(?:to\s+postpone|will\s+postpone|has\s+postponed|have\s+postponed|is\s+postponing|postponing|will\s+delay|has\s+delayed|will\s+reschedule|has\s+rescheduled|is\s+rescheduled|has\s+been\s+(?:postponed|delayed|rescheduled|brought\s+forward|moved\s+up|advanced|moved|changed|shifted|adjusted)|will\s+be\s+(?:postponed|delayed|rescheduled|brought\s+forward|moved\s+up|advanced|moved|changed|shifted|adjusted)|bring(?:s|ing)?\s+forward|brought\s+forward|move(?:s|d|ing)?\s+up|will\s+now\s+(?:delist|list|remove|cease\s+trading)\s+(?:on|at)|now\s+be\s+(?:delisted|listed|removed|halted|suspended)\s+(?:on|at)|has\s+been\s+revised\s+to|will\s+be\s+revised\s+to|revised\s+(?:its\s+|the\s+)?(?:delisting|listing|removal)\s+(?:date|time|schedule)\s+to|(?:delisting|listing|removal)\b[^.\n]{0,40}\b(?:has\s+been|will\s+be|is)\s+(?:postponed|delayed|rescheduled|canceled|cancelled|brought\s+forward|moved\s+up|advanced|moved|changed|shifted|adjusted)|postponed\s+(?:until\s+further\s+notice|indefinitely)|will\s+no\s+longer\s+(?:delist|list|remove)|cancel(?:s|ed|led)?\s+the\s+(?:delisting|listing|removal))\b/i;
 
 const POSTPONE_DISCLAIMER_RE =
   /\b(?:reserves?\s+the\s+right|sole\s+discretion|without\s+prior\s+notice|may\s+(?:amend|cancel|postpone|delay)|discrepancies|machine\s+translation)\b/i;
@@ -787,11 +796,15 @@ export function detectEventScheduleStatus(
   const hasAssetOrPairTarget =
     (targetAsset !== "" && targetAsset !== "UNKNOWN") || claimedPairs.length > 0;
   const origScheduledRe = new RegExp(
-    `\\b(?:originally|previously)\\s+scheduled\\s+(?:for|on)\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:\\s*,?\\s*(?:at\\s+)?\\d{1,2}:\\d{2}(?:\\s*[ap]m)?\\s*(?:\\(?UTC\\)?)?)?`,
+    `\\b(?:originally|previously)\\s+(?:scheduled|slated|planned|set|announced)\\s+(?:for|on)\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:\\s*,?\\s*(?:at\\s+)?\\d{1,2}:\\d{2}(?:\\s*[ap]m)?\\s*(?:\\(?UTC\\)?)?)?`,
+    "gi"
+  );
+  const updateHeaderDateRe = new RegExp(
+    `\\b(?:update|updated|edit|edited|correction|amended|revised)\\s*(?:\\(\\s*${EFFECTIVE_DATE_TOKEN_SRC}\\s*\\)|:\\s*${EFFECTIVE_DATE_TOKEN_SRC})\\s*:?|\\b(?:published|posted|updated|announced|released|created|last\\s+updated)\\s*(?:on|at|:)?\\s*${EFFECTIVE_DATE_TOKEN_SRC}\\b`,
     "gi"
   );
   const replacementToRe = new RegExp(
-    `\\b(?:postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|revis(?:e|es|ed|ing))\\b[^.\\n]{0,160}?\\b(?:to|until)\\s+(?!further\\s+notice\\b)(${EFFECTIVE_DATE_TOKEN_SRC})`,
+    `\\b(?:(?:postpone(?:s|d|ing)?|delay(?:s|ed|ing)?|reschedul(?:e|es|ed|ing)|revis(?:e|es|ed|ing)|brought\\s+forward|bring(?:s|ing)?\\s+forward|moved?\\s+up|advanc(?:e|es|ed|ing)|mov(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|shift(?:s|ed|ing)?|adjust(?:s|ed|ing)?)[^.\\n]{0,160}?\\b(?:to|until)|(?:now\\s+be\\s+(?:delisted|listed|removed|halted|suspended)|will\\s+now\\s+(?:delist|list|remove|cease\\s+trading))[^.\\n]{0,60}?\\b(?:on|at))\\s+(?!further\\s+notice\\b)(${EFFECTIVE_DATE_TOKEN_SRC})`,
     "i"
   );
   const replacementScheduleRe = new RegExp(
@@ -839,7 +852,9 @@ export function detectEventScheduleStatus(
 
     const nextSentence = i + 1 < candidates.length ? candidates[i + 1] : "";
     const windowText = nextSentence ? `${sentence} ${nextSentence}` : sentence;
-    const cleanedWindow = windowText.replace(origScheduledRe, " ");
+    const cleanedWindow = windowText
+      .replace(updateHeaderDateRe, " ")
+      .replace(origScheduledRe, " ");
 
     const m1 = cleanedWindow.match(replacementToRe);
     const m2 = cleanedWindow.match(replacementScheduleRe);
@@ -872,6 +887,70 @@ export function detectEventScheduleStatus(
     }
 
     return { status: "POSTPONED_NO_DATE", clause: sentence };
+  }
+
+  // Structural two-date schedule-change safety net (v3.15):
+  // Any update/edit/revision notice (outside resume-listing notices) with >= 2 distinct non-header dates
+  // for the same product and no uniquely resolved target date fails closed to SCHEDULE_AMBIGUOUS.
+  if (!isResumedNotice) {
+    const rawLead = `${title}. ${bodyText.slice(0, 2000)}`;
+    const revisionTriggerRe =
+      /(?:^|\n|\.\s+)(?:update|updated|edit|edited|correction|revised)\s*(?:\([^)]{0,60}\)|:)|\b(?:originally|previously)\s+(?:scheduled|slated|planned|set|announced)\b|\b(?:schedule|date|time|timeline)\s+(?:update|change|revision|adjustment)\b/i;
+    const triggerSentences = [...titleSentences, ...splitNoticeSentences(bodyText.slice(0, 2000))];
+    const triggerSentence = triggerSentences.find(
+      (s) =>
+        !POSTPONE_DISCLAIMER_RE.test(s) &&
+        !/\bthis\s+is\s+a\s+general\s+update\b/i.test(s) &&
+        revisionTriggerRe.test(s)
+    );
+    if (triggerSentence) {
+      const strippedLead = stripNonEffectiveDatePhrases(rawLead);
+      const leadSentences = splitNoticeSentences(strippedLead);
+      const dateRe = new RegExp(`\\b(${EFFECTIVE_DATE_TOKEN_SRC})\\b`, "gi");
+      const targetDates = new Set<string>();
+      const allLeadDates = new Set<string>();
+      let sawOtherPairOnly = false;
+      for (const ls of leadSentences) {
+        if (POSTPONE_DISCLAIMER_RE.test(ls)) continue;
+        const matches = [...ls.matchAll(dateRe)];
+        if (matches.length === 0) continue;
+        const parsed = matches
+          .map((m) => parseDateToken(m[1] ?? ""))
+          .filter((d): d is string => Boolean(d));
+        for (const d of parsed) allLeadDates.add(d);
+        const explicitPairsInSentence = extractAllPairsFromSegment(ls);
+        const mentionsTarget =
+          !hasAssetOrPairTarget ||
+          (targetAsset !== "" &&
+            targetAsset !== "UNKNOWN" &&
+            textMatchesAssetToken(ls, targetAsset)) ||
+          claimedPairs.some((p) => {
+            const base = p.split("/")[0] ?? "";
+            return (
+              explicitPairsInSentence.includes(p.toUpperCase()) ||
+              (base ? textMatchesAssetToken(ls, base) : false)
+            );
+          });
+        if (mentionsTarget) {
+          for (const d of parsed) targetDates.add(d);
+        } else if (explicitPairsInSentence.length > 0) {
+          sawOtherPairOnly = true;
+        }
+      }
+      const relevantDates =
+        targetDates.size >= 2
+          ? Array.from(targetDates).sort()
+          : !sawOtherPairOnly && allLeadDates.size >= 2
+            ? Array.from(allLeadDates).sort()
+            : [];
+      if (relevantDates.length >= 2) {
+        return {
+          status: "SCHEDULE_AMBIGUOUS",
+          dates: relevantDates,
+          clause: triggerSentence,
+        };
+      }
+    }
   }
 
   return { status: "ACTIVE" };
@@ -935,6 +1014,12 @@ export function extractOfficialFieldsFromText(
         const synthPair = `${baseUpper}/${quote}`;
         if (!slashlessPairs.includes(synthPair)) {
           slashlessPairs.push(synthPair);
+        }
+        if (quote === "PERP" && /\busdc\s+perpetual/i.test(combined)) {
+          const usdcPair = `${baseUpper}/USDC`;
+          if (!slashlessPairs.includes(usdcPair)) {
+            slashlessPairs.push(usdcPair);
+          }
         }
       }
     }
@@ -1021,7 +1106,8 @@ export function extractOfficialFieldsFromText(
   );
 
   const finalEffectiveDate =
-    scheduleStatus.status === "POSTPONED_NO_DATE"
+    scheduleStatus.status === "POSTPONED_NO_DATE" ||
+    scheduleStatus.status === "SCHEDULE_AMBIGUOUS"
       ? null
       : scheduleStatus.status === "RESCHEDULED"
         ? scheduleStatus.replacementDate
@@ -1606,6 +1692,9 @@ function isBenignOperationalSentence(sentence: string): boolean {
   if (
     /\b(?:(?:all\s+)?open\s+(?:trade\s+)?orders?\s+will\s+be\s+(?:automatically\s+)?(?:removed|canceled|cancelled)|(?:please\s+)?cancel\s+(?:your\s+)?open\s+orders?|trading\s+bots?\s+(?:services?\s+)?will\s+be\s+(?:terminated|enabled|disabled|stopped)|rebalancing\s+bots?\b|spot\s+grid\s+bots?\b)\b/i.test(
       sentence
+    ) ||
+    /\b(?:cac\s+|tat\s+ca\s+(?:cac\s+)?)?lenh\s+(?:dang\s+mo|giao\s+dich\s+dang\s+mo|cho)\s+(?:se\s+)?(?:tu\s+dong\s+)?(?:bi\s+)?(?:huy|huy\s+bo|xoa)\b/i.test(
+      asciiSentence
     )
   ) {
     return true;
@@ -1696,6 +1785,24 @@ function hasIntraSentenceUnverifiedClause(
   return false;
 }
 
+export function detectPerpSettlementCurrency(
+  text: string,
+  pairs: string[] = []
+): "USDT" | "USDC" | "UNKNOWN" {
+  const upperPairs = pairs.map((p) => p.toUpperCase());
+  const hasUsdc =
+    upperPairs.some((p) => p.endsWith("/USDC") || p.endsWith("/PERP")) ||
+    /\busdc\s+perpetual|\busdc-?m\b/i.test(text) ||
+    /\b[A-Z0-9]{2,14}PERP\b/.test(text);
+  const hasUsdt =
+    upperPairs.some((p) => p.endsWith("/USDT")) ||
+    /\busdt\s+perpetual|\busdt-?m\b/i.test(text) ||
+    /\b[A-Z0-9]{2,14}USDT\b/.test(text);
+  if (hasUsdc && !hasUsdt) return "USDC";
+  if (hasUsdt && !hasUsdc) return "USDT";
+  return "UNKNOWN";
+}
+
 export function detectQuoteSemanticContradiction(
   claim: ClaimFields,
   sourceContext?: { title: string; bodyText: string }
@@ -1712,8 +1819,12 @@ export function detectQuoteSemanticContradiction(
     : sentences;
 
   for (const s of ungrounded) {
+    if (isBenignOperationalSentence(s)) continue;
     const ascii = stripVietnameseDiacritics(s);
-    if (/\?\s*$/.test(ascii)) {
+    if (
+      /\?\s*$/.test(ascii) &&
+      !/^(?:have\s+(?:any\s+)?questions\?|need\s+help\?)/i.test(ascii.trim())
+    ) {
       return "Fail-closed (question quote): quote asks a question rather than asserting a confirmed event.";
     }
     if (
@@ -1724,7 +1835,7 @@ export function detectQuoteSemanticContradiction(
       return "Fail-closed (debunk/rumor quote): quote frames the claim as fake news, rumor, or denied.";
     }
     if (
-      /\b(?:will\s+not|won't|is\s+not|are\s+not|does\s+not|did\s+not|has\s+not|have\s+not|refuses?\s+to|never)\s+(?:be\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bno\s+plans?\s+to\s+(?:delist|remove|list|halt|suspend)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:call(?:s|ed|ing)?\s+off|scraps?|scrapped|reverses?|reversed)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b|\b(?:rut\s+lai|huy\s+bo)\b/i.test(
+      /\b(?:will\s+not|won't|is\s+not|isn't|are\s+not|aren't|does\s+not|doesn't|did\s+not|didn't|has\s+not|hasn't|have\s+not|haven't|refuses?\s+to|never)\s+(?:be(?:ing)?\s+)?(?:delist(?:ing|ed)?|remov(?:e|ing|ed)|list(?:ing|ed)?|ceas(?:e|ing)\s+trading|suspend(?:ing|ed)?|halt(?:ing|ed)?|discontinu(?:e|ing|ed))\b|\bno\s+(?:delisting|removal|listing)\s+(?:of|for)\b|\bno\s+plans?\s+to\s+(?:delist|remove|list|halt|suspend)\b|\bnot\s+(?:delisting|removing|listing)\b|\b(?:call(?:s|ed|ing)?\s+off|scraps?|scrapped|reverses?|reversed|drops?\s+plans?\s+to|on\s+hold|backtracks?(?:\s+on)?|walks?\s+back|pulls?\s+the\s+plug\s+on)\b|\b(?:se\s+khong|khong\s+(?:co\s+ke\s+hoach\s+)?|chua|ngung\s+ke\s+hoach)\s*(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|go\s+[a-z0-9]{2,14}|ngung\s+giao\s+dich|xoa\s+cap)\b|\b(?:rut\s+lai(?:\s+(?:ke\s+hoach|quyet\s+dinh|thong\s+bao))?|huy\s+bo\s+(?:viec\s+|ke\s+hoach\s+|quyet\s+dinh\s+)?(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap|delist|list)|(?:viec|ke\s+hoach|quyet\s+dinh)\s+(?:huy\s+niem\s+yet|niem\s+yet|go\s+bo|go\s+cap)\s+(?:da\s+|se\s+)?(?:bi\s+)?huy\s+bo)\b/i.test(
         ascii
       )
     ) {
@@ -1758,9 +1869,23 @@ function extractExplicitDatesFromQuote(
   text: string,
   fallbackYear?: string | null
 ): string[] {
+  const monthNamesSrc =
+    "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+  const anyDateTokenSrc = `(?:\\d{4}[-/]\\d{2}[-/]\\d{2}|\\d{1,2}[-/]\\d{1,2}[-/]20\\d{2}|\\d{1,2}\\s+(?:${monthNamesSrc})\\.?\\s+20\\d{2}|(?:${monthNamesSrc})\\.?\\s+\\d{1,2},?\\s+20\\d{2}|(?:${monthNamesSrc})\\.?\\s+\\d{1,2}|\\d{1,2}\\s+(?:${monthNamesSrc})\\.?)`;
   const cleaned = text
+    // X / social timestamps with 12h or 24h clock + bullet/middle-dot separator
     .replace(
-      /\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*[·•\-]\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+20\d{2}\b/gi,
+      new RegExp(`\\b\\d{1,2}:\\d{2}(?:\\s*(?:AM|PM))?\\s*[·•\\-]\\s*${anyDateTokenSrc}\\b`, "gi"),
+      " "
+    )
+    // X timeline header dates adjacent to @handle + bullet/middle-dot
+    .replace(
+      new RegExp(`@[A-Za-z0-9_]{1,32}\\s*[·•]\\s*${anyDateTokenSrc}\\b`, "gi"),
+      " "
+    )
+    // Standalone bullet-prefixed social metadata date (e.g. "· Dec 11", "· 15 Dec 2026")
+    .replace(
+      new RegExp(`[·•]\\s*${anyDateTokenSrc}(?=\\s*(?:$|[·•\\n|]|[-–]\\s))`, "gi"),
       " "
     )
     .replace(
@@ -1773,8 +1898,6 @@ function extractExplicitDatesFromQuote(
     const parsed = parseDateToken(m[1] ?? "");
     if (parsed) out.add(parsed);
   }
-  const monthNamesSrc =
-    "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
   const dmyWordRe = new RegExp(`\\b(\\d{1,2})\\s+(${monthNamesSrc})\\.?\\s+(20\\d{2})\\b`, "gi");
   for (const m of cleaned.matchAll(dmyWordRe)) {
     const mon = MONTH_NAME_MAP[(m[2] ?? "").toLowerCase()];
@@ -2317,6 +2440,31 @@ export function evaluateClaim(
     };
   }
 
+  // v3.15: Perpetual settlement currency isolation (never let a USDT perp notice refute a USDC/PERP contract)
+  if (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "PERP_FUTURES") {
+    const claimSettlement = detectPerpSettlementCurrency(
+      `${rawClaim.quote} ${rawClaim.pair ?? ""}`,
+      claimedPairs
+    );
+    const officialSettlement = detectPerpSettlementCurrency(
+      `${source.title} ${source.bodyText}`,
+      Array.from(officialPairs)
+    );
+    if (
+      claimSettlement !== "UNKNOWN" &&
+      officialSettlement !== "UNKNOWN" &&
+      claimSettlement !== officialSettlement
+    ) {
+      return {
+        verdict: "UNVERIFIED",
+        verdictReason: `Fail-closed (wrong contract settlement): retrieved ${officialSettlement} perpetual notice does not apply to ${claimSettlement} perpetual claim.`,
+        officialClaim,
+        fieldDiffs,
+        sourceProof,
+      };
+    }
+  }
+
   // P0-A: Margin notice guard (never VERIFIED or false-REFUTED when only one side confirms Margin)
   if (hasMarginMismatch) {
     return {
@@ -2524,6 +2672,17 @@ export function evaluateClaim(
       verdict: "UNVERIFIED",
       verdictReason:
         "Fail-closed (postponed, no confirmed replacement date): official announcement states this event has been postponed with no confirmed replacement date.",
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0 (v3.15): Two-date schedule-change structural safety net
+  if (scheduleStatus.status === "SCHEDULE_AMBIGUOUS") {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (ambiguous schedule update): official announcement contains an update/schedule-change notice with multiple conflicting dates (${scheduleStatus.dates.join(", ")}) and no uniquely resolved effective date.`,
       officialClaim,
       fieldDiffs,
       sourceProof,

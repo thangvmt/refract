@@ -135,7 +135,7 @@ async function fetchBinanceCatalogFeed(
 }
 
 async function fetchBybitAnnouncementsFeed(
-  type: "new_crypto" | "delistings",
+  type: "new_crypto" | "delistings" | "maintenance_updates",
   fetchImpl: typeof fetch,
   timeoutMs: number,
   claim?: ClaimFields
@@ -178,6 +178,9 @@ async function fetchBybitAnnouncementsFeed(
 
   for (const page of [1, 2]) {
     await fetchPage(page);
+  }
+  if (type === "maintenance_updates") {
+    return candidates;
   }
   if (claim && candidates.some((c) => scoreFeedCandidate(c, claim) >= 10)) {
     return candidates;
@@ -379,10 +382,10 @@ export function scoreFeedCandidate(
   score += pairScore;
 
   let isGenericBasketMatch = false;
-  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs", "Bybit to Delist 2 Token(s)", "Binance Futures Will Launch Multiple", "bStocks")
+  // Generic basket notices omit individual tickers from titles ("OKX to delist several margin trading pairs", "Bybit to Delist 2 Token(s)", "Delisting of 2 USDC Perpetual Contracts", "Binance Futures Will Launch Multiple", "bStocks")
   const isGenericDelistTitle =
     (claim.action === "DELISTING" || claim.action === "PAIR_REMOVAL") &&
-    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs|\d+\s+tokens?\(s\)?|\d+\s+token\(s\)|\d+\s+trading\s+pairs?\(s\)?|\d+\s+trading\s+pair\(s\)|selected\s+(?:spot|margin|perpetual|trading)\s+pairs?)\b/i.test(
+    /\b(?:several|multiple|removal of spot trading pairs|margin trading pairs|\d+\s+tokens?\(s\)?|\d+\s+token\(s\)|\d+\s+trading\s+pairs?\(s\)?|\d+\s+trading\s+pair\(s\)|selected\s+(?:spot|margin|perpetual|trading)\s+pairs?|\d+\s+(?:(?:usdc|usdt|coin-?m|usd[sⓈ]-?m|inverse|linear)\s+)?(?:perpetual|futures)\s+contracts?|(?:usdc|usdt)\s+perpetual\s+contracts?)\b/i.test(
       titleLower
     );
   const isGenericListingTitle =
@@ -403,6 +406,16 @@ export function scoreFeedCandidate(
     if (sameExchange && (nearWindow || /\b(?:margin|spot|perpetual|futures|bstock)\b/i.test(quoteClaim))) {
       isGenericBasketMatch = true;
       score += 4;
+      const claimWantsUsdcPerp =
+        /\b[A-Z0-9]{2,14}PERP\b/.test(claim.asset ?? "") ||
+        /\b[A-Z0-9]{2,14}PERP\b/.test(claim.pair ?? "") ||
+        /\b[A-Z0-9]{2,14}PERP\b/.test(claim.quote ?? "") ||
+        /\busdc\s+perpetual\b/i.test(quoteClaim) ||
+        (claim.pair ?? "").toUpperCase().endsWith("/USDC") ||
+        (claim.pair ?? "").toUpperCase().endsWith("/PERP");
+      if (claimWantsUsdcPerp && /\busdc\s+perpetual\b/i.test(titleLower)) {
+        score += 12;
+      }
     }
   }
 
@@ -476,6 +489,7 @@ export async function queryDirectOfficialFeeds(params: {
   if (exchange === "BYBIT" || exchange === "UNKNOWN") {
     tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs, params.claim));
     tasks.push(fetchBybitAnnouncementsFeed("delistings", fetchImpl, timeoutMs, params.claim));
+    tasks.push(fetchBybitAnnouncementsFeed("maintenance_updates", fetchImpl, timeoutMs, params.claim));
   }
   if (exchange === "OKX" || exchange === "UNKNOWN") {
     tasks.push(fetchOkxAnnouncementsFeed("announcements-new-listings", fetchImpl, timeoutMs, params.claim));

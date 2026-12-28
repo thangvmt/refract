@@ -11,6 +11,7 @@ import {
   computeReceiptHash,
   detectClaimMarketClass,
   detectMarketClass,
+  detectPerpSettlementCurrency,
   evaluateClaim,
   extractOfficialFieldsFromText,
   isPayoutOrPrivateRevenueClaim,
@@ -84,7 +85,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.14";
+export const PIPELINE_CACHE_VERSION = "v3.15";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -556,6 +557,20 @@ export async function runVerificationPipeline(
         officialParsed.officialClaim.scope,
         officialParsed.officialClaim.action
       );
+      const perpSettlementMismatch =
+        claimMarketClass === "PERP_FUTURES" &&
+        officialMarketClass === "PERP_FUTURES" &&
+        (() => {
+          const claimSet = detectPerpSettlementCurrency(
+            `${claim.quote} ${claim.pair ?? ""}`,
+            claimedPairList
+          );
+          const offSet = detectPerpSettlementCurrency(
+            `${rec.title} ${rec.bodyText}`,
+            officialParsed.detectedPairs
+          );
+          return claimSet !== "UNKNOWN" && offSet !== "UNKNOWN" && claimSet !== offSet;
+        })();
       const marketClassMismatch =
         (claimMarketClass === "SPOT" && officialMarketClass === "PERP_FUTURES") ||
         (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "SPOT") ||
@@ -563,7 +578,8 @@ export async function runVerificationPipeline(
         (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
         (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
         (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES") ||
-        (officialMarketClass === "EARN_STAKING" && claimMarketClass !== "EARN_STAKING");
+        (officialMarketClass === "EARN_STAKING" && claimMarketClass !== "EARN_STAKING") ||
+        perpSettlementMismatch;
       const officialDate = officialParsed.officialClaim.effectiveDate;
       const dateMatched =
         Boolean(claim.effectiveDate) &&
@@ -754,6 +770,17 @@ export async function runVerificationPipeline(
             for (const u of hintFeedRes.urls) {
               if (!extraCheckUrls.includes(u)) extraCheckUrls.push(u);
             }
+          }
+          if (
+            (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE") &&
+            sn22HitTitles.size === 0
+          ) {
+            evaluation = {
+              ...evaluation,
+              verdict: "UNVERIFIED",
+              verdictReason:
+                "Fail-closed (superseding feed unavailable): could not query official exchange feed to confirm whether the hinted announcement has been superseded by a newer postponement or reschedule.",
+            };
           }
         }
 
@@ -987,9 +1014,14 @@ export async function runVerificationPipeline(
         verdict: evaluation.verdict,
         verdictReason: finalReason,
         sourceProof: evaluation.sourceProof!,
-        officialTextExcerpt:
-          sourceRecord?.bodyText?.slice(0, 1400) ||
-          evaluation.sourceProof!.decisiveClause,
+        officialTextExcerpt: (() => {
+          const base = sourceRecord?.bodyText?.slice(0, 2200) || "";
+          const clause = evaluation.sourceProof!.decisiveClause;
+          if (!base) return clause;
+          return base.toLowerCase().includes(clause.toLowerCase())
+            ? base
+            : `${base}\n${clause}`;
+        })(),
         apiKey: resolvedSaygmKey,
       })
     : Promise.resolve(null);
@@ -1047,10 +1079,26 @@ export async function runVerificationPipeline(
     crossAudit = sn28Result.crossAudit;
   }
 
+  let finalVerdict = evaluation.verdict;
+  if (
+    crossAudit &&
+    crossAudit.status === "LIVE_SUBNET" &&
+    (finalVerdict === "VERIFIED" || finalVerdict === "REFUTED") &&
+    (crossAudit.agreement === "CONFLICT" || crossAudit.agreement === "CAVEAT")
+  ) {
+    const priorVerdict = finalVerdict;
+    finalVerdict = "UNVERIFIED";
+    finalReason = `Fail-closed (SN28 blind cross-model veto): deterministic rule engine returned ${priorVerdict}, but blind SN28 auditor (${crossAudit.model ?? "SN28"}) disagreed (${crossAudit.agreement}: ${crossAudit.summary}). Inspect the primary source link directly.`;
+    const sn28Trace = traces.find((t) => t.netUid === 28);
+    if (sn28Trace) {
+      sn28Trace.role += ` [VETOED ${priorVerdict} -> UNVERIFIED]`;
+    }
+  }
+
   const receiptBody = {
     receiptVersion: "1.0" as const,
     mode: "LIVE" as const,
-    verdict: evaluation.verdict,
+    verdict: finalVerdict,
     verdictReason: finalReason,
     claim,
     officialClaim: evaluation.officialClaim,

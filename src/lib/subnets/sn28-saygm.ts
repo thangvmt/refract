@@ -126,7 +126,8 @@ function unavailableResult(
  * Runs a BLIND independent cross-model audit via Bittensor SN28 SayGM.
  * Refract's deterministic verdict is NEVER passed into the prompt, preventing
  * confirmation bias. Agreement (AGREE / CAVEAT / CONFLICT) is computed locally.
- * Advisory only: never mutates Refract's deterministic verdict.
+ * In LIVE pipeline mode (v3.15+), any CAVEAT or CONFLICT against VERIFIED/REFUTED
+ * triggers an asymmetric fail-closed veto down to UNVERIFIED (never upgrades).
  */
 export async function auditClaimWithSn28(input: {
   claim: ClaimFields;
@@ -151,11 +152,13 @@ export async function auditClaimWithSn28(input: {
 
   const startedAt = Date.now();
   const fetchFn = input.fetchImpl ?? fetch;
-  const excerpt = input.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 1400);
+  const excerpt = input.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 2400);
 
   const systemPrompt =
     "You are an independent blind fact-check auditor. " +
     "You are NOT given any prior verdict. Judge ONLY whether the official announcement excerpt confirms, contradicts, or fails to establish the claim fields. " +
+    "If the announcement contains an Update/Edit/revision rescheduling the date, treat the revised effective date as authoritative over the Update header date or superseded old tables. " +
+    "Return UNVERIFIED if the excerpt covers a different product/contract (e.g. Earn APR vs Spot/Perp, or USDT vs USDC perpetual) or if the claim quote negates or questions the action. " +
     "Respond strictly in JSON: {\"independentVerdict\":\"VERIFIED|REFUTED|UNVERIFIED\",\"summary\":\"<=180 chars plain English, no em-dash\"}.";
 
   // Strictly blind: do NOT include input.verdict or input.verdictReason
@@ -164,9 +167,11 @@ export async function auditClaimWithSn28(input: {
       exchange: input.claim.exchange,
       asset: input.claim.asset,
       pair: input.claim.pair,
+      pairs: input.claim.pairs,
       scope: input.claim.scope,
       action: input.claim.action,
       effectiveDate: input.claim.effectiveDate,
+      quote: input.claim.quote.slice(0, 400),
     },
     officialTitle: input.sourceProof.title,
     officialUrl: input.sourceProof.officialUrl,
