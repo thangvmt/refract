@@ -408,8 +408,8 @@ const MUTANTS = [
     file: pipelinePath,
     testFile: "tests/pipeline-and-budget.test.ts",
     description: "Disable v3.15 P1-C fail-closed UNVERIFIED when direct feed is UNAVAILABLE on officialUrlHint",
-    target: '            (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE") &&\n            sn22HitTitles.size === 0',
-    replacement: '            false && (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE")',
+    target: '          if (!supersedingFeedChecked && sn22HitTitles.size === 0) {\n            evaluation = {\n              ...evaluation,\n              verdict: "UNVERIFIED",',
+    replacement: '          if (false && !supersedingFeedChecked && sn22HitTitles.size === 0) {\n            evaluation = {\n              ...evaluation,\n              verdict: "UNVERIFIED",',
   },
   {
     id: "M47_DISABLE_SN28_FAIL_CLOSED_VETO",

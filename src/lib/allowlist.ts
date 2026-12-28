@@ -579,15 +579,31 @@ export async function fetchOfficialSource(
       ? "RefractProofEngine/1.0 (contact@tatthang.io)"
       : "Mozilla/5.0 (compatible; RefractProofEngine/1.0)";
 
-  const res = await fetchFn(fetchTargetUrl, {
-    method: "GET",
-    redirect: "error",
-    headers: {
-      "User-Agent": userAgent,
-      Accept: "text/html,application/xhtml+xml,application/json",
-    },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  const doGet = (target: string) =>
+    fetchFn(target, {
+      method: "GET",
+      redirect: "error",
+      headers: {
+        "User-Agent": userAgent,
+        Accept: "text/html,application/xhtml+xml,application/json",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+  let res: Response;
+  if (domain === "www.okx.com" && /^\/help\//i.test(parsed.pathname)) {
+    const enUsUrl = `https://www.okx.com/en-us${parsed.pathname}${parsed.search}`;
+    try {
+      res = await doGet(fetchTargetUrl);
+      if (res.status >= 300 && res.status < 400) {
+        res = await doGet(enUsUrl);
+      }
+    } catch {
+      res = await doGet(enUsUrl);
+    }
+  } else {
+    res = await doGet(fetchTargetUrl);
+  }
 
   if (!res.ok) {
     throw new Error(`Official source returned HTTP ${res.status}`);

@@ -171,4 +171,48 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
     expect(fetched.bodyText).toContain("PUFFERUSDT Perpetual Contract");
     expect(fetched.bodyText).not.toContain("Stay on top");
   });
+
+  it("falls back from OKX /help/ to same-host /en-us/help/ on redirect error while blocking external redirects", async () => {
+    const okxHtml = `<html><body><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+      props: {
+        pageProps: {
+          article: {
+            title: "OKX to delist perpetual futures for INITUSDT",
+            content:
+              "<p>Update (December 28, 2026): The delisting of INITUSDT perpetual futures will be brought forward to December 30, 2026, 08:00 UTC.</p>",
+          },
+        },
+      },
+    })}</script></body></html>`;
+
+    const seen: string[] = [];
+    const okxFallback = await fetchOfficialSource(
+      "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-initusdt",
+      {
+        fetchImpl: async (url) => {
+          const s = String(url);
+          seen.push(s);
+          if (s === "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-initusdt") {
+            throw new TypeError("redirect mode is set to error");
+          }
+          expect(s).toBe("https://www.okx.com/en-us/help/okx-to-delist-perpetual-futures-for-initusdt");
+          return new Response(okxHtml, { status: 200 });
+        },
+      }
+    );
+    expect(seen).toEqual([
+      "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-initusdt",
+      "https://www.okx.com/en-us/help/okx-to-delist-perpetual-futures-for-initusdt",
+    ]);
+    expect(okxFallback.bodyText).toContain("brought forward to December 30, 2026");
+
+    // Non-OKX redirect error must still fail closed
+    await expect(
+      fetchOfficialSource("https://www.sec.gov/newsroom/press-releases/2026-100-test", {
+        fetchImpl: async () => {
+          throw new TypeError("redirect mode is set to error");
+        },
+      })
+    ).rejects.toThrow(/redirect/i);
+  });
 });

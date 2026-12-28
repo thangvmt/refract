@@ -85,7 +85,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.15";
+export const PIPELINE_CACHE_VERSION = "v3.15.1";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -771,10 +771,42 @@ export async function runVerificationPipeline(
               if (!extraCheckUrls.includes(u)) extraCheckUrls.push(u);
             }
           }
-          if (
-            (!hintFeedRes || hintFeedRes.trace.status === "UNAVAILABLE") &&
-            sn22HitTitles.size === 0
-          ) {
+          let supersedingFeedChecked =
+            Boolean(hintFeedRes && hintFeedRes.trace.status !== "UNAVAILABLE");
+          if (!supersedingFeedChecked && sn22HitTitles.size === 0) {
+            const hasSn22Access =
+              !disabled.has(22) &&
+              (Boolean(input.sn22SearchFn) ||
+                Boolean(input.byok?.desearchApiKey) ||
+                (allowServerEnvKey && Boolean(process.env.DESEARCH_API_KEY?.trim())));
+            if (hasSn22Access) {
+              const sn22FallbackRes = await (input.sn22SearchFn ?? searchOfficialSourcesWithSn22)({
+                claim: lookupClaim,
+                apiKey: input.byok?.desearchApiKey,
+                allowServerEnvKey,
+              }).catch(() => null);
+              if (sn22FallbackRes) {
+                totalCostUsd += sn22FallbackRes.trace.actualCostUsd ?? 0;
+                traces.push({
+                  ...sn22FallbackRes.trace,
+                  role: `${sn22FallbackRes.trace.role} [superseding check fallback]`,
+                });
+                for (const hit of sn22FallbackRes.hits.slice(0, 6)) {
+                  const normalizedHitUrl = hit.link.replace(
+                    /^(https:\/\/announcements\.bybit\.com)\/(?!en(?:-US)?\/)[a-z]{2}(?:-[A-Za-z]{2,4})?(\/article\/)/i,
+                    "$1/en$2"
+                  );
+                  if (isPrimaryAnnouncementPath(normalizedHitUrl) && hit.title) {
+                    sn22HitTitles.set(normalizedHitUrl, hit.title);
+                  }
+                }
+                if (sn22FallbackRes.trace.status === "LIVE_SUBNET") {
+                  supersedingFeedChecked = true;
+                }
+              }
+            }
+          }
+          if (!supersedingFeedChecked && sn22HitTitles.size === 0) {
             evaluation = {
               ...evaluation,
               verdict: "UNVERIFIED",
