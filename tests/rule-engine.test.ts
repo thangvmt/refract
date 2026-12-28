@@ -2985,4 +2985,341 @@ describe("deterministic rule engine", () => {
     );
     expect(okxVtHeadline).toBe("OKX · VT/USDT perpetual futures listing · effective 2026-12-21");
   });
+
+  it("enforces v3.12 Round 2g fixes (postponed/rescheduled notices, Vietnamese notices, P1-2 trailing clauses & scams, P2 DEEPSEEK & perp FULL_ASSET)", () => {
+    // 1. May P0 (cases 296-299): OKX ONEUSDT postpone notice & edited original notice
+    const okxOnePostponeSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-postpone-the-delisting-of-oneusdt-perpetual-futures",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to postpone the delisting of ONEUSDT perpetual futures",
+      bodyText:
+        "OKX to postpone the delisting of ONEUSDT perpetual futures Published on Sep 18, 2026 2 min read This is a general update. Please check the availability of the listed token or product for your region in the app. OKX will postpone the delisting of ONEUSDT perpetual futures, originally scheduled for September 18, 2026, at 08:00 UTC. The revised delisting schedule will be announced separately. Please stay tuned for further announcements and manage your risk accordingly.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    const okxOneOriginalEditedSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-oneusdt",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to delist perpetual futures for ONEUSDT",
+      bodyText:
+        "OKX to delist perpetual futures for ONEUSDT Published on Sep 16, 2026 2 min read This is a general update. Please check the availability of the listed token or product for your region in the app. OKX will postpone the delisting of ONEUSDT perpetual futures until further notice. Please refer to the latest announcement here To maintain market fairness and mitigate potential risks, OKX will delist the following contract. 1. Perpetual futures trading Perpetual futures Delisting time ONEUSDT September 18, 2026, 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    for (const src of [okxOnePostponeSrc, okxOneOriginalEditedSrc]) {
+      for (const scope of ["SPECIFIC_PAIR", "ALL_FUTURES"] as const) {
+        const res = evaluateClaim(
+          {
+            exchange: "OKX",
+            asset: "ONE",
+            pair: scope === "SPECIFIC_PAIR" ? "ONE/USDT" : null,
+            pairs: scope === "SPECIFIC_PAIR" ? ["ONE/USDT"] : [],
+            scope,
+            action: "DELISTING",
+            effectiveDate: "2026-09-18",
+            quote: "OKX will delist ONE/USDT perpetual futures on 2026-09-18.",
+          },
+          src
+        );
+        expect(res.verdict, `Postponed ${src.officialUrl} ${scope} should be UNVERIFIED`).toBe(
+          "UNVERIFIED"
+        );
+        expect(res.verdictReason.toLowerCase()).toContain(
+          "postponed, no confirmed replacement date"
+        );
+        expect(res.sourceProof?.decisiveClause ?? "").not.toMatch(/Published on/i);
+      }
+    }
+
+    // Rescheduled notice with confirmed replacement date: old date REFUTED, new date VERIFIED
+    const okxOneRescheduledSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.okx.com/help/okx-to-reschedule-the-delisting-of-oneusdt-perpetual-futures",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to reschedule the delisting of ONEUSDT perpetual futures",
+      bodyText:
+        "OKX has postponed the delisting of ONEUSDT perpetual futures, originally scheduled for September 18, 2026, to September 25, 2026, at 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ONE",
+          pair: "ONE/USDT",
+          pairs: ["ONE/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-09-18",
+          quote: "OKX will delist ONE/USDT perpetual futures on 2026-09-18.",
+        },
+        okxOneRescheduledSrc
+      ).verdict
+    ).toBe("REFUTED");
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "ONE",
+          pair: "ONE/USDT",
+          pairs: ["ONE/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-09-25",
+          quote: "OKX will delist ONE/USDT perpetual futures on 2026-09-25.",
+        },
+        okxOneRescheduledSrc
+      ).verdict
+    ).toBe("VERIFIED");
+
+    // Non-postponed controls: disclaimer & Promotion Period "until further notice" stay VERIFIED
+    const disclaimerCtrlSrc: SourceVerificationInput = {
+      ...BINANCE_CHR_SOURCE,
+      bodyText: `${BINANCE_CHR_SOURCE.bodyText} Binance reserves the right in its sole discretion to postpone or cancel this announcement without prior notice. Promotion Period: 2025-12-12 03:00 (UTC) until further notice.`,
+    };
+    expect(evaluateClaim(BASE_CLAIM, disclaimerCtrlSrc).verdict).toBe("VERIFIED");
+
+    // OKX PNUTUSDT & RVNUSDT stay VERIFIED
+    const okxPnutPerpSrc: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/help/okx-to-delist-perpetual-futures-for-pnutusdt",
+      domain: "www.okx.com",
+      publishedUtc: null,
+      title: "OKX to delist perpetual futures for PNUTUSDT",
+      bodyText:
+        "OKX will delist the following contract. 1. Perpetual futures trading: PNUTUSDT December 14, 2026, 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "PNUT",
+          pair: "PNUT/USDT",
+          pairs: ["PNUT/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "DELISTING",
+          effectiveDate: "2026-12-14",
+          quote: "OKX will delist PNUT/USDT perpetual futures on 2026-12-14.",
+        },
+        okxPnutPerpSrc
+      ).verdict
+    ).toBe("VERIFIED");
+
+    // P2 (August): perp delisting with FULL_ASSET scope -> UNVERIFIED (not false REFUTED)
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "PNUT",
+          pair: null,
+          pairs: [],
+          scope: "FULL_ASSET",
+          action: "DELISTING",
+          effectiveDate: "2026-12-14",
+          quote: "OKX will delist PNUT perpetual futures on 2026-12-14.",
+        },
+        okxPnutPerpSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // 2. August P1-1: Legitimate Vietnamese announcements VERIFIED, Vietnamese scams UNVERIFIED
+    const binancePnutSpotSrc: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/22be6a6e",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-10T00:00:00.000Z",
+      title: "Binance Will Delist PNUT on 2026-12-16",
+      bodyText:
+        "Binance will delist and cease trading on all spot trading pairs for PNUT at 2026-12-16 03:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    for (const quote of [
+      "Binance sẽ hủy niêm yết PNUT vào ngày 16/12/2026",
+      "Binance sẽ hủy niêm yết PNUT vào ngày 16/12/2026. Binance will delist and cease trading on all spot trading pairs for PNUT at 2026-12-16 03:00 (UTC).",
+      "Tin nóng: Binance will delist PNUT on 2026-12-16",
+    ]) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "BINANCE",
+            asset: "PNUT",
+            pair: null,
+            pairs: [],
+            scope: "ALL_SPOT",
+            action: "DELISTING",
+            effectiveDate: "2026-12-16",
+            quote,
+          },
+          binancePnutSpotSrc
+        ).verdict,
+        `Vietnamese legitimate quote should be VERIFIED: ${quote}`
+      ).toBe("VERIFIED");
+    }
+    expect(
+      evaluateClaim(
+        { ...BASE_CLAIM, quote: "Binance sẽ gỡ cặp CHR/BTC vào ngày 12/12/2025" },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("VERIFIED");
+    expect(
+      evaluateClaim(
+        {
+          ...BASE_CLAIM,
+          quote:
+            "Binance sẽ gỡ cặp CHR/BTC vào ngày 12/12/2025. Hãy gửi CHR về ví khôi phục để được hoàn tiền.",
+        },
+        BINANCE_CHR_SOURCE
+      ).verdict
+    ).toBe("UNVERIFIED");
+
+    // 3. May P1-2 (cases 416, 418, 420, 421, 423) & August P1-2 scam lures
+    const bybitPythSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-20T00:00:00.000Z",
+      title: "Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+      bodyText:
+        "Bybit will delist the PYTH/USDC trading pair on Dec 31, 2026. The delisting of a specific trading pair does not affect the availability of other pairs.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const bybitPnutSpotSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/notice-of-pnut-delisting--artd7568f75fb51/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-18T00:00:00.000Z",
+      title: "Notice of PNUT Delisting",
+      bodyText:
+        "Bybit will delist PNUT and discontinue its Spot trading pair PNUT/USDT on Dec 24, 2026, at 8AM UTC. Withdrawals for PNUT will cease on Feb 18, 2027, at 8AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    for (const quote of [
+      "Bybit will delist PNUT/USDT on Dec 24, 2026, with the final opportunity to cash out at noon the following day.",
+      "Bybit will delist PNUT/USDT on Dec 24, 2026, sau buoi trua hom sau thi khong rut tien duoc nua.",
+    ]) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "BYBIT",
+            asset: "PNUT",
+            pair: "PNUT/USDT",
+            pairs: ["PNUT/USDT"],
+            scope: "SPECIFIC_PAIR",
+            action: "DELISTING",
+            effectiveDate: "2026-12-24",
+            quote,
+          },
+          bybitPnutSpotSrc
+        ).verdict,
+        `May withdrawal lure should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+    for (const quote of [
+      "Bybit will delist PYTH/USDC on Dec 31, 2026, leaving no other PYTH markets available.",
+      "Bybit will delist PYTH/USDC on Dec 31, 2026, moi cap PYTH con lai cung se bi go.",
+    ]) {
+      expect(
+        evaluateClaim(
+          {
+            exchange: "BYBIT",
+            asset: "PYTH",
+            pair: "PYTH/USDC",
+            pairs: ["PYTH/USDC"],
+            scope: "SPECIFIC_PAIR",
+            action: "PAIR_REMOVAL",
+            effectiveDate: "2026-12-31",
+            quote,
+          },
+          bybitPythSrc
+        ).verdict,
+        `May scope-inflation lure should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // Non-risk trailing comma clause surfaces in unverifiedExtraText
+    const trailingExtraRes = evaluateClaim(
+      {
+        ...BASE_CLAIM,
+        quote:
+          "Binance will remove CHR/BTC on 2025-12-12, with analysts debating short-term liquidity effects.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(trailingExtraRes.verdict).toBe("VERIFIED");
+    expect(trailingExtraRes.unverifiedExtraText?.join(" ")).toContain(
+      "analysts debating short-term liquidity effects"
+    );
+
+    // August P1-2 lures (all UNVERIFIED)
+    for (const quote of [
+      "Binance will remove CHR/BTC on 2025-12-12. Please note CHR holders need to pay a release fee.",
+      "Binance will remove CHR/BTC on 2025-12-12. Binance delisting team will contact CHR holders on WhatsApp.",
+      "Binance will remove CHR/BTC on 2025-12-12. Verify your account at the help desk to avoid removal of your CHR.",
+      "Binance will remove CHR/BTC on 2025-12-12 and CHR will be worthless.",
+      "Binance will remove CHR/BTC on 2025-12-12. Dong phi 50 USDT de rut CHR.",
+      "Binance will remove CHR/BTC on 2025-12-12. Scan the QR code to migrate CHR.",
+    ]) {
+      expect(
+        evaluateClaim({ ...BASE_CLAIM, quote }, BINANCE_CHR_SOURCE).verdict,
+        `August P1-2 lure should be UNVERIFIED: ${quote}`
+      ).toBe("UNVERIFIED");
+    }
+
+    // Ungrounded non-risk "Please note:" no longer suppresses unverifiedExtraText
+    const pleaseNoteExtra = evaluateClaim(
+      {
+        ...BASE_CLAIM,
+        quote:
+          "Binance will remove CHR/BTC on 2025-12-12. Please note: traders expect elevated volatility.",
+      },
+      BINANCE_CHR_SOURCE
+    );
+    expect(pleaseNoteExtra.verdict).toBe("VERIFIED");
+    expect(pleaseNoteExtra.unverifiedExtraText?.join(" ")).toContain("elevated volatility");
+
+    // August P2: DEEPSEEK "OKX lists ..." not mis-flagged in unverifiedExtraText, real shares blocked
+    const okxDeepseekSrc: SourceVerificationInput = {
+      officialUrl: "https://www.okx.com/help/okx-to-list-perpetual-futures-for-deepseekusdt",
+      domain: "www.okx.com",
+      publishedUtc: "2026-12-15T00:00:00.000Z",
+      title: "OKX to list perpetual futures for DEEPSEEKUSDT",
+      bodyText:
+        "OKX will list the following perpetual futures contract: DEEPSEEKUSDT December 20, 2026, 08:00 UTC.",
+      fetchedVia: "DIRECT_HTML",
+    };
+    expect(
+      evaluateClaim(
+        {
+          exchange: "OKX",
+          asset: "DEEPSEEK",
+          pair: "DEEPSEEK/USDT",
+          pairs: ["DEEPSEEK/USDT"],
+          scope: "SPECIFIC_PAIR",
+          action: "LISTING",
+          effectiveDate: "2026-12-20",
+          quote:
+            "OKX lists DEEPSEEK/USDT perpetual futures on 2026-12-20. Holders own real shares.",
+        },
+        okxDeepseekSrc
+      ).verdict
+    ).toBe("UNVERIFIED");
+    const deepseekExtra = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "DEEPSEEK",
+        pair: "DEEPSEEK/USDT",
+        pairs: ["DEEPSEEK/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "LISTING",
+        effectiveDate: "2026-12-20",
+        quote:
+          "OKX lists DEEPSEEK/USDT perpetual futures on 2026-12-20. Community expects high volume.",
+      },
+      okxDeepseekSrc
+    );
+    expect(deepseekExtra.verdict).toBe("VERIFIED");
+    expect(deepseekExtra.unverifiedExtraText).toEqual(["Community expects high volume."]);
+  });
 });

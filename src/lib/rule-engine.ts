@@ -730,6 +730,141 @@ function pickDecisiveClause(title: string, bodyText: string, claimedAsset: strin
   return title;
 }
 
+export type EventScheduleStatus =
+  | { status: "ACTIVE" }
+  | { status: "POSTPONED_NO_DATE"; clause: string }
+  | { status: "RESCHEDULED"; replacementDate: string; clause: string };
+
+const POSTPONE_VERB_RE =
+  /\b(?:to\s+postpone|will\s+postpone|has\s+postponed|have\s+postponed|is\s+postponing|postponing|will\s+delay|has\s+delayed|will\s+reschedule|has\s+rescheduled|is\s+rescheduled|has\s+been\s+(?:postponed|delayed|rescheduled)|will\s+be\s+(?:postponed|delayed|rescheduled)|(?:delisting|listing|removal)\b[^.\n]{0,40}\b(?:has\s+been|will\s+be|is)\s+(?:postponed|delayed|rescheduled|canceled|cancelled)|postponed\s+(?:until\s+further\s+notice|indefinitely)|will\s+no\s+longer\s+(?:delist|list|remove)|cancel(?:s|ed|led)?\s+the\s+(?:delisting|listing|removal))\b/i;
+
+const POSTPONE_DISCLAIMER_RE =
+  /\b(?:reserves?\s+the\s+right|sole\s+discretion|without\s+prior\s+notice|may\s+(?:amend|cancel|postpone|delay)|discrepancies|machine\s+translation)\b/i;
+
+const POSTPONE_EVENT_CONTEXT_RE =
+  /\b(?:delist(?:ing)?|list(?:ing)?|remov(?:al|e)|perpetual|futures|contract|spot\s+trading|trading\s+pairs?|margin)\b/i;
+
+const POSTPONE_NON_TRADING_ONLY_RE =
+  /\b(?:promotion\s+period|deposits?|withdrawals?|airdrop|distribution|maintenance|upgrade)\b/i;
+
+/**
+ * Detects whether an official notice actively postpones, cancels, or reschedules
+ * a trading event (delisting/listing/removal) before matching dates.
+ */
+export function detectEventScheduleStatus(
+  title: string,
+  bodyText: string,
+  claimedAsset = "UNKNOWN",
+  claimedPairs: string[] = []
+): EventScheduleStatus {
+  const leadBody = bodyText.slice(0, 1800);
+  const splitNoticeSentences = (raw: string): string[] =>
+    raw
+      .replace(/&nbsp;|&#160;/gi, " ")
+      .split(
+        /(?<=[.!?])\s+|\n+|(?=\b(?:OKX|Binance|Bybit|Upbit|Coinbase|Kraken)\s+(?:will|has|have|is|to)\s+(?:postpone|delay|reschedule|cancel)\b)/i
+      )
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 10);
+
+  const titleSentences = splitNoticeSentences(title);
+  const bodySentences = splitNoticeSentences(leadBody);
+  const candidates = [...titleSentences, ...bodySentences];
+  const isResumedNotice = /\bresume\s+listing\b/i.test(title);
+  const targetAsset = normalizeAsset(claimedAsset);
+  const hasAssetOrPairTarget =
+    (targetAsset !== "" && targetAsset !== "UNKNOWN") || claimedPairs.length > 0;
+  const origScheduledRe = new RegExp(
+    `\\b(?:originally|previously)\\s+scheduled\\s+(?:for|on)\\s+${EFFECTIVE_DATE_TOKEN_SRC}(?:\\s*,?\\s*(?:at\\s+)?\\d{1,2}:\\d{2}(?:\\s*[ap]m)?\\s*(?:\\(?UTC\\)?)?)?`,
+    "gi"
+  );
+  const replacementToRe = new RegExp(
+    `\\b(?:postponed|delayed|rescheduled)\\b[^.\\n]{0,140}?\\b(?:to|until)\\s+(?!further\\s+notice\\b)(${EFFECTIVE_DATE_TOKEN_SRC})`,
+    "i"
+  );
+  const replacementScheduleRe = new RegExp(
+    `\\b(?:revised|new|updated|rescheduled)\\s+(?:delisting|listing|removal|trading|effective|execution)?\\s*(?:date|time|schedule)\\b[^.\\n]{0,60}?(?:is|will\\s+be|:|at|on)\\s*(${EFFECTIVE_DATE_TOKEN_SRC})`,
+    "i"
+  );
+
+  for (let i = 0; i < candidates.length; i++) {
+    const sentence = candidates[i];
+    if (POSTPONE_DISCLAIMER_RE.test(sentence)) continue;
+    if (
+      isResumedNotice &&
+      /\b(?:previously\s+postponed|was\s+postponed)\b/i.test(sentence)
+    ) {
+      continue;
+    }
+    if (!POSTPONE_VERB_RE.test(sentence)) continue;
+
+    const hasEventContext =
+      POSTPONE_EVENT_CONTEXT_RE.test(sentence) ||
+      POSTPONE_EVENT_CONTEXT_RE.test(title);
+    if (!hasEventContext) continue;
+    if (
+      POSTPONE_NON_TRADING_ONLY_RE.test(sentence) &&
+      !POSTPONE_EVENT_CONTEXT_RE.test(sentence)
+    ) {
+      continue;
+    }
+
+    const explicitPairsInSentence = extractAllPairsFromSegment(sentence);
+    if (explicitPairsInSentence.length > 0 && hasAssetOrPairTarget) {
+      const matchesTarget =
+        (targetAsset !== "" &&
+          targetAsset !== "UNKNOWN" &&
+          textMatchesAssetToken(sentence, targetAsset)) ||
+        claimedPairs.some((p) => {
+          const base = p.split("/")[0] ?? "";
+          return (
+            explicitPairsInSentence.includes(p.toUpperCase()) ||
+            (base ? textMatchesAssetToken(sentence, base) : false)
+          );
+        });
+      if (!matchesTarget) continue;
+    }
+
+    const nextSentence = i + 1 < candidates.length ? candidates[i + 1] : "";
+    const windowText = nextSentence ? `${sentence} ${nextSentence}` : sentence;
+    const cleanedWindow = windowText.replace(origScheduledRe, " ");
+
+    const m1 = cleanedWindow.match(replacementToRe);
+    const m2 = cleanedWindow.match(replacementScheduleRe);
+    const candidateToken = m1?.[1] ?? m2?.[1] ?? null;
+    if (candidateToken) {
+      const parsedReplacement = parseDateToken(candidateToken);
+      if (parsedReplacement) {
+        return {
+          status: "RESCHEDULED",
+          replacementDate: parsedReplacement,
+          clause: sentence,
+        };
+      }
+    }
+
+    // Prefer a clean body sentence over the bare title or "Published on" header line
+    const isFromTitleOrHeader =
+      i < titleSentences.length ||
+      /\bPublished\s+on\b|\b\d+\s+min\s+read\b/i.test(sentence);
+    if (isFromTitleOrHeader) {
+      const cleanBodyMatch = bodySentences.find(
+        (bs) =>
+          !/\bPublished\s+on\b|\b\d+\s+min\s+read\b/i.test(bs) &&
+          !POSTPONE_DISCLAIMER_RE.test(bs) &&
+          POSTPONE_VERB_RE.test(bs) &&
+          (POSTPONE_EVENT_CONTEXT_RE.test(bs) ||
+            POSTPONE_EVENT_CONTEXT_RE.test(title))
+      );
+      if (cleanBodyMatch) continue;
+    }
+
+    return { status: "POSTPONED_NO_DATE", clause: sentence };
+  }
+
+  return { status: "ACTIVE" };
+}
+
 /**
  * Deterministically parses official announcement text into canonical claim fields.
  */
@@ -737,7 +872,12 @@ export function extractOfficialFieldsFromText(
   source: SourceVerificationInput,
   hintedAsset?: string,
   hintedPairs?: string[]
-): { officialClaim: ClaimFields; decisiveClause: string; detectedPairs: string[] } {
+): {
+  officialClaim: ClaimFields;
+  decisiveClause: string;
+  detectedPairs: string[];
+  scheduleStatus: EventScheduleStatus;
+} {
   const combined = `${source.title}. ${source.bodyText}`;
   const action = detectActionFromOfficialText(source.title, source.bodyText, source.domain);
   const combinedForPairs =
@@ -861,12 +1001,29 @@ export function extractOfficialFieldsFromText(
     }
   }
 
-  const decisiveClause = pickDecisiveClause(
+  const scheduleStatus = detectEventScheduleStatus(
     source.title,
     source.bodyText,
     asset,
-    effectivePairs
+    hintedPairs && hintedPairs.length > 0 ? hintedPairs : effectivePairs
   );
+
+  const finalEffectiveDate =
+    scheduleStatus.status === "POSTPONED_NO_DATE"
+      ? null
+      : scheduleStatus.status === "RESCHEDULED"
+        ? scheduleStatus.replacementDate
+        : effectiveDate;
+
+  const decisiveClause =
+    scheduleStatus.status !== "ACTIVE"
+      ? scheduleStatus.clause
+      : pickDecisiveClause(
+          source.title,
+          source.bodyText,
+          asset,
+          effectivePairs
+        );
 
   return {
     officialClaim: {
@@ -876,11 +1033,12 @@ export function extractOfficialFieldsFromText(
       pairs: effectivePairs,
       scope,
       action,
-      effectiveDate,
+      effectiveDate: finalEffectiveDate,
       quote: decisiveClause,
     },
     decisiveClause,
     detectedPairs: effectivePairs,
+    scheduleStatus,
   };
 }
 
@@ -967,6 +1125,25 @@ function scopeCompatibility(
   ) {
     return {
       ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
+  // P2 (v3.12): Perp delisting with FULL_ASSET scope returns UNVERIFIED instead of false REFUTED
+  if (
+    claimedScope === "FULL_ASSET" &&
+    officialMarketClass === "PERP_FUTURES" &&
+    /\bperpetuals?\b|\bperp\b|\bfutures\b/i.test(claimed.quote ?? "") &&
+    missingFromOfficial.length === 0 &&
+    !/\ball\s+spot\b|\ball\s+futures\b|\bcompletely\b|\bentirely\b/i.test(
+      claimed.quote ?? ""
+    )
+  ) {
+    return {
+      ok: false,
       contradictory: false,
       claimedDisplay: claimedScope,
       officialDisplay: officialScope,
@@ -1381,10 +1558,20 @@ function splitQuoteSentences(quote: string): string[] {
     .filter((s) => s.length >= 2);
 }
 
+function stripVietnameseDiacritics(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+}
+
 function isBenignOperationalSentence(sentence: string): boolean {
+  const trimmed = sentence.trim();
+  const asciiSentence = stripVietnameseDiacritics(trimmed);
   if (
-    /\b(?:this\s+is\s+a\s+general|general\s+(?:announcement|update|notice)|products\s+and\s+services\s+referred|may\s+not\s+be\s+available\s+in\s+your\s+region|terms\s+and\s+conditions\s+apply|please\s+check\s+the\s+availability|fellow\s+binancians|dear\s+(?:okx|bybit|users)|thank\s+you\s+for\s+your\s+support|for\s+more\s+(?:details|information)|refer\s+to\s+our|published\s+on|updates?\s+will\s+cover|based\s+on\s+our\s+(?:most\s+)?recent\s+reviews?|to\s+expand\s+the\s+list\s+of\s+trading\s+choices|please\s+note|there\s+may\s+be\s+discrepancies|in\s+line\s+with\s+the\s+(?:bybit|binance|okx)\s+token\s+management|we\s+periodically\s+review)\b|^via\s+@(?:binance|okx|bybit|upbit|coinbase|kraken)\b|^source\s*:\s*@(?:binance|okx|bybit|upbit)\b|^(?:breaking|alert|update)\s*:?$|^binance\s+team\b|^okx\s+team\b|^bybit\s+team\b/i.test(
-      sentence.trim()
+    /\b(?:this\s+is\s+a\s+general|general\s+(?:announcement|update|notice)|products\s+and\s+services\s+referred|may\s+not\s+be\s+available\s+in\s+your\s+region|terms\s+and\s+conditions\s+apply|please\s+check\s+the\s+availability|fellow\s+binancians|dear\s+(?:okx|bybit|users)|thank\s+you\s+for\s+your\s+support|refer\s+to\s+our|published\s+on|updates?\s+will\s+cover|based\s+on\s+our\s+(?:most\s+)?recent\s+reviews?|to\s+expand\s+the\s+list\s+of\s+trading\s+choices|there\s+may\s+be\s+discrepancies|in\s+line\s+with\s+the\s+(?:bybit|binance|okx)\s+token\s+management|we\s+periodically\s+review)\b|^please\s+note\s*:?\s*(?:there\s+may\s+be\s+discrepancies|products\s+and\s+services|all\s+open\s+orders|trading\s+bots?)\b|^for\s+more\s+(?:details|information)\s*,?\s*(?:please\s+)?refer\s+to\s+(?:our|the)\s+(?:official\s+)?(?:announcement|faq|help\s+center)\.?$|^via\s+@(?:binance|okx|bybit|upbit|coinbase|kraken)\b|^source\s*:\s*@(?:binance|okx|bybit|upbit)\b|^(?:breaking|alert|update|tin\s+nong)\s*:?$|^binance\s+team\b|^okx\s+team\b|^bybit\s+team\b/i.test(
+      asciiSentence
     )
   ) {
     return true;
@@ -1408,26 +1595,34 @@ function isBenignOperationalSentence(sentence: string): boolean {
 }
 
 function isCoreClaimSentence(sentence: string, claim: ClaimFields): boolean {
+  const asciiSentence = stripVietnameseDiacritics(sentence);
   if (
-    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
-      sentence
+    /\b(?:will\s+contact|verify\s+your\s+account|need\s+to\s+pay|must\s+pay|avoid\s+(?:removal|delisting)|help\s*desk|delisting\s+team\s+will|will\s+be(?:come)?\s+worthless)\b/i.test(
+      asciiSentence
     )
   ) {
     return false;
   }
   const hasCoreVerbOrHeader =
-    /\b(?:manual\s+ocr\s+override\s*:|pair_removal|trading_halt|list|listed|listing|launch|launched|open\s+(?:spot\s+|futures\s+|perpetual\s+)?trading|opens?\s+(?:spot\s+)?trading|trading\s+will\s+(?:open|start|begin|cease|end|resume|halt)|be\s+opened\s+for\s+trading|be\s+enabled|adds?\s+(?:new|support)|resume\s+listing|delist|delisted|delisting|remove|removed|removal|cease\s+trading|will\s+end|trading\s+(?:of|for)\b.*\bwill\s+(?:end|cease)|suspend\s+trading|halt\s+trading|perpetual\s+(?:futures|contracts?)|trading\s+pairs?\s*:|delisted\s+trading\s+pairs?\s*:|new\s+spot\s+trading\s+pairs?\s*:|effective\s+date|execution\s+time|listing\s+schedule|delisting\s+schedule|simple\s+earn\b.*\bwill\s+delist|tradfi|margin)\b/i.test(
-      sentence
+    /\b(?:manual\s+ocr\s+override\s*:|pair_removal|trading_halt|lists?|listed|listing|launch(?:es|ed|ing)?|open\s+(?:spot\s+|futures\s+|perpetual\s+)?trading|opens?\s+(?:spot\s+)?trading|trading\s+will\s+(?:open|start|begin|cease|end|resume|halt)|be\s+opened\s+for\s+trading|be\s+enabled|adds?\s+(?:new|support)|resume\s+listing|delists?|delisted|delisting|removes?|removed|removal|cease\s+trading|will\s+end|trading\s+(?:of|for)\b.*\bwill\s+(?:end|cease)|suspends?\s+trading|halts?\s+trading|perpetual\s+(?:futures|contracts?)|trading\s+pairs?\s*:|delisted\s+trading\s+pairs?\s*:|new\s+spot\s+trading\s+pairs?\s*:|effective\s+date|execution\s+time|listing\s+schedule|delisting\s+schedule|simple\s+earn\b.*\bwill\s+delist|tradfi|margin|huy\s+niem\s+yet|niem\s+yet|go\s+bo\s+cap|go\s+cap|ngung\s+giao\s+dich|tam\s+ngung\s+giao\s+dich|mo\s+giao\s+dich|hop\s+dong\s+vinh\s+cuu|cap\s+giao\s+dich\s+spot|thong\s+bao\s+go|thong\s+bao\s+huy\s+niem\s+yet)\b/i.test(
+      asciiSentence
     );
   const ex = normalizeExchange(claim.exchange ?? "UNKNOWN");
   const assets = parseClaimAssets(claim.asset ?? "UNKNOWN");
   const allClaimPairs = parseClaimPairs(claim.pair, claim.pairs).validPairs;
+  const ddmmyyyyDate =
+    claim.effectiveDate && /^\d{4}-\d{2}-\d{2}$/.test(claim.effectiveDate)
+      ? `${claim.effectiveDate.slice(8, 10)}/${claim.effectiveDate.slice(5, 7)}/${claim.effectiveDate.slice(0, 4)}`
+      : null;
   const mentionsAnchor =
-    (ex !== "UNKNOWN" && sentence.toUpperCase().includes(ex)) ||
-    assets.some((a) => textMatchesAssetToken(sentence, a)) ||
-    allClaimPairs.some((p) => sentence.toUpperCase().includes(p.toUpperCase())) ||
-    Boolean(claim.effectiveDate && sentence.includes(claim.effectiveDate)) ||
-    /\b(?:trading\s+pairs?|perpetual\s+contracts?|spot\s+trading|aforementioned)\b/i.test(sentence);
+    (ex !== "UNKNOWN" && asciiSentence.toUpperCase().includes(ex)) ||
+    assets.some((a) => textMatchesAssetToken(asciiSentence, a)) ||
+    allClaimPairs.some((p) => asciiSentence.toUpperCase().includes(p.toUpperCase())) ||
+    Boolean(claim.effectiveDate && asciiSentence.includes(claim.effectiveDate)) ||
+    Boolean(ddmmyyyyDate && asciiSentence.includes(ddmmyyyyDate)) ||
+    /\b(?:trading\s+pairs?|perpetual\s+contracts?|spot\s+trading|aforementioned|cap\s+giao\s+dich)\b/i.test(
+      asciiSentence
+    );
   return hasCoreVerbOrHeader && mentionsAnchor;
 }
 
@@ -1436,23 +1631,21 @@ function hasIntraSentenceUnverifiedClause(
   officialScope: ClaimScope = "UNKNOWN",
   claimScope: ClaimScope = "UNKNOWN"
 ): boolean {
+  const asciiSentence = stripVietnameseDiacritics(sentence);
   if (hasUntrustedExternalDomain(sentence)) return true;
-  if (/\b0x[a-f0-9]{4,40}\b/i.test(sentence)) return true;
-  if (/\b(?:bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}\b/.test(sentence)) return true;
+  if (/\b0x[a-f0-9]{4,40}\b/i.test(asciiSentence)) return true;
+  if (/\b(?:bc1|[13])[a-zA-HJ-NP-Z0-9]{25,39}\b/.test(asciiSentence)) return true;
   if (
-    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
-      sentence
-    ) ||
-    /\b(?:lien\s+he|hoan\s+tien|khoi\s+phuc|cap\s+khac|giao\s+dich|vi\s+moi|nguoi\s+giu|phai\s+chuyen|cung\s+ngung)\b/i.test(
-      sentence
+    /\b(?:lien\s+he(?:\s+(?:admin|ho\s+tro|cskh|telegram|whatsapp|mod|binance|okx|bybit))?|hoan\s+tien|vi\s+khoi\s+phuc|dia\s+chi\s+khoi\s+phuc|khoi\s+phuc\s+vi|(?:chuyen|gui)\s+(?:[a-z0-9]{2,14}\s+)?(?:ve|sang)\s+vi|vi\s+moi|nguoi\s+giu\s+[a-z0-9]{2,14}\s+phai|phai\s+chuyen|(?:dong|nop)\s+phi|phi\s+(?:rut|thoat|giai\s+phong)|quet\s+ma\s+qr|khong\s+rut(?:\s+tien)?\s+duoc|ngung\s+rut(?:\s+tien)?|dong\s+rut(?:\s+tien)?|het\s+han\s+rut|khong\s+the\s+rut|cum\s+tu\s+khoi\s+phuc|khoa\s+rieng\s+tu|bi\s+dong\s+bang|bi\s+khoa\s+tai\s+khoan|tich\s+thu)\b/i.test(
+      asciiSentence
     )
   ) {
     return true;
   }
   if (
     (officialScope === "SPECIFIC_PAIR" || officialScope === "UNKNOWN") &&
-    /\b(?:leaving\s+no\s+way\s+to\s+trade|no\s+other\s+(?:way|pairs?)\s+to\s+trade|cannot\s+be\s+traded\s+anywhere|all\s+other\s+pairs?\s+(?:also\s+)?(?:close|stop|cease|end|halt))\b/i.test(
-      sentence
+    /\b(?:leaving\s+no\s+(?:way\s+to\s+trade|other\s+[a-z0-9\s]{0,24}(?:markets?|pairs?))|no\s+other\s+(?:way\s+to\s+trade|[a-z0-9\s]{0,24}(?:markets?|pairs?)\s+(?:available|left|remaining|open))|no\s+[a-z0-9]{2,14}\s+(?:pair|market)s?\s+(?:will\s+)?remain|cannot\s+be\s+traded\s+anywhere|all\s+other\s+(?:pairs?|markets?)\s+(?:also\s+)?(?:close|stop|cease|end|halt|removed|delisted)|cap\s+khac\s+cung\s+(?:ngung|bi\s+go|dong|huy)|moi\s+cap\s+(?:[a-z0-9]{2,14}\s+)?(?:con\s+lai\s+|spot\s+)?(?:cung\s+)?(?:se\s+)?(?:bi\s+go|ngung|huy|dong)|tat\s+ca\s+(?:cac\s+)?cap\s+(?:giao\s+dich|spot|con\s+lai)|khong\s+con\s+cap\s+nao)\b/i.test(
+      asciiSentence
     )
   ) {
     return true;
@@ -1461,14 +1654,14 @@ function hasIntraSentenceUnverifiedClause(
     (officialScope === "SPECIFIC_PAIR" || officialScope === "UNKNOWN") &&
     claimScope === "SPECIFIC_PAIR" &&
     /\b(?:all\s+spot(?:\s+trading)?\s+(?:pairs?|markets?)|every\s+spot\s+(?:pair|market)|all\s+markets?\s+for\s+[A-Z0-9]{2,14}|all\s+trading\s+pairs?\s+for|delist(?:ing)?\s+[A-Z0-9]{2,14}\s+(?:completely|entirely|across\s+all\s+spot))\b/i.test(
-      sentence
+      asciiSentence
     )
   ) {
     return true;
   }
   if (
-    /\b(?:seed\s+phrase|private\s+key|recovery\s+phrase|mnemonic|exit\s+fee|listing\s+fee\s+refund|pay\s+\d+(?:\.\d+)?%?\s*(?:usdt|usdc|btc|eth|fee|tax)|(?:message|contact|add|dm|reach\s+out\s+to)\s+(?:the\s+|our\s+)?(?:admin|support|moderator|mod)\b|on\s+telegram|forward\s+[A-Z0-9]{2,14}\s+to\b|money\s+laundering|ceo\s+resigned|founder\s+resigned|stepped\s+down|subpoena|every\s+exchange|all\s+exchanges|across\s+all\s+exchanges|accounts?\s+(?:holding\s+[A-Z0-9]{2,14}\s+)?will\s+be\s+(?:locked|frozen|suspended|closed|banned)|cannot\s+(?:move|transfer|withdraw)\b|holders?\s+own\s+real\s+shares|backed\s+by\s+real\s+shares|failed\s+(?:a\s+)?security\s+audit|because\s+[^.!?\n]{0,80}\b(?:audit|scam|fraud|hack|rug|insolven|exploit|stolen|money\s+laundering|sec\s+sued)|transfer\s+[A-Z0-9]{2,14}\s+to\s+(?:this|a|the)\s+wallet|recovery\s+(?:address|wallet)|send\s+(?:[A-Z0-9]{2,14}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,14}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|airdrop|connect\s+(?:your\s+)?wallet|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
-      sentence
+    /\b(?:seed\s+phrase|private\s+key|recovery\s+phrase|mnemonic|(?:exit|release|withdrawal|unlock|migration|handling|processing|verification)\s+fee|listing\s+fee\s+refund|pay\s+(?:a\s+)?(?:\d+(?:\.\d+)?%?\s*(?:usdt|usdc|btc|eth|usd|fee|tax)|[a-z]+\s+fee)|scan\s+(?:the\s+)?qr\s*code|qr\s*code\s+to\s+(?:migrate|claim|withdraw|verify|unlock)|(?:message|contact|add|dm|reach\s+out\s+to)\b[^.!?\n]{0,60}\b(?:on\s+(?:telegram|whatsapp|discord|signal)|admin|support|moderator|mod|help\s*desk|holders?)|on\s+(?:telegram|whatsapp|discord|signal)|verify\s+your\s+account|help\s*desk|(?:final|last)\s+(?:opportunity|chance|window|day)\s+to\s+(?:cash\s+out|withdraw|move|redeem)|cash\s+out\s+(?:by|before|at|until)|will\s+be(?:come)?\s+worthless|go(?:ing)?\s+to\s+zero|lose\s+all\s+value|forward\s+[A-Z0-9]{2,14}\s+to\b|money\s+laundering|ceo\s+resigned|founder\s+resigned|stepped\s+down|subpoena|every\s+exchange|all\s+exchanges|across\s+all\s+exchanges|accounts?\s+(?:holding\s+[A-Z0-9]{2,14}\s+)?will\s+be\s+(?:locked|frozen|suspended|closed|banned)|cannot\s+(?:move|transfer|withdraw)\b|holders?\s+own\s+(?:real|actual)\s+(?:shares|equity|stock)|backed\s+by\s+(?:real|actual)\s+(?:shares|equity)|direct\s+equity\s+ownership|gives?\s+holders?\s+(?:real|actual)\s+(?:shares|equity|stock)|represents?\s+(?:real|actual)\s+(?:shares|equity)|failed\s+(?:a\s+)?security\s+audit|because\s+[^.!?\n]{0,80}\b(?:audit|scam|fraud|hack|rug|insolven|exploit|stolen|money\s+laundering|sec\s+sued)|transfer\s+[A-Z0-9]{2,14}\s+to\s+(?:this|a|the)\s+wallet|recovery\s+(?:address|wallet)|send\s+(?:[A-Z0-9]{2,14}|your\s+(?:tokens?|coins?|funds?|assets?)|\d+\s+[A-Z0-9]+)\s+to\b|get\s+a\s+refund|claim\s+(?:a\s+)?refund|swap\s+(?:to|into|for)\s+(?:the\s+)?new\s+contract|new\s+contract\s+(?:at|address)|move\s+(?:your\s+)?[A-Z0-9\s]{1,24}\s+out\b|lose\s+access\s+to\b|balances?\s+(?:will\s+be\s+|are\s+)?(?:frozen|locked|seized|confiscated|converted|wiped)|(?:convert(?:ed|ing)?|auto[- ]?convert(?:ed|ing)?)\s+(?:all\s+|remaining\s+)?(?:[A-Z0-9]{2,14}\s+)?(?:balances?|holdings?|tokens?|assets?)?\s*(?:to|into)\s+(?:USDT|USDC|USD|BTC|ETH|stablecoins?)|will\s+be\s+burned|token\s+burn|burn\s+(?:all|unsold|remaining)|confiscat(?:e|ed|ing)|seiz(?:e|ed|ing)\s+funds|airdrop|connect\s+(?:your\s+)?wallet|charged\s+with\s+(?:fraud|money\s+laundering|securities)|arrested|indicted|rug\s*pull|exit\s+scam|insolvent|bankrupt(?:cy)?|hacked|drained|stolen\s+funds|ponzi|criminal\s+charges)\b/i.test(
+      asciiSentence
     )
   ) {
     return true;
@@ -1499,7 +1692,9 @@ export function detectClaimCompoundHazards(
     : sentences;
 
   const withdrawalSentences = ungroundedSentences.filter((s) =>
-    /\b(?:withdrawals?|withdraw|deposits?)\b/i.test(s)
+    /\b(?:withdrawals?|withdraw|deposits?|cash\s+out|khong\s+rut|ngung\s+rut)\b/i.test(
+      stripVietnameseDiacritics(s)
+    )
   );
   const assertsWithdrawalClosure =
     isTradingClaim &&
@@ -1508,6 +1703,10 @@ export function detectClaimCompoundHazards(
 
   const unverifiedExtraSentences: string[] = [];
   const nonBlockingExtraText: string[] = [];
+  const trailingIgnoreRe =
+    /^(?:at\s+\d|on\s+\d|20\d{2}\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d|utc\b|gmt\b|cease\b|end\b|discontinue\b|remove\b|all\s+open\s+orders\b|trading\s+bots?\b)/i;
+  const trailingPairListRe =
+    /^[A-Z0-9]{2,14}\/[A-Z0-9]{2,14}(?:[,\s]+(?:and\s+)?[A-Z0-9]{2,14}\/[A-Z0-9]{2,14})*$/;
 
   if (isTradingClaim) {
     for (const s of ungroundedSentences) {
@@ -1516,15 +1715,53 @@ export function detectClaimCompoundHazards(
         officialScope,
         claim.scope
       );
+      const trailingNonBlocking: string[] = [];
       if (!flaggedRisk) {
-        const trailingClauses = s.split(/,\s+(?=[a-z])/).slice(1);
-        for (const clause of trailingClauses) {
+        const trailingClauses: string[] = [];
+        for (const m of s.matchAll(/,\s+(?=[a-zà-ỹ])/g)) {
+          if (m.index === undefined) continue;
+          const clause = s.slice(m.index + m[0].length).trim();
+          if (clause) trailingClauses.push(clause);
+        }
+        for (const m of s.matchAll(/\s+and\s+(?=[A-Za-z0-9])/gi)) {
+          if (m.index === undefined) continue;
+          const right = s.slice(m.index + m[0].length).trim();
           if (
-            (!normalizedSource || !isSentenceGroundedInSource(clause, normalizedSource)) &&
-            hasIntraSentenceUnverifiedClause(clause, officialScope, claim.scope)
+            right &&
+            !/^(?:cease|end|discontinue|remove|all\s+open\s+orders|trading\s+bots?)\b/i.test(
+              right
+            ) &&
+            /\b(?:will|must|need|needs|cannot|can't|are|is|have|has|expect|expects)\b/i.test(
+              right
+            )
+          ) {
+            trailingClauses.push(right);
+          }
+        }
+        for (const rawClause of trailingClauses) {
+          const clause = rawClause.replace(/[.!]+$/, "").trim();
+          if (clause.length < 12) continue;
+          if (normalizedSource && isSentenceGroundedInSource(clause, normalizedSource)) {
+            continue;
+          }
+          if (trailingIgnoreRe.test(clause) || trailingPairListRe.test(clause)) continue;
+          const asciiClause = stripVietnameseDiacritics(clause);
+          if (
+            hasIntraSentenceUnverifiedClause(clause, officialScope, claim.scope) ||
+            (/\b(?:withdrawals?|withdraw|deposits?|cash\s+out|khong\s+rut|ngung\s+rut)\b/i.test(
+              asciiClause
+            ) &&
+              !isUnconditionalBenignWithdrawalSentence(clause))
           ) {
             flaggedRisk = true;
             break;
+          }
+          if (
+            sourceContext &&
+            !isBenignOperationalSentence(clause) &&
+            !isCoreClaimSentence(clause, claim)
+          ) {
+            trailingNonBlocking.push(rawClause.trim());
           }
         }
       }
@@ -1538,6 +1775,12 @@ export function detectClaimCompoundHazards(
           nonBlockingExtraText.push(s);
         } else {
           unverifiedExtraSentences.push(s);
+        }
+      } else if (trailingNonBlocking.length > 0) {
+        for (const tc of trailingNonBlocking) {
+          if (!nonBlockingExtraText.includes(tc)) {
+            nonBlockingExtraText.push(tc);
+          }
         }
       }
     }
@@ -1619,11 +1862,8 @@ export function evaluateClaim(
     effectiveDate: claimedDate,
   };
 
-  const { officialClaim, decisiveClause, detectedPairs } = extractOfficialFieldsFromText(
-    source,
-    claimedAsset,
-    claimedPairs
-  );
+  const { officialClaim, decisiveClause, detectedPairs, scheduleStatus } =
+    extractOfficialFieldsFromText(source, claimedAsset, claimedPairs);
 
   const sourceProof: SourceProof = {
     officialUrl: source.officialUrl,
@@ -1758,7 +1998,11 @@ export function evaluateClaim(
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "UNKNOWN");
 
   // P0-1: Bind effectiveDate per pair when a notice specifies >= 2 distinct effective dates
-  const multiDateMap = extractMultiDatePairMap(source.bodyText, source.title);
+  // P0 (v3.12): Skip multi-date binding when event is POSTPONED_NO_DATE or RESCHEDULED so old table dates never resurrect.
+  const multiDateMap =
+    scheduleStatus.status === "ACTIVE"
+      ? extractMultiDatePairMap(source.bodyText, source.title)
+      : { distinctDates: [] as string[], pairToDate: new Map<string, string>(), assetToDate: new Map<string, string>() };
   const isMultiDateNotice = multiDateMap.distinctDates.length >= 2;
   let effectiveOfficialDate = officialClaim.effectiveDate;
   let multiDateAmbiguous = false;
@@ -2112,6 +2356,18 @@ export function evaluateClaim(
       verdictReason: nearbyOfficialAsset
         ? `Fail-closed (OCR ambiguity, re-check ticker): claimed asset ${claimedAsset} differs by 1 character from official asset ${nearbyOfficialAsset}.`
         : `Fail-closed: target asset ${claimedAsset} could not be confirmed in the retrieved primary notice.`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
+  // P0 (v3.12): Postponed / cancelled event without confirmed replacement date must NEVER verify original date
+  if (scheduleStatus.status === "POSTPONED_NO_DATE") {
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason:
+        "Fail-closed (postponed, no confirmed replacement date): official announcement states this event has been postponed with no confirmed replacement date.",
       officialClaim,
       fieldDiffs,
       sourceProof,

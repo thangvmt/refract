@@ -321,6 +321,34 @@ const MUTANTS = [
     replacement:
       "  return /remain\\s+open|does\\s+not\\s+affect/i.test(",
   },
+  {
+    id: "M37_DISABLE_POSTPONE_SCHEDULE_GUARD",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.12 POSTPONED_NO_DATE guard preventing postponed OKX ONEUSDT notices from verifying original dates",
+    target: '  if (scheduleStatus.status === "POSTPONED_NO_DATE") {',
+    replacement: '  if (false && scheduleStatus.status === "POSTPONED_NO_DATE") {',
+  },
+  {
+    id: "M38_DISABLE_VIETNAMESE_DIACRITIC_STRIP",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.12 Vietnamese diacritic normalization used for legitimate VN notices and accented VN scam parity",
+    target:
+      'function stripVietnameseDiacritics(text: string): string {\n  return text\n    .normalize("NFD")\n    .replace(/[\\u0300-\\u036f]/g, "")\n    .replace(/đ/g, "d")\n    .replace(/Đ/g, "D");\n}',
+    replacement:
+      "function stripVietnameseDiacritics(text: string): string {\n  return text;\n}",
+  },
+  {
+    id: "M39_DISABLE_TRAILING_CLAUSE_EXTRA_CAPTURE",
+    file: ruleEnginePath,
+    testFile: "tests/rule-engine.test.ts",
+    description: "Disable v3.12 trailing ungrounded comma-clause capture into unverifiedExtraText",
+    target:
+      "          if (\n            sourceContext &&\n            !isBenignOperationalSentence(clause) &&\n            !isCoreClaimSentence(clause, claim)\n          ) {\n            trailingNonBlocking.push(rawClause.trim());\n          }",
+    replacement:
+      "          if (false) {\n            trailingNonBlocking.push(rawClause.trim());\n          }",
+  },
 ];
 
 const originals = new Map();
