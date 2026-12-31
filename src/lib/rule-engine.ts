@@ -681,10 +681,36 @@ export function extractMultiDatePairMap(
 }
 
 export function extractDateFromText(title: string, bodyText: string): string | null {
-  const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
-
+  const cleanedTitle = stripNonEffectiveDatePhrases(title);
+  const titleDate = parseDateToken(cleanedTitle);
+  const isPromoTitle =
+    /\b(?:trading\s+competition|promotion|tournament|airdrop|campaign|reward\s+pool|share\s+\$|hold\s+[A-Z0-9]+\s+to)\b/i.test(
+      title
+    );
   const datePattern =
     "(\\d{4}[-/]\\d{2}[-/]\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s+\\d{1,2},?\\s+\\d{4})";
+
+  if (isPromoTitle) {
+    const promoPeriodMatch = bodyText.match(
+      new RegExp(
+        `\\b(?:promotion|campaign|activity|event)\\s+period\\s*:?\\s*[^.\\n]{0,80}?\\b${datePattern}\\b`,
+        "i"
+      )
+    );
+    if (promoPeriodMatch?.[1]) {
+      const parsed = parseDateToken(promoPeriodMatch[1]);
+      if (parsed) return parsed;
+    }
+  }
+
+  const isStalePolicyFootnoteDate = (candidateIso: string): boolean => {
+    if (!titleDate) return false;
+    const titleMs = Date.parse(`${titleDate}T00:00:00Z`);
+    const candMs = Date.parse(`${candidateIso}T00:00:00Z`);
+    return Number.isFinite(titleMs) && Number.isFinite(candMs) && titleMs - candMs > 180 * 86_400_000;
+  };
+
+  const cleanedBody = stripNonEffectiveDatePhrases(bodyText);
 
   const actionAnchored = cleanedBody.match(
     new RegExp(
@@ -694,20 +720,18 @@ export function extractDateFromText(title: string, bodyText: string): string | n
   );
   if (actionAnchored?.[1]) {
     const parsed = parseDateToken(actionAnchored[1]);
-    if (parsed) return parsed;
+    if (parsed && !isStalePolicyFootnoteDate(parsed)) return parsed;
   }
 
   const utcAnchored = cleanedBody.match(
     /\b(?:at|on)\s+(\d{4}-\d{2}-\d{2})\s+\d{2}:\d{2}\s*\(?UTC\)?/i
   );
-  if (utcAnchored?.[1]) return utcAnchored[1];
+  if (utcAnchored?.[1] && !isStalePolicyFootnoteDate(utcAnchored[1])) return utcAnchored[1];
 
-  const cleanedTitle = stripNonEffectiveDatePhrases(title);
-  const titleDate = parseDateToken(cleanedTitle);
   if (titleDate) return titleDate;
 
   const regBodyDate = parseDateToken(cleanedBody.slice(0, 600));
-  if (regBodyDate) return regBodyDate;
+  if (regBodyDate && !isStalePolicyFootnoteDate(regBodyDate)) return regBodyDate;
 
   return null;
 }

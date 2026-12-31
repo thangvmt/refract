@@ -6,6 +6,7 @@ import {
   computeReceiptHash,
   detectClaimMarketClass,
   evaluateClaim,
+  extractDateFromText,
   extractOfficialFieldsFromText,
   isPayoutOrPrivateRevenueClaim,
   normalizePair,
@@ -1878,6 +1879,13 @@ describe("deterministic rule engine", () => {
         quote: "Binance Alpha Will Remove FLY on 2026-12-18",
       })
     ).not.toBe("EARN_STAKING");
+    // (a3) Promo period & title date override stale policy footnotes (>180d older)
+    expect(
+      extractDateFromText(
+        "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+        "1st APR Trading Competition Promotion Period: 2026-12-24 13:00 (UTC) to 2026-12-31 13:00 (UTC). Effective from 2025-06-17 00:00 (UTC), only certain volume counts."
+      )
+    ).toBe("2026-12-24");
 
     // (b) Disclaimer "issuer of USDT/USDC" must NOT be extracted as a trading pair
     const earnSrc: SourceVerificationInput = {
