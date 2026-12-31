@@ -136,7 +136,7 @@ export function textMatchesAssetToken(text: string, rawAsset: string): boolean {
   const textForExactWord =
     token === "APR" || token === "APY"
       ? text.replace(
-          /\b\d+(?:\.\d+)?%\s*(?:APR|APY)\b|\b(?:real[- ]?time|bonus|tiered|simple\s+earn|earn|flexible|locked|staking|annual|est\.?|estimated|high|higher|up\s+to\s+\d+(?:\.\d+)?%?)\s+(?:APR|APY)\b|\b(?:APR|APY)\s+(?:offers?|rates?|rewards?|boost|bonus|tiers?|up\s+to)\b/gi,
+          /\b\d+(?:\.\d+)?%\s*(?:APR|APY)\b|\b(?:(?:the\s+)?base|real[- ]?time|bonus|tiered|simple\s+earn|earn|flexible|locked|staking|annual|est\.?|estimated|high|higher|up\s+to\s+\d+(?:\.\d+)?%?)\s+(?:APR|APY)\b|\b(?:APR|APY)\s+(?:offers?|rates?|rewards?|boost|bonus|tiers?|up\s+to)\b/gi,
           " "
         )
       : text;
@@ -1622,14 +1622,16 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
     return "LOANS_COLLATERAL";
   }
   if (
-    claim.scope !== "ALL_SPOT" &&
-    claim.scope !== "ALL_FUTURES" &&
-    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|staking|binance\s+alpha)\b/i.test(
+    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|staking|binance\s+alpha|trading\s+competition|tournament|reward\s+pool|airdrop)\b/i.test(
       quote
-    ) &&
-    !/\b(?:spot|perpetuals?|futures|margin)\b/i.test(quote)
+    ) ||
+    /\b(?:share\b[^.\n]{0,60}\brewards?|hold\b[^.\n]{0,50}\b(?:to\s+share|to\s+earn))\b/i.test(
+      quote
+    )
   ) {
-    return "EARN_STAKING";
+    if (!/\b(?:spot|perpetuals?|futures|margin|delist(?:ing|ed)?|remov(?:e|al|ing))\b/i.test(quote)) {
+      return "EARN_STAKING";
+    }
   }
   if (mentionsMargin) {
     return "MARGIN";

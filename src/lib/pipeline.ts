@@ -3,6 +3,7 @@ import { fetchOfficialSource, isAllowlistedUrl, isPrimaryAnnouncementPath } from
 import { fetchFinneyBlockAnchor, SN19_BLOCKMACHINE_RPC_URL, FINNEY_RPC_URL } from "./finney-anchor";
 import { inspectMediaBuffer } from "./media-forensics";
 import {
+  hasStrongTitleQuoteOverlap,
   queryDirectOfficialFeeds,
   SUPERSEDING_FEED_TITLE_RE,
   type DirectFeedCandidate,
@@ -92,7 +93,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v4.0.0";
+export const PIPELINE_CACHE_VERSION = "v4.0.1";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -546,14 +547,16 @@ export async function runVerificationPipeline(
     } => {
       const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
       const hay = `${rec.title} ${rec.bodyText} ${rec.officialUrl}`.toLowerCase();
+      const strongTitleOverlap = hasStrongTitleQuoteOverlap(rec.title, claim.quote);
       const matchesAsset =
-        effectiveAssetTokens.length > 0
+        strongTitleOverlap ||
+        (effectiveAssetTokens.length > 0
           ? textMatchesAnyClaimAsset(
               `${rec.title} ${rec.bodyText}`,
               effectiveAssetTokens,
               claimedPairList
             )
-          : claim.action === "REGULATORY_ACTION";
+          : claim.action === "REGULATORY_ACTION");
       const officialParsed = extractOfficialFieldsFromText(
         rec,
         effectiveAssetTokens[0],
@@ -636,6 +639,9 @@ export async function runVerificationPipeline(
       let score = 0;
       if (effectiveAssetTokens.length > 0 && matchesAsset) {
         score += 10;
+      }
+      if (strongTitleOverlap) {
+        score += 14;
       }
       if (pairSymbol && hay.includes(pairSymbol.toLowerCase())) {
         score += 8;
@@ -1220,6 +1226,9 @@ export async function runVerificationPipeline(
 
   const sn64Trace = traces.find((t) => t.netUid === 64);
   const sn28Trace = traces.find((t) => t.netUid === 28);
+  if (sn64Trace && sn64AdjResult) {
+    sn64Trace.role += ` [blind adjudicator: ${sn64AdjResult.status === "LIVE_SUBNET" ? sn64AdjResult.verdict : "UNAVAILABLE"}]`;
+  }
 
   if (
     evaluation.sourceProof &&

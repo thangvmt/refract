@@ -1358,7 +1358,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v4.0.0");
+    expect(PIPELINE_CACHE_VERSION).toBe("v4.0.1");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(

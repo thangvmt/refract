@@ -54,6 +54,39 @@ const STOPWORDS = new Set([
   "official",
 ]);
 
+function normalizeHeadlineText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Matches exact or near-verbatim official headlines against the claim quote so
+ * 1-letter tickers (e.g. "Hold U in Any Binance Accounts...") match cleanly without
+ * relaxing unrelated-asset filtering.
+ */
+export function hasStrongTitleQuoteOverlap(title: string, quote: string): boolean {
+  const normTitle = normalizeHeadlineText(title);
+  const normQuote = normalizeHeadlineText(quote);
+  if (!normTitle || !normQuote) return false;
+  if (normTitle.length >= 20 && normQuote.includes(normTitle)) return true;
+
+  const titleTokens = Array.from(
+    new Set(
+      normTitle.split(" ").filter((t) => t.length >= 3 && !STOPWORDS.has(t))
+    )
+  );
+  const quoteTokens = new Set(
+    normQuote.split(" ").filter((t) => t.length >= 3 && !STOPWORDS.has(t))
+  );
+  if (titleTokens.length < 4 || quoteTokens.size < 4) return false;
+  const overlap = titleTokens.filter((t) => quoteTokens.has(t)).length;
+  const shorterLen = Math.min(titleTokens.length, quoteTokens.size);
+  return overlap >= 4 && overlap / shorterLen >= 0.6;
+}
+
 function dateSynonyms(isoDate: string | null): string[] {
   if (!isoDate) return [];
   const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -423,8 +456,19 @@ export function scoreFeedCandidate(
     }
   }
 
+  const strongTitleOverlap = hasStrongTitleQuoteOverlap(candidate.title, claim.quote ?? "");
+  if (strongTitleOverlap) {
+    score += 18;
+  }
+
   // Never emit unrelated-asset announcements merely because action/date words happen to overlap.
-  if (candidateAssets.length > 0 && assetScore === 0 && pairScore === 0 && !isGenericBasketMatch) {
+  if (
+    candidateAssets.length > 0 &&
+    assetScore === 0 &&
+    pairScore === 0 &&
+    !isGenericBasketMatch &&
+    !strongTitleOverlap
+  ) {
     return 0;
   }
 

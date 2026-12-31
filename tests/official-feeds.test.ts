@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { queryDirectOfficialFeeds } from "../src/lib/official-feeds";
+import {
+  hasStrongTitleQuoteOverlap,
+  queryDirectOfficialFeeds,
+  scoreFeedCandidate,
+} from "../src/lib/official-feeds";
 import type { ClaimFields } from "../src/lib/schemas";
 
 describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () => {
@@ -493,5 +497,52 @@ describe("Direct Official Feeds adapter (zero indexing-lag source lookup)", () =
     expect(bybitUsdcBasket.urls[0]).toBe(
       "https://announcements.bybit.com/en/article/delisting-of-2-usdc-perpetual-contracts--arta6fa23259a70/"
     );
+  });
+
+  it("matches 1-letter ticker headlines via hasStrongTitleQuoteOverlap without relaxing unrelated filtering (v4.0.1)", () => {
+    const title = "Hold U in Any Binance Accounts to Earn Up to 2.0x the Base APR";
+    expect(hasStrongTitleQuoteOverlap(title, title)).toBe(true);
+    expect(
+      hasStrongTitleQuoteOverlap(
+        "Binance Loans Will Delist Collateral Assets: REQ and TUSD",
+        "Binance Alpha Trading Competition: Trade Capricorn (APR)"
+      )
+    ).toBe(false);
+    const holdUScore = scoreFeedCandidate(
+      {
+        url: "https://www.binance.com/en/support/announcement/detail/c79d1adac88846b9b9c01f90d6288127",
+        title,
+        publishedUtc: "2026-12-25T00:00:00Z",
+        sourceLabel: "Binance CMS catalog 93",
+      },
+      {
+        exchange: "BINANCE",
+        asset: "U",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "UNKNOWN",
+        effectiveDate: null,
+        quote: title,
+      }
+    );
+    expect(holdUScore).toBeGreaterThanOrEqual(18);
+    const unrelatedScore = scoreFeedCandidate(
+      {
+        url: "https://www.binance.com/en/support/announcement/detail/other",
+        title: "Notice of Removal of Spot Trading Pairs - 2026-12-18",
+        publishedUtc: "2026-12-18T00:00:00Z",
+        sourceLabel: "Binance CMS catalog 161",
+      },
+      {
+        exchange: "BINANCE",
+        asset: "U",
+        pair: null,
+        scope: "PLATFORM_WIDE",
+        action: "UNKNOWN",
+        effectiveDate: null,
+        quote: title,
+      }
+    );
+    expect(unrelatedScore).toBe(0);
   });
 });

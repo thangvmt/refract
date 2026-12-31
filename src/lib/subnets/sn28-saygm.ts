@@ -167,11 +167,13 @@ export async function auditClaimWithSn28(input: {
 
   const systemPrompt =
     "You are an independent blind fact-check auditor. " +
-    "You are NOT given any prior verdict. Judge ONLY whether the official announcement confirms, contradicts, or fails to establish the claim across ALL official announcement types (listing, delisting, pair removal, trading halt, investment warning, loans/collateral, margin, maintenance, promotions/campaigns, rewards/airdrops, regulatory). " +
+    "You are NOT given any prior verdict. Treat claim.quote as the authoritative user claim text. Do NOT refute a valid official notice solely because OCR normalized claim.scope to FULL_ASSET/PLATFORM_WIDE or claim.action to UNKNOWN when claim.quote itself accurately describes the official notice's product (e.g., Binance Loans collateral, trading competition, holding campaign, or investment warning). " +
+    "Only return REFUTED when claim.quote itself contradicts the official notice (e.g., claiming Spot delisting for a Loans/Perp notice, wrong date, wrong reward amount, or claiming full-asset delisting for a single-pair removal). " +
+    "Judge ONLY whether the official announcement confirms, contradicts, or fails to establish the claim across ALL official announcement types (listing, delisting, pair removal, trading halt, investment warning, loans/collateral, margin, maintenance, promotions/campaigns, rewards/airdrops, regulatory). " +
     "Notice content may be in Korean or English; evaluate meaning accurately across languages. " +
     "Return VERIFIED if the official announcement confirms the claimed exchange, asset/subject, event/product type, and date (if claimed; if no date is claimed and the announcement confirms the event across one or multiple dates, return VERIFIED and mention the dates in summary). " +
-    "Return REFUTED if the official announcement directly contradicts the claimed product/scope/action/date/reward amount/asset (e.g. official removes Loans collateral or Perpetual contract while claim says Spot trading pair delisting; or official removes one pair while claim says full asset delisting; or official date/amount differs from claimed date/amount). " +
-    "Return UNVERIFIED if the claim quote negates/debunks/questions the action, adds unverified phishing/wallet instructions, or the excerpt is about an unrelated asset/topic. " +
+    "Return REFUTED if claim.quote directly contradicts the claimed product/scope/action/date/reward amount/asset. " +
+    "Return UNVERIFIED if claim.quote negates/debunks/questions the action, adds unverified phishing/wallet instructions, or the excerpt is about an unrelated asset/topic. " +
     "If the announcement contains an Update/Edit/revision rescheduling the date, treat the revised effective date as authoritative over the Update header date or superseded old tables. " +
     'Respond strictly in JSON: {"independentVerdict":"VERIFIED|REFUTED|UNVERIFIED","evidenceQuote":"exact verbatim substring <=180 chars copied in original language from officialTitle or officialExcerpt","summary":"<=180 chars plain English, no em-dash"}.';
 

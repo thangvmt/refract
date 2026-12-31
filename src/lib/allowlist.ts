@@ -547,6 +547,7 @@ export async function fetchOfficialSource(
         title?: string;
         body?: string;
         created_at?: string;
+        listed_at?: string;
       };
     };
     const title = payload.data?.title?.trim();
@@ -559,7 +560,7 @@ export async function fetchOfficialSource(
       officialUrl: parsed.toString(),
       domain,
       title,
-      publishedUtc: normalizeTimestampUtc(payload.data?.created_at),
+      publishedUtc: normalizeTimestampUtc(payload.data?.created_at ?? payload.data?.listed_at),
       bodyText: cleanHtmlString(rawBody),
       fetchedVia: "UPBIT_NOTICE_API",
       httpStatus: res.status,

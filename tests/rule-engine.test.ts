@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isPrimaryAnnouncementPathOnAllowlistedHost } from "../src/lib/allowlist";
 import {
   computeReceiptHash,
+  detectClaimMarketClass,
   evaluateClaim,
   extractOfficialFieldsFromText,
   isPayoutOrPrivateRevenueClaim,
@@ -1851,8 +1852,32 @@ describe("deterministic rule engine", () => {
     // (a) Financial APR/APY rates must NOT match ticker APR, while Capricorn (APR) and APR/USDT DO match
     expect(textMatchesAssetToken("Enjoy up to 35% APR for new users on Binance Earn.", "APR")).toBe(false);
     expect(textMatchesAssetToken("Simple Earn APR offers boost rewards on deposits.", "APR")).toBe(false);
+    expect(textMatchesAssetToken("Hold U in Any Binance Accounts to Earn Up to 2.0x the Base APR", "APR")).toBe(false);
     expect(textMatchesAssetToken("Trade Capricorn (APR) to share rewards.", "APR")).toBe(true);
     expect(textMatchesAssetToken("Listing APR/USDT for spot trading.", "APR")).toBe(true);
+    // (a2) Binance Alpha trading competition maps to EARN_STAKING, while Alpha removals do not
+    expect(
+      detectClaimMarketClass({
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+      })
+    ).toBe("EARN_STAKING");
+    expect(
+      detectClaimMarketClass({
+        exchange: "BINANCE",
+        asset: "FLY",
+        pair: null,
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-18",
+        quote: "Binance Alpha Will Remove FLY on 2026-12-18",
+      })
+    ).not.toBe("EARN_STAKING");
 
     // (b) Disclaimer "issuer of USDT/USDC" must NOT be extracted as a trading pair
     const earnSrc: SourceVerificationInput = {
