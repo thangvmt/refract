@@ -524,7 +524,7 @@ export async function fetchOfficialSource(
 
   const upbitId = extractUpbitNoticeId(parsed.toString());
   if (upbitId) {
-    const apiUrl = `https://api-manager.upbit.com/api/v1/notices/${encodeURIComponent(
+    const apiUrl = `https://api-manager.upbit.com/api/v1/announcements/${encodeURIComponent(
       upbitId
     )}`;
     const res = await fetchFn(apiUrl, {
@@ -600,6 +600,22 @@ export async function fetchOfficialSource(
       }
     } catch {
       res = await doGet(enUsUrl);
+    }
+  } else if (
+    domain === "announcements.bybit.com" &&
+    /^\/en(?:-us)?\/article\//i.test(parsed.pathname)
+  ) {
+    const altUrl = new URL(parsed.toString());
+    altUrl.pathname = /^\/en-us\//i.test(fetchTargetUrl.replace(/^https:\/\/announcements\.bybit\.com/i, ""))
+      ? parsed.pathname.replace(/^\/en-us\//i, "/en/")
+      : parsed.pathname.replace(/^\/en(?:-us)?\//i, "/en-US/");
+    try {
+      res = await doGet(fetchTargetUrl);
+      if (!res.ok) {
+        res = await doGet(altUrl.toString());
+      }
+    } catch {
+      res = await doGet(altUrl.toString());
     }
   } else {
     res = await doGet(fetchTargetUrl);

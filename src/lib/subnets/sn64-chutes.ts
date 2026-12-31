@@ -571,3 +571,208 @@ export async function summarizeWithSn64(params: {
     };
   }
 }
+
+export interface Sn64AdjudicationResult {
+  verdict: Verdict;
+  evidenceQuote: string | null;
+  summary: string;
+  costUsd: number;
+  latencyMs: number;
+  status: "LIVE_SUBNET" | "UNAVAILABLE";
+  model: string;
+}
+
+function normalizeForVerbatimCheck(raw: string): string {
+  return raw
+    .normalize("NFKC")
+    .replace(/[\u2018\u2019\u201A\u201B`]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2015\u2212]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Verifies deterministically that an AI-returned evidenceQuote actually appears verbatim
+ * (or near-verbatim >=85% contiguous token sequence) in the verified primary-source text.
+ * Preserves Unicode (e.g. Korean Upbit notices) so non-ASCII quotes are validated accurately.
+ */
+export function isVerbatimQuoteInSource(
+  quote: string | null | undefined,
+  sourceText: string
+): boolean {
+  if (!quote || !sourceText) return false;
+  const trimmedRaw = quote.trim();
+  if (trimmedRaw.length < 12) return false;
+  const normQuote = normalizeForVerbatimCheck(trimmedRaw);
+  const normSource = normalizeForVerbatimCheck(sourceText);
+  if (normQuote.length < 12 || !normSource) return false;
+
+  if (normSource.includes(normQuote)) {
+    return true;
+  }
+
+  const tokens = normQuote
+    .split(/[^\p{L}\p{N}/$%.,:-]+/u)
+    .map((t) => t.replace(/^[.,:;-]+|[.,:;-]+$/g, ""))
+    .filter((t) => t.length >= 2);
+  if (tokens.length < 3) return false;
+
+  const minWindow = Math.max(3, Math.ceil(tokens.length * 0.85));
+  for (let start = 0; start <= tokens.length - minWindow; start++) {
+    const windowStr = tokens.slice(start, start + minWindow).join(" ");
+    if (windowStr.length >= 12 && normSource.includes(windowStr)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseSn64AdjudicationJson(rawContent: string): {
+  verdict: Verdict;
+  evidenceQuote: string | null;
+  summary: string;
+} | null {
+  const cleaned = stripReasoningAndFences(rawContent).trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+
+  try {
+    const parsed = JSON.parse(cleaned.slice(start, end + 1)) as {
+      verdict?: unknown;
+      independentVerdict?: unknown;
+      evidenceQuote?: unknown;
+      summary?: unknown;
+    };
+    const v = String(parsed.verdict ?? parsed.independentVerdict ?? "").toUpperCase();
+    if (v !== "VERIFIED" && v !== "REFUTED" && v !== "UNVERIFIED") return null;
+    const summary = String(parsed.summary ?? "")
+      .replace(/\u2014/g, "-")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 260);
+    if (!summary) return null;
+    const evidenceQuoteRaw =
+      typeof parsed.evidenceQuote === "string"
+        ? parsed.evidenceQuote.replace(/\s+/g, " ").trim().slice(0, 240)
+        : "";
+    return {
+      verdict: v,
+      evidenceQuote: evidenceQuoteRaw || null,
+      summary,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Runs a BLIND independent semantic verification on Bittensor SN64 Chutes (Qwen).
+ * Never sees deterministic rule-engine verdict or SN28 output.
+ */
+export async function adjudicateClaimWithSn64(params: {
+  claim: ClaimFields;
+  officialTitle: string;
+  officialUrl: string;
+  officialTextExcerpt: string;
+  apiKey?: string;
+  allowServerEnvKey?: boolean;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}): Promise<Sn64AdjudicationResult> {
+  const apiKey =
+    params.apiKey?.trim() ||
+    (params.allowServerEnvKey === false ? undefined : process.env.CHUTES_API_KEY?.trim());
+  const model = CHUTES_DEFAULT_TEXT_MODEL;
+  if (!apiKey) {
+    return {
+      verdict: "UNVERIFIED",
+      evidenceQuote: null,
+      summary: "SN64 Chutes API key not configured.",
+      costUsd: 0,
+      latencyMs: 0,
+      status: "UNAVAILABLE",
+      model,
+    };
+  }
+
+  const started = Date.now();
+  const fetchFn = params.fetchImpl ?? fetch;
+  const excerpt = params.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 2600);
+
+  const systemPrompt =
+    "You are an independent blind crypto fact-check adjudicator. You are NOT given any prior verdict. " +
+    "Judge ONLY whether the official announcement confirms, contradicts, or fails to establish the claim across ALL official announcement types (listing, delisting, pair removal, trading halt, investment warning, loans/collateral, margin, maintenance, promotions/campaigns, rewards/airdrops, regulatory). " +
+    "Notice content may be in Korean or English; evaluate meaning accurately across languages. " +
+    "Rules: " +
+    "(1) Return VERIFIED if the official announcement confirms the claimed exchange, asset/subject, event/product type, and effective date (if claimed; if no date is claimed and the announcement confirms the event across one or multiple dates, return VERIFIED and mention the dates in summary). " +
+    "(2) Return REFUTED if the official announcement directly contradicts the claimed product, scope, action, reward amount, date, or asset (for example: official removes Loans collateral or Perpetual contract while claim says Spot trading pair delisting; or official removes one pair while claim says full asset delisting; or claimed date/reward amount differs from official). " +
+    "(3) Return UNVERIFIED if the claim quote negates/debunks/questions the action, adds unverified phishing/wallet instructions, or the excerpt is about an unrelated asset/topic. " +
+    "If the announcement contains an Update/Edit rescheduling the date, treat the revised effective date as authoritative over old tables. " +
+    "Output ONLY compact JSON, zero explanation, zero <think>: " +
+    '{"verdict":"VERIFIED|REFUTED|UNVERIFIED","evidenceQuote":"exact verbatim substring <=180 chars copied in original language from officialTitle or officialExcerpt","summary":"<=180 chars plain English, no em-dash"}. /no_think';
+
+  const userPrompt = JSON.stringify({
+    claim: {
+      exchange: params.claim.exchange,
+      asset: params.claim.asset,
+      pair: params.claim.pair,
+      pairs: params.claim.pairs,
+      scope: params.claim.scope,
+      action: params.claim.action,
+      effectiveDate: params.claim.effectiveDate,
+      quote: params.claim.quote.slice(0, 450),
+    },
+    officialTitle: params.officialTitle,
+    officialUrl: params.officialUrl,
+    officialExcerpt: excerpt,
+  });
+
+  try {
+    const res = await postChutesChatCompletion({
+      apiKey,
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      maxTokens: 700,
+      useJsonObject: true,
+      timeoutMs: params.timeoutMs ?? 14_000,
+      fetchImpl: fetchFn,
+    });
+    const parsed = parseSn64AdjudicationJson(res.content);
+    if (!parsed) {
+      return {
+        verdict: "UNVERIFIED",
+        evidenceQuote: null,
+        summary: "SN64 returned unparseable adjudication JSON.",
+        costUsd: res.costUsd,
+        latencyMs: Date.now() - started,
+        status: "UNAVAILABLE",
+        model,
+      };
+    }
+    return {
+      verdict: parsed.verdict,
+      evidenceQuote: parsed.evidenceQuote,
+      summary: parsed.summary,
+      costUsd: res.costUsd,
+      latencyMs: Date.now() - started,
+      status: "LIVE_SUBNET",
+      model,
+    };
+  } catch {
+    return {
+      verdict: "UNVERIFIED",
+      evidenceQuote: null,
+      summary: "SN64 blind adjudication failed or timed out.",
+      costUsd: 0,
+      latencyMs: Date.now() - started,
+      status: "UNAVAILABLE",
+      model,
+    };
+  }
+}

@@ -20,6 +20,7 @@ import { ProofReceiptSchema } from "../src/lib/schemas";
 import { parseMacrocosmosSpread, buildSn13Keywords } from "../src/lib/subnets/sn13-macrocosmos";
 import { parseDesearchResults, searchOfficialSourcesWithSn22 } from "../src/lib/subnets/sn22-desearch";
 import { auditClaimWithSn28 } from "../src/lib/subnets/sn28-saygm";
+import { isVerbatimQuoteInSource } from "../src/lib/subnets/sn64-chutes";
 import { parseChutesClaimJson, extractClaimWithSn64 } from "../src/lib/subnets/sn64-chutes";
 
 describe("snapshot replay, toggle ablation, and T2 contracts", () => {
@@ -1357,7 +1358,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v3.15.2");
+    expect(PIPELINE_CACHE_VERSION).toBe("v4.0.0");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(
@@ -2060,5 +2061,159 @@ describe("6-layer anti-abuse atomic budget guard", () => {
       }),
     });
     expect(nullPass.receipt.verdict).toBe("VERIFIED");
+  });
+
+  it("enforces v4.0 Dual-Subnet Consensus (SN64 + SN28) with verbatim quote grounding and hard safety gates", async () => {
+    const upbitTaoSrc = {
+      officialUrl: "https://upbit.com/service_center/notice?id=6955",
+      domain: "upbit.com",
+      publishedUtc: "2026-12-30T08:00:00.000Z",
+      title: "비트텐서(TAO) 거래 유의 종목 지정 안내",
+      bodyText: "업비트는 비트텐서(TAO)를 거래 유의 종목으로 지정합니다. 지정일: 2026-12-30.",
+      fetchedVia: "UPBIT_NOTICE_API" as const,
+      httpStatus: 200,
+      byteLength: 160,
+    };
+    const taoClaim = {
+      exchange: "UPBIT",
+      asset: "TAO",
+      pair: null,
+      pairs: [],
+      scope: "FULL_ASSET" as const,
+      action: "UNKNOWN" as const,
+      effectiveDate: "2026-12-30",
+      quote: "Upbit designates Bittensor (TAO) as an investment warning asset on 2026-12-30.",
+    };
+    const okFeed = async () => ({
+      urls: [upbitTaoSrc.officialUrl],
+      candidates: [],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "LOCAL_RULE" as const,
+        httpStatus: 200,
+        latencyMs: 5,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Mock feed",
+      },
+    });
+    const finneyMock = async () => null;
+    const makeSn28Blind = (verdict: "VERIFIED" | "REFUTED" | "UNVERIFIED", quote: string) =>
+      async () => ({
+        crossAudit: {
+          netUid: 28 as const,
+          provider: "SN28_SAYGM" as const,
+          status: "LIVE_SUBNET" as const,
+          model: "deepseek-v4.1-flash",
+          agreement: "CAVEAT" as const,
+          blindVerdict: verdict,
+          evidenceQuote: quote,
+          summary: `Blind verdict ${verdict}: dual consensus test.`,
+          latencyMs: 100,
+          actualCostUsd: 0.0001,
+        },
+        trace: {
+          netUid: 28,
+          name: "SayGM Blind Cross-Auditor",
+          endpoint: "https://api.saygm.com/v1/chat/completions",
+          status: "LIVE_SUBNET" as const,
+          httpStatus: 200,
+          latencyMs: 100,
+          actualCostUsd: 0.0001,
+          payloadSha256: "b".repeat(64),
+          role: `Blind mock ${verdict}`,
+        },
+      });
+    const makeSn64Adj = (verdict: "VERIFIED" | "REFUTED" | "UNVERIFIED", quote: string) =>
+      async () => ({
+        verdict,
+        evidenceQuote: quote,
+        summary: `SN64 blind verdict ${verdict}.`,
+        costUsd: 0.0001,
+        latencyMs: 120,
+        status: "LIVE_SUBNET" as const,
+        model: "Qwen/Qwen4-35B-A3B-TEE",
+      });
+
+    // 1. Unicode Korean verbatim quote verification helper
+    expect(isVerbatimQuoteInSource("비트텐서(TAO) 거래 유의 종목 지정 안내", `${upbitTaoSrc.title} ${upbitTaoSrc.bodyText}`)).toBe(true);
+    expect(isVerbatimQuoteInSource("This fabricated quote never appears in source", `${upbitTaoSrc.title} ${upbitTaoSrc.bodyText}`)).toBe(false);
+
+    // 2. Unanimous VERIFIED with valid Korean verbatim quote promotes schema-gap notice
+    const promoted = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: taoClaim.quote,
+      claimOverride: taoClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("VERIFIED", "비트텐서(TAO) 거래 유의 종목 지정 안내"),
+      sn28AuditFn: makeSn28Blind("VERIFIED", "업비트는 비트텐서(TAO)를 거래 유의 종목으로 지정합니다."),
+    });
+    expect(promoted.receipt.verdict).toBe("VERIFIED");
+    expect(promoted.receipt.verdictReason).toContain("Dual-Subnet Consensus");
+    expect(promoted.receipt.crossAudit?.agreement).toBe("AGREE");
+
+    // 3. Unanimous VERIFIED with hallucinated quote MUST NOT promote (stays UNVERIFIED)
+    const badQuote = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: taoClaim.quote,
+      claimOverride: taoClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("VERIFIED", "Totally hallucinated sentence not present"),
+      sn28AuditFn: makeSn28Blind("VERIFIED", "Another hallucinated sentence not in text"),
+    });
+    expect(badQuote.receipt.verdict).toBe("UNVERIFIED");
+
+    // 4. Hard safety block (negated quote) refuses consensus VERIFIED promotion
+    const negatedClaim = {
+      ...taoClaim,
+      quote: "Upbit will not delist TAO on 2026-12-30.",
+    };
+    const negatedBlocked = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: negatedClaim.quote,
+      claimOverride: negatedClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("VERIFIED", "비트텐서(TAO) 거래 유의 종목 지정 안내"),
+      sn28AuditFn: makeSn28Blind("VERIFIED", "업비트는 비트텐서(TAO)를 거래 유의 종목으로 지정합니다."),
+    });
+    expect(negatedBlocked.receipt.verdict).toBe("UNVERIFIED");
+
+    // 5. Unanimous REFUTED with valid verbatim quote escalates to REFUTED
+    const refuted = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: "Upbit will delist TAO spot pairs permanently.",
+      claimOverride: {
+        ...taoClaim,
+        action: "DELISTING" as const,
+        quote: "Upbit will delist TAO spot pairs permanently.",
+      },
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("REFUTED", "비트텐서(TAO) 거래 유의 종목 지정 안내"),
+      sn28AuditFn: makeSn28Blind("REFUTED", "업비트는 비트텐서(TAO)를 거래 유의 종목으로 지정합니다."),
+    });
+    expect(refuted.receipt.verdict).toBe("REFUTED");
+    expect(refuted.receipt.verdictReason).toContain("Dual-Subnet Consensus: SN64 + SN28");
   });
 });

@@ -1230,6 +1230,25 @@ function scopeCompatibility(
     };
   }
 
+  // Symmetric single-perpetual scope match (v4.0): e.g. Bybit "Delisting of AVAAIUSDT Perpetual Contract"
+  // where OCR emits SPECIFIC_PAIR (AVAAI/USDT) and headline parser emits ALL_FUTURES.
+  if (
+    claimedScope === "SPECIFIC_PAIR" &&
+    officialScope === "ALL_FUTURES" &&
+    officialMarketClass === "PERP_FUTURES" &&
+    claimed.action === official.action &&
+    claimedPairs.length === 1 &&
+    officialPairs.has(claimedPairs[0])
+  ) {
+    return {
+      ok: true,
+      contradictory: false,
+      claimedDisplay: claimedScope,
+      officialDisplay: officialScope,
+      missingFromOfficial: [],
+    };
+  }
+
   // P2 (v3.12): Perp delisting with FULL_ASSET scope returns UNVERIFIED instead of false REFUTED
   if (
     claimedScope === "FULL_ASSET" &&
@@ -1487,6 +1506,7 @@ export type MarketClass =
   | "SPOT"
   | "PERP_FUTURES"
   | "MARGIN"
+  | "LOANS_COLLATERAL"
   | "EARN_STAKING"
   | "COMPOUND"
   | "REGULATORY"
@@ -1504,20 +1524,35 @@ export function detectMarketClass(
   );
   const titleMentionsMargin =
     /\bmargin\b|\bcross\s+margin\b|\bisolated\s+margin\b|\bportfolio\s+margin\b/i.test(title);
+  const titleMentionsLoansCollateral =
+    /\b(?:binance\s+loans?|flexible\s+loans?|vip\s+loans?|collateral\s+assets?|as\s+collateral|delist\s+collateral|loan\s+collateral)\b/i.test(
+      title
+    );
   const titleMentionsPerp =
     /\bperpetual\s+contract|\bperpetual\s+futures|\busdt\s+perpetual|\busdc\s+perpetual|\bx-perp\b|\btradfi\s+perpetual|\bfutures\s+contract|\bperpetuals?\b/i.test(
       title
     );
   const titleIsEarnOrNonTrading =
-    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|eigenlayer\s+staking|staking\s+(?:product|delisting)|locked\s+products?|flexible\s+products?|savings|shark\s+fin|snowball|launchpool|liquidity\s+mining|crypto\s+loans?|vip\s+loans?|binance\s+alpha)\b/i.test(
+    /\b(?:onchain\s+earn|simple\s+earn|easy\s+earn|dual\s+investment|eigenlayer\s+staking|staking\s+(?:product|delisting)|locked\s+products?|flexible\s+products?|savings|shark\s+fin|snowball|launchpool|liquidity\s+mining|binance\s+alpha)\b/i.test(
       title
     ) &&
     !/\b(?:spot\s+trading|spot\/convert|spot\s+pairs?|perpetual\s+contract|margin\s+trading)\b/i.test(
       title
     );
   const lead = bodyText.slice(0, 600);
+  if (titleMentionsLoansCollateral && !titleMentionsSpot && !titleMentionsPerp) {
+    return "LOANS_COLLATERAL";
+  }
   if (titleIsEarnOrNonTrading) {
     return "EARN_STAKING";
+  }
+  if (
+    !titleMentionsSpot &&
+    !titleMentionsPerp &&
+    !titleMentionsMargin &&
+    /\b(?:binance\s+loans?|flexible\s+loans?|vip\s+loans?|as\s+collateral\s+assets?)\b/i.test(lead)
+  ) {
+    return "LOANS_COLLATERAL";
   }
   if (
     !titleMentionsSpot &&
@@ -1572,10 +1607,19 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
     /\b(?:binance\s+margin|cross\s+margin|isolated\s+margin|portfolio\s+margin|margin\s+trading|margin\s+pairs?|margin\s+account|from\s+margin|on\s+margin)\b|\bmargin\b(?!\s+(?:assets?|mode|ratio|rate|requirements?)\b)/i.test(
       quote
     );
+  const mentionsLoansCollateral =
+    /\b(?:binance\s+loans?|flexible\s+loans?|vip\s+loans?|collateral\s+assets?|as\s+collateral|delist\s+collateral|loan\s+collateral)\b/i.test(
+      quote
+    );
   const mentionsSpot = /\bspot\b/i.test(quote);
-  const explicitCount = [mentionsSpot, mentionsPerp, mentionsMargin].filter(Boolean).length;
+  const explicitCount = [mentionsSpot, mentionsPerp, mentionsMargin, mentionsLoansCollateral].filter(
+    Boolean
+  ).length;
   if (explicitCount >= 2) {
     return "COMPOUND";
+  }
+  if (mentionsLoansCollateral) {
+    return "LOANS_COLLATERAL";
   }
   if (
     claim.scope !== "ALL_SPOT" &&
@@ -2235,6 +2279,13 @@ export function evaluateClaim(
     (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
     (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES");
+  const hasLoansCollateralContradiction =
+    exchangeMatches &&
+    effectiveAssetMatches &&
+    ((officialMarketClass === "LOANS_COLLATERAL" &&
+      (claimMarketClass === "SPOT" || claimMarketClass === "PERP_FUTURES")) ||
+      (claimMarketClass === "LOANS_COLLATERAL" &&
+        (officialMarketClass === "SPOT" || officialMarketClass === "PERP_FUTURES")));
   const hasMarginMismatch =
     (officialMarketClass === "MARGIN" && claimMarketClass !== "MARGIN") ||
     (claimMarketClass === "MARGIN" && officialMarketClass !== "MARGIN");
@@ -2460,6 +2511,17 @@ export function evaluateClaim(
     }
   }
 
+  // v4.0: Loans/Collateral vs Spot/Perp direct product contradiction -> REFUTED
+  if (hasLoansCollateralContradiction) {
+    return {
+      verdict: "REFUTED",
+      verdictReason: `Refuted: claim asserts ${claimMarketClass}, whereas the official announcement covers ${officialMarketClass} (${source.title}).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+
   // P0-A: Margin notice guard (never VERIFIED or false-REFUTED when only one side confirms Margin)
   if (hasMarginMismatch) {
     return {
@@ -2594,8 +2656,37 @@ export function evaluateClaim(
     };
   }
 
-  // P0-1: Multi-date notice fail-closed when claimed pair(s) cannot resolve to a single effective date
+  // P0-1: Multi-date notice fail-closed when claimed pair(s) specify a date that cannot resolve to a single effective date.
+  // v4.0: When the claim omits effectiveDate (null) and all claimed fields match the multi-date notice, verify cleanly and list all official dates.
   if (multiDateAmbiguous) {
+    if (
+      claimedDate === null &&
+      exchangeMatches &&
+      effectiveAssetMatches &&
+      !isQuoteCurrencyMisclaimed &&
+      !isAssetPairBaseMismatch &&
+      !isMissingRequiredPair &&
+      missingFromOfficial.length === 0 &&
+      quoteMissingFromOfficial.length === 0 &&
+      actionCheck.match &&
+      scopeCheck.ok &&
+      scheduleStatus.status === "ACTIVE" &&
+      !hasCrossProductMismatch &&
+      !hasLoansCollateralContradiction &&
+      !hasMarginMismatch &&
+      !hasEarnStakingMismatch &&
+      !hasCompoundClauseHazard &&
+      !hasAsymmetricPerpMismatch &&
+      decisiveClause.length > 0
+    ) {
+      return {
+        verdict: "VERIFIED",
+        verdictReason: `Verified against allowlisted primary announcement (multi-date schedule: ${multiDateMap.distinctDates.join(", ")}). Exchange, asset, action, and scope match; no single effective date was claimed.`,
+        officialClaim,
+        fieldDiffs,
+        sourceProof,
+      };
+    }
     return {
       verdict: "UNVERIFIED",
       verdictReason: `Fail-closed (multi-date notice): official announcement specifies multiple effective dates (${multiDateMap.distinctDates.join(", ")}); cannot verify a single date across claimed pair(s).`,

@@ -93,7 +93,7 @@ describe("SSRF allowlist and Binance CMS helpers", () => {
     expect(isAllowlistedUrl("https://api-manager.upbit.com/api/v1/notices/4712")).toBe(false);
 
     const mockFetch: typeof fetch = async (url) => {
-      expect(String(url)).toBe("https://api-manager.upbit.com/api/v1/notices/4712");
+      expect(String(url)).toBe("https://api-manager.upbit.com/api/v1/announcements/4712");
       return new Response(
         JSON.stringify({
           data: {

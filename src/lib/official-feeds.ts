@@ -88,7 +88,8 @@ async function fetchBinanceCatalogFeed(
   catalogId: number,
   fetchImpl: typeof fetch,
   timeoutMs: number,
-  claim?: ClaimFields
+  claim?: ClaimFields,
+  maxPages = 2
 ): Promise<DirectFeedCandidate[]> {
   const candidates: DirectFeedCandidate[] = [];
   const fetchPage = async (pageNo: number) => {
@@ -127,6 +128,9 @@ async function fetchBinanceCatalogFeed(
   };
 
   await fetchPage(1);
+  if (maxPages <= 1) {
+    return candidates;
+  }
   if (claim && candidates.some((c) => scoreFeedCandidate(c, claim) >= 10)) {
     return candidates;
   }
@@ -289,7 +293,7 @@ async function fetchUpbitTradeNotices(
 ): Promise<DirectFeedCandidate[]> {
   try {
     const data = (await fetchJsonSafe(
-      "https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=15&category=trade",
+      "https://api-manager.upbit.com/api/v1/announcements?os=web&page=1&per_page=20&category=all",
       fetchImpl,
       timeoutMs
     )) as {
@@ -449,7 +453,7 @@ export function scoreFeedCandidate(
   }
 
   const claimMentionsRiskOrPromo =
-    /\b(?:risk limit|funding rate|tick size|collateral|lending|promotion|earn|margin|airdrop)\b/i.test(
+    /\b(?:risk limit|funding rate|tick size|collateral|lending|loans?|flexible loans?|vip loan|promotion|earn|margin|airdrop|share|rewards?|competition|tournament|voucher|bonus|yield|hold|activity|campaign|festival|warning|caution|maintenance|upgrade)\b/i.test(
       quoteClaim
     );
   if (
@@ -483,8 +487,11 @@ export async function queryDirectOfficialFeeds(params: {
 
   const tasks: Array<Promise<DirectFeedCandidate[]>> = [];
   if (exchange === "BINANCE" || exchange === "UNKNOWN") {
-    tasks.push(fetchBinanceCatalogFeed(48, fetchImpl, timeoutMs, params.claim));
-    tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs, params.claim));
+    tasks.push(fetchBinanceCatalogFeed(48, fetchImpl, timeoutMs, params.claim, 2));
+    tasks.push(fetchBinanceCatalogFeed(161, fetchImpl, timeoutMs, params.claim, 2));
+    tasks.push(fetchBinanceCatalogFeed(49, fetchImpl, timeoutMs, params.claim, 1));
+    tasks.push(fetchBinanceCatalogFeed(93, fetchImpl, timeoutMs, params.claim, 1));
+    tasks.push(fetchBinanceCatalogFeed(157, fetchImpl, timeoutMs, params.claim, 1));
   }
   if (exchange === "BYBIT" || exchange === "UNKNOWN") {
     tasks.push(fetchBybitAnnouncementsFeed("new_crypto", fetchImpl, timeoutMs, params.claim));

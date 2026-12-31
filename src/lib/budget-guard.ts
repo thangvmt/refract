@@ -49,8 +49,8 @@ export function getBudgetConfigFromEnv(): BudgetConfig {
     globalHardCapUsd: Number(process.env.BUDGET_HARD_CAP_USD ?? "25") || 25,
     judgeReserveUsd: Number(process.env.JUDGE_RESERVE_USD ?? "8") || 8,
     publicDailyCapUsd: Number(process.env.PUBLIC_DAILY_CAP_USD ?? "3") || 3,
-    maxInFlight: 3,
-    publicDailyIpLimit: Math.max(1, Number(process.env.PUBLIC_DAILY_IP_LIMIT ?? "3") || 3),
+    maxInFlight: Math.max(1, Number(process.env.MAX_IN_FLIGHT ?? "12") || 12),
+    publicDailyIpLimit: Math.max(1, Number(process.env.PUBLIC_DAILY_IP_LIMIT ?? "10") || 10),
     estimatedRequestReserveUsd: 0.05,
   };
 }

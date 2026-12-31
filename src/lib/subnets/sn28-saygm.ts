@@ -13,6 +13,7 @@ export const SN28_DEFAULT_MODEL = "deepseek-v4.1-flash";
 interface Sn28ChatResponse {
   model?: string;
   choices?: Array<{
+    finish_reason?: string | null;
     message?: {
       content?: string | null;
     };
@@ -73,6 +74,7 @@ function mapBlindAgreement(
 
 function parseBlindAuditJson(rawContent: string): {
   independentVerdict: Verdict;
+  evidenceQuote?: string;
   summary: string;
 } | null {
   let text = rawContent.trim();
@@ -87,6 +89,7 @@ function parseBlindAuditJson(rawContent: string): {
     const parsed = JSON.parse(text.slice(start, end + 1)) as {
       independentVerdict?: unknown;
       verdict?: unknown;
+      evidenceQuote?: unknown;
       summary?: unknown;
     };
     const v = String(parsed.independentVerdict ?? parsed.verdict ?? "").toUpperCase();
@@ -94,7 +97,15 @@ function parseBlindAuditJson(rawContent: string): {
     const summary =
       typeof parsed.summary === "string" ? sanitizeAuditSummary(parsed.summary) : "";
     if (!summary) return null;
-    return { independentVerdict: v, summary };
+    const evidenceQuote =
+      typeof parsed.evidenceQuote === "string"
+        ? parsed.evidenceQuote.replace(/\s+/g, " ").trim().slice(0, 240)
+        : "";
+    return {
+      independentVerdict: v,
+      ...(evidenceQuote ? { evidenceQuote } : {}),
+      summary,
+    };
   } catch {
     return null;
   }
@@ -152,14 +163,17 @@ export async function auditClaimWithSn28(input: {
 
   const startedAt = Date.now();
   const fetchFn = input.fetchImpl ?? fetch;
-  const excerpt = input.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 2400);
+  const excerpt = input.officialTextExcerpt.replace(/\s+/g, " ").trim().slice(0, 2600);
 
   const systemPrompt =
     "You are an independent blind fact-check auditor. " +
-    "You are NOT given any prior verdict. Judge ONLY whether the official announcement excerpt confirms, contradicts, or fails to establish the claim fields. " +
+    "You are NOT given any prior verdict. Judge ONLY whether the official announcement confirms, contradicts, or fails to establish the claim across ALL official announcement types (listing, delisting, pair removal, trading halt, investment warning, loans/collateral, margin, maintenance, promotions/campaigns, rewards/airdrops, regulatory). " +
+    "Notice content may be in Korean or English; evaluate meaning accurately across languages. " +
+    "Return VERIFIED if the official announcement confirms the claimed exchange, asset/subject, event/product type, and date (if claimed; if no date is claimed and the announcement confirms the event across one or multiple dates, return VERIFIED and mention the dates in summary). " +
+    "Return REFUTED if the official announcement directly contradicts the claimed product/scope/action/date/reward amount/asset (e.g. official removes Loans collateral or Perpetual contract while claim says Spot trading pair delisting; or official removes one pair while claim says full asset delisting; or official date/amount differs from claimed date/amount). " +
+    "Return UNVERIFIED if the claim quote negates/debunks/questions the action, adds unverified phishing/wallet instructions, or the excerpt is about an unrelated asset/topic. " +
     "If the announcement contains an Update/Edit/revision rescheduling the date, treat the revised effective date as authoritative over the Update header date or superseded old tables. " +
-    "Return UNVERIFIED if the excerpt covers a different product/contract (e.g. Earn APR vs Spot/Perp, or USDT vs USDC perpetual) or if the claim quote negates or questions the action. " +
-    "Respond strictly in JSON: {\"independentVerdict\":\"VERIFIED|REFUTED|UNVERIFIED\",\"summary\":\"<=180 chars plain English, no em-dash\"}.";
+    'Respond strictly in JSON: {"independentVerdict":"VERIFIED|REFUTED|UNVERIFIED","evidenceQuote":"exact verbatim substring <=180 chars copied in original language from officialTitle or officialExcerpt","summary":"<=180 chars plain English, no em-dash"}.';
 
   // Strictly blind: do NOT include input.verdict or input.verdictReason
   const userPrompt = JSON.stringify({
@@ -171,94 +185,114 @@ export async function auditClaimWithSn28(input: {
       scope: input.claim.scope,
       action: input.claim.action,
       effectiveDate: input.claim.effectiveDate,
-      quote: input.claim.quote.slice(0, 400),
+      quote: input.claim.quote.slice(0, 450),
     },
     officialTitle: input.sourceProof.title,
     officialUrl: input.sourceProof.officialUrl,
     officialExcerpt: excerpt,
   });
 
-  try {
-    const res = await fetchFn(SN28_SAYGM_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "X-GM-Routing": "cheapest",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        max_tokens: 260,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      }),
-      signal: AbortSignal.timeout(input.timeoutMs ?? 12_000),
-    });
+  const maxAttempts = 2;
+  let lastStatus: number | null = null;
+  let lastRole = "SN28 timeout or network error (fail-open blind cross-audit)";
 
-    const latencyMs = Math.max(0, Date.now() - startedAt);
-    const rawBody = await res.text();
-    if (!res.ok) {
-      return unavailableResult(
-        model,
-        `SN28 HTTP ${res.status} (fail-open blind cross-audit)`,
-        latencyMs,
-        res.status
-      );
-    }
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetchFn(SN28_SAYGM_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          "X-GM-Routing": "cheapest",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          max_tokens: 1200,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(input.timeoutMs ?? 12_000),
+      });
 
-    const parsedBody = JSON.parse(rawBody) as Sn28ChatResponse;
-    const content = parsedBody.choices?.[0]?.message?.content ?? "";
-    const parsedAudit = parseBlindAuditJson(content);
-    if (!parsedAudit) {
-      return unavailableResult(
-        model,
-        "SN28 returned unparseable audit JSON (fail-open)",
-        latencyMs,
-        res.status
-      );
-    }
+      const latencyMs = Math.max(0, Date.now() - startedAt);
+      const rawBody = await res.text();
+      lastStatus = res.status;
 
-    const agreement = mapBlindAgreement(parsedAudit.independentVerdict, input.verdict);
-    const usedModel = parsedBody.model || model;
-    const actualCostUsd = estimateCostUsd(parsedBody.usage);
-    const crossAudit: CrossAudit = {
-      netUid: 28,
-      provider: "SN28_SAYGM",
-      status: "LIVE_SUBNET",
-      model: usedModel,
-      agreement,
-      summary: truncateAtWordBoundary(
-        `Blind verdict ${parsedAudit.independentVerdict}: ${parsedAudit.summary}`,
-        260
-      ),
-      latencyMs,
-      actualCostUsd,
-    };
+      if (!res.ok) {
+        lastRole = `SN28 HTTP ${res.status} (fail-open blind cross-audit)`;
+        if ((res.status === 429 || res.status >= 500) && attempt < maxAttempts) {
+          continue;
+        }
+        return unavailableResult(model, lastRole, latencyMs, res.status);
+      }
 
-    return {
-      crossAudit,
-      trace: {
+      const parsedBody = JSON.parse(rawBody) as Sn28ChatResponse;
+      const choice = parsedBody.choices?.[0];
+      const content = choice?.message?.content ?? "";
+      const finishReason = choice?.finish_reason ?? null;
+      const parsedAudit = parseBlindAuditJson(content);
+      if (!parsedAudit) {
+        if ((finishReason === "length" || !content.trim()) && attempt < maxAttempts) {
+          lastRole = "SN28 length-truncated empty content (retry exhausted)";
+          continue;
+        }
+        return unavailableResult(
+          model,
+          "SN28 returned unparseable audit JSON (fail-open)",
+          latencyMs,
+          res.status
+        );
+      }
+
+      const agreement = mapBlindAgreement(parsedAudit.independentVerdict, input.verdict);
+      const usedModel = parsedBody.model || model;
+      const actualCostUsd = estimateCostUsd(parsedBody.usage);
+      const crossAudit: CrossAudit = {
         netUid: 28,
-        name: "SayGM Blind Cross-Auditor",
-        endpoint: SN28_SAYGM_ENDPOINT,
+        provider: "SN28_SAYGM",
         status: "LIVE_SUBNET",
-        httpStatus: res.status,
+        model: usedModel,
+        agreement,
+        blindVerdict: parsedAudit.independentVerdict,
+        ...(parsedAudit.evidenceQuote ? { evidenceQuote: parsedAudit.evidenceQuote } : {}),
+        summary: truncateAtWordBoundary(
+          `Blind verdict ${parsedAudit.independentVerdict}: ${parsedAudit.summary}`,
+          260
+        ),
         latencyMs,
         actualCostUsd,
-        payloadSha256: sha256Hex(rawBody),
-        role: `Blind cross-model audit (${usedModel}: ${parsedAudit.independentVerdict} -> ${agreement})`,
-      },
-    };
-  } catch {
-    return unavailableResult(
-      model,
-      "SN28 timeout or network error (fail-open blind cross-audit)",
-      Math.max(0, Date.now() - startedAt),
-      null
-    );
+      };
+
+      return {
+        crossAudit,
+        trace: {
+          netUid: 28,
+          name: "SayGM Blind Cross-Auditor",
+          endpoint: SN28_SAYGM_ENDPOINT,
+          status: "LIVE_SUBNET",
+          httpStatus: res.status,
+          latencyMs,
+          actualCostUsd,
+          payloadSha256: sha256Hex(rawBody),
+          role: `Blind cross-model audit (${usedModel}: ${parsedAudit.independentVerdict} -> ${agreement}${attempt > 1 ? ", retried" : ""})`,
+        },
+      };
+    } catch {
+      lastRole = "SN28 timeout or network error (fail-open blind cross-audit)";
+      if (attempt < maxAttempts) {
+        continue;
+      }
+    }
   }
+
+  return unavailableResult(
+    model,
+    lastRole,
+    Math.max(0, Date.now() - startedAt),
+    lastStatus
+  );
 }

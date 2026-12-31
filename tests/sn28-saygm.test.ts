@@ -139,4 +139,54 @@ describe("SN28 SayGM blind cross-model auditor", () => {
     expect(rTimeout.crossAudit).toBeNull();
     expect(rTimeout.trace.status).toBe("UNAVAILABLE");
   });
+
+  it("uses max_tokens >= 1200, exposes blindVerdict/evidenceQuote, and retries length-empty once", async () => {
+    let calls = 0;
+    let seenMaxTokens = 0;
+    const res = await auditClaimWithSn28({
+      ...sampleInput,
+      apiKey: "gm_key",
+      fetchImpl: async (_url, init) => {
+        calls += 1;
+        const body = JSON.parse(String(init?.body ?? "{}")) as { max_tokens?: number };
+        seenMaxTokens = body.max_tokens ?? 0;
+        if (calls === 1) {
+          return new Response(
+            JSON.stringify({
+              model: "deepseek-v4.1-flash",
+              choices: [{ finish_reason: "length", message: { content: "" } }],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            model: "deepseek-v4.1-flash",
+            choices: [
+              {
+                finish_reason: "stop",
+                message: {
+                  content: JSON.stringify({
+                    independentVerdict: "REFUTED",
+                    evidenceQuote: "Binance will remove and cease trading on CHR/BTC.",
+                    summary: "Only CHR/BTC is removed, not all spot pairs.",
+                  }),
+                },
+              },
+            ],
+            usage: { prompt_tokens: 120, completion_tokens: 190 },
+          }),
+          { status: 200 }
+        );
+      },
+    });
+    expect(calls).toBe(2);
+    expect(seenMaxTokens).toBeGreaterThanOrEqual(1200);
+    expect(res.crossAudit?.blindVerdict).toBe("REFUTED");
+    expect(res.crossAudit?.evidenceQuote).toBe(
+      "Binance will remove and cease trading on CHR/BTC."
+    );
+    expect(res.crossAudit?.agreement).toBe("AGREE");
+    expect(res.trace.role).toContain("retried");
+  });
 });

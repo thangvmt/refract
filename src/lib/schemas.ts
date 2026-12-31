@@ -141,6 +141,8 @@ export const CrossAuditSchema = z.object({
   status: z.enum(["LIVE_SUBNET", "SNAPSHOT_REPLAY", "UNAVAILABLE"]),
   model: z.string().nullable(),
   agreement: z.enum(["AGREE", "CAVEAT", "CONFLICT", "UNAVAILABLE"]),
+  blindVerdict: VerdictSchema.optional(),
+  evidenceQuote: z.string().optional(),
   summary: z.string().min(1),
   latencyMs: z.number().nonnegative(),
   actualCostUsd: z.number().nonnegative().nullable(),

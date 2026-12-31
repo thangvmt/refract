@@ -12,6 +12,7 @@ import {
   detectClaimMarketClass,
   detectMarketClass,
   detectPerpSettlementCurrency,
+  detectQuoteSemanticContradiction,
   evaluateClaim,
   extractOfficialFieldsFromText,
   isPayoutOrPrivateRevenueClaim,
@@ -37,7 +38,12 @@ import { runSnapshotReplay, type SnapshotScenario } from "./snapshots";
 import { buildSn13Keywords, fetchSpreadWithSn13 } from "./subnets/sn13-macrocosmos";
 import { searchOfficialSourcesWithSn22 } from "./subnets/sn22-desearch";
 import { auditClaimWithSn28 } from "./subnets/sn28-saygm";
-import { extractClaimWithSn64, summarizeWithSn64 } from "./subnets/sn64-chutes";
+import {
+  adjudicateClaimWithSn64,
+  extractClaimWithSn64,
+  isVerbatimQuoteInSource,
+  summarizeWithSn64,
+} from "./subnets/sn64-chutes";
 
 export interface VerificationPipelineInput {
   mode: "SNAPSHOT" | "LIVE";
@@ -51,6 +57,7 @@ export interface VerificationPipelineInput {
   deferSpread?: boolean;
   finneyAnchorFn?: typeof fetchFinneyBlockAnchor;
   sn64ExtractFn?: typeof extractClaimWithSn64;
+  sn64AdjudicateFn?: typeof adjudicateClaimWithSn64;
   directFeedsFn?: typeof queryDirectOfficialFeeds;
   sn22SearchFn?: typeof searchOfficialSourcesWithSn22;
   sn28AuditFn?: typeof auditClaimWithSn28;
@@ -85,7 +92,7 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v3.15.2";
+export const PIPELINE_CACHE_VERSION = "v4.0.0";
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -534,6 +541,7 @@ export async function runVerificationPipeline(
       penalized: boolean;
       matchesAsset: boolean;
       marketClassMismatch: boolean;
+      isHistoricalMismatch: boolean;
       dateMatched: boolean;
     } => {
       const titleUrl = `${rec.title} ${rec.officialUrl}`.toLowerCase();
@@ -578,6 +586,10 @@ export async function runVerificationPipeline(
         (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
         (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
         (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES") ||
+        (claimMarketClass === "SPOT" && officialMarketClass === "LOANS_COLLATERAL") ||
+        (claimMarketClass === "LOANS_COLLATERAL" && officialMarketClass === "SPOT") ||
+        (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "LOANS_COLLATERAL") ||
+        (claimMarketClass === "LOANS_COLLATERAL" && officialMarketClass === "PERP_FUTURES") ||
         (officialMarketClass === "EARN_STAKING" && claimMarketClass !== "EARN_STAKING") ||
         perpSettlementMismatch;
       const officialDate = officialParsed.officialClaim.effectiveDate;
@@ -607,13 +619,14 @@ export async function runVerificationPipeline(
         rec.title
       );
       const claimMentionsPromoOrMargin =
-        /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan|margin)\b/i.test(
+        /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan|margin|loans?|flexible loans?|collateral|share|rewards?|competition|tournament|voucher|bonus|yield|hold|activity|festival|warning|caution|maintenance|upgrade)\b/i.test(
           claim.quote
         );
       const isPromoOrMarginTitle =
-        /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
-          titleUrl
-        ) ||
+        (!claimMentionsPromoOrMargin &&
+          /\b(?:zero[- ]?fees?|promotion|stake|staking|(?:\d+(?:\.\d+)?%\s*apr|earn\s+apr|staking\s+apr)|simple earn|copy trading|airdrop|campaign|vip loan)\b/i.test(
+            titleUrl
+          )) ||
         (/\bmargin\b/i.test(titleUrl) && !claimMentionsPromoOrMargin && !hasActionNoticeVerb) ||
         (/\b(?:risk limit|funding rate|tick size|collateral and lending|network upgrade|maintenance update)\b/i.test(
           titleUrl
@@ -654,7 +667,8 @@ export async function runVerificationPipeline(
       if (
         (claimMarketClass === "SPOT" ||
           claimMarketClass === "PERP_FUTURES" ||
-          claimMarketClass === "MARGIN") &&
+          claimMarketClass === "MARGIN" ||
+          claimMarketClass === "LOANS_COLLATERAL") &&
         officialMarketClass === claimMarketClass
       ) {
         score += 8;
@@ -682,6 +696,7 @@ export async function runVerificationPipeline(
           isOppositeActionCandidate,
         matchesAsset,
         marketClassMismatch,
+        isHistoricalMismatch,
         dateMatched,
       };
     };
@@ -689,6 +704,12 @@ export async function runVerificationPipeline(
     const fetchOfficial = input.sourceFetchFn ?? fetchOfficialSource;
     const fetchedRecords = new Map<string, SourceVerificationInput>();
     let bestScore = -999;
+    let bestContradictionRecord: SourceVerificationInput | null = null;
+    let bestContradictionScore = -999;
+    const normalizedHintUrl =
+      input.officialUrlHint && isAllowlistedUrl(input.officialUrlHint)
+        ? input.officialUrlHint.trim()
+        : null;
     for (const url of candidateUrls) {
       if (!isPrimaryAnnouncementPath(url)) continue;
       try {
@@ -708,8 +729,25 @@ export async function runVerificationPipeline(
           penalized,
           matchesAsset,
           marketClassMismatch,
+          isHistoricalMismatch,
           dateMatched,
         } = scoreCandidate(rec);
+        const sameExchangeAsClaim =
+          claim.exchange === "UNKNOWN" ||
+          normalizeExchange(claim.exchange) === normalizeExchange(rec.domain);
+        const isExplicitHint = normalizedHintUrl !== null && url.trim() === normalizedHintUrl;
+        // Preserve same-exchange + same-asset cross-product contradiction candidates (e.g. Perp vs Spot, Loans vs Spot)
+        // so Dual-Subnet Consensus / rule engine can REFUTE instead of losing the official source entirely.
+        if (
+          matchesAsset &&
+          sameExchangeAsClaim &&
+          marketClassMismatch &&
+          !isHistoricalMismatch &&
+          (isExplicitHint || sc > bestContradictionScore)
+        ) {
+          bestContradictionRecord = rec;
+          bestContradictionScore = isExplicitHint ? 1000 : sc;
+        }
         // Never bind an unrelated asset's notice or heavily penalized promo/earn notice as sourceProof; fail closed UNVERIFIED instead.
         if (!matchesAsset || sc <= 0 || (penalized && sc < 10)) {
           continue;
@@ -730,6 +768,9 @@ export async function runVerificationPipeline(
       } catch {
         // Try next allowlisted hit cleanly
       }
+    }
+    if (!sourceRecord && bestContradictionRecord) {
+      sourceRecord = bestContradictionRecord;
     }
 
     let evaluation = evaluateClaim(claim, sourceRecord);
@@ -1003,22 +1044,9 @@ export async function runVerificationPipeline(
     }
   }
 
-  // Optionally enrich summary strictly bound to citations without overriding verdict
+  // Parallel Dual-Subnet Semantic Consensus (v4.0): run SN64 blind adjudicator, SN28 blind auditor,
+  // SN13 spread, and SN19 Finney anchor concurrently instead of serial summarize -> audit.
   let finalReason = evaluation.verdictReason;
-  if (!disabled.has(64) && sourceRecord && evaluation.sourceProof) {
-    const sum = await summarizeWithSn64({
-      verdict: evaluation.verdict,
-      verdictReason: evaluation.verdictReason,
-      decisiveClause: evaluation.sourceProof.decisiveClause,
-      officialUrl: evaluation.sourceProof.officialUrl,
-      apiKey: input.byok?.chutesApiKey,
-      allowServerEnvKey,
-    });
-    totalCostUsd += sum.costUsd;
-    if (sum.summary) {
-      finalReason = sum.summary;
-    }
-  }
 
   traces.push({
     netUid: null,
@@ -1029,42 +1057,69 @@ export async function runVerificationPipeline(
     latencyMs: 1,
     actualCostUsd: 0,
     payloadSha256: null,
-    role: "Fail-closed primary-source comparator",
+    role: "Fail-closed primary-source comparator + provenance gate",
   });
 
+  const resolvedChutesKey =
+    input.byok?.chutesApiKey?.trim() ||
+    (allowServerEnvKey ? process.env.CHUTES_API_KEY?.trim() : "") ||
+    "";
   const resolvedSaygmKey =
     input.byok?.saygmApiKey?.trim() ||
     (allowServerEnvKey ? process.env.SAYGM_API_KEY?.trim() : "") ||
     "";
+  const officialExcerpt = (() => {
+    if (!sourceRecord || !evaluation.sourceProof) return "";
+    const base = sourceRecord.bodyText?.slice(0, 2400) || "";
+    const clause = evaluation.sourceProof.decisiveClause;
+    if (!base) return clause;
+    return base.toLowerCase().includes(clause.toLowerCase())
+      ? base
+      : `${base}\n${clause}`;
+  })();
+  const shouldRunSn64Adjudicate =
+    Boolean(sourceRecord && evaluation.sourceProof) &&
+    !disabled.has(64) &&
+    Boolean(input.sn64AdjudicateFn || resolvedChutesKey);
   const shouldRunSn28 =
     Boolean(evaluation.sourceProof) &&
     !disabled.has(28) &&
     Boolean(resolvedSaygmKey || input.sn28AuditFn);
+
+  const sn64AdjudicatePromise = shouldRunSn64Adjudicate
+    ? (input.sn64AdjudicateFn ?? adjudicateClaimWithSn64)({
+        claim,
+        officialTitle: sourceRecord!.title,
+        officialUrl: evaluation.sourceProof!.officialUrl,
+        officialTextExcerpt: officialExcerpt,
+        apiKey: resolvedChutesKey || undefined,
+        allowServerEnvKey,
+      })
+    : Promise.resolve(null);
+
   const sn28Promise = shouldRunSn28
     ? (input.sn28AuditFn ?? auditClaimWithSn28)({
         claim,
         verdict: evaluation.verdict,
         verdictReason: finalReason,
         sourceProof: evaluation.sourceProof!,
-        officialTextExcerpt: (() => {
-          const base = sourceRecord?.bodyText?.slice(0, 2200) || "";
-          const clause = evaluation.sourceProof!.decisiveClause;
-          if (!base) return clause;
-          return base.toLowerCase().includes(clause.toLowerCase())
-            ? base
-            : `${base}\n${clause}`;
-        })(),
+        officialTextExcerpt: officialExcerpt,
         apiKey: resolvedSaygmKey,
       })
     : Promise.resolve(null);
 
-  const [spreadResult, finneyAnchor, sn28Result] = await Promise.all([
+  const [spreadResult, finneyAnchor, sn64AdjResult, sn28Result] = await Promise.all([
     spreadPromise,
     finneyAnchorPromise,
+    sn64AdjudicatePromise,
     sn28Promise,
   ]);
   totalCostUsd += spreadResult.trace.actualCostUsd ?? 0;
   traces.push(spreadResult.trace);
+
+  if (sn64AdjResult) {
+    totalCostUsd += sn64AdjResult.costUsd ?? 0;
+  }
 
   if (disabled.has(19)) {
     traces.push({
@@ -1112,7 +1167,93 @@ export async function runVerificationPipeline(
   }
 
   let finalVerdict = evaluation.verdict;
+  const fullOfficialText = sourceRecord
+    ? `${sourceRecord.title} ${sourceRecord.bodyText}`
+    : "";
+  const sn64V =
+    sn64AdjResult && sn64AdjResult.status === "LIVE_SUBNET"
+      ? sn64AdjResult.verdict
+      : null;
+  const inferSn28Verdict = (ca: typeof crossAudit) => {
+    if (!ca || ca.status !== "LIVE_SUBNET") return null;
+    if (ca.blindVerdict) return ca.blindVerdict;
+    const m = ca.summary.match(/\bBlind verdict\s+(VERIFIED|REFUTED|UNVERIFIED)\b/i);
+    return m ? (m[1].toUpperCase() as "VERIFIED" | "REFUTED" | "UNVERIFIED") : null;
+  };
+  const sn28V = inferSn28Verdict(crossAudit);
+  const sn64QuoteOk = isVerbatimQuoteInSource(
+    sn64AdjResult?.evidenceQuote,
+    fullOfficialText
+  );
+  const sn28QuoteOk = isVerbatimQuoteInSource(
+    crossAudit?.evidenceQuote,
+    fullOfficialText
+  );
+  const quoteGrounded = sn64QuoteOk || sn28QuoteOk;
+  const groundedEvidenceQuote = sn28QuoteOk
+    ? crossAudit!.evidenceQuote!
+    : sn64QuoteOk
+      ? sn64AdjResult!.evidenceQuote!
+      : null;
+
+  const quoteHazardReason = sourceRecord
+    ? detectQuoteSemanticContradiction(
+        claim.action === "UNKNOWN" ? { ...claim, action: "DELISTING" } : claim,
+        { title: sourceRecord.title, bodyText: sourceRecord.bodyText }
+      )
+    : null;
+  const hardSafetyBlocked =
+    Boolean(quoteHazardReason) ||
+    Boolean(evaluation.unverifiedExtraText && evaluation.unverifiedExtraText.length > 0) ||
+    /^Fail-closed \((?:negated|debunk\/rumor|question|postponed|speculative|opposite verb|phishing|superseding|quote exchange mismatch|quote date mismatch|quote scope inflation|compound|OCR ambiguity)/i.test(
+      evaluation.verdictReason
+    ) ||
+    (sourceRecord !== null &&
+      claim.exchange !== "UNKNOWN" &&
+      normalizeExchange(claim.exchange) !== normalizeExchange(sourceRecord.domain)) ||
+    evaluation.fieldDiffs.some(
+      (d) =>
+        (d.field === "effectiveDate" || d.field === "pair") &&
+        d.status === "MISMATCH"
+    ) ||
+    evaluation.verdict === "REFUTED";
+
+  const sn64Trace = traces.find((t) => t.netUid === 64);
+  const sn28Trace = traces.find((t) => t.netUid === 28);
+
   if (
+    evaluation.sourceProof &&
+    sn64V === "REFUTED" &&
+    sn28V === "REFUTED" &&
+    quoteGrounded
+  ) {
+    finalVerdict = "REFUTED";
+    const summaryText = sn64AdjResult?.summary || crossAudit?.summary || evaluation.verdictReason;
+    finalReason = `REFUTED (Dual-Subnet Consensus: SN64 + SN28): ${summaryText}`;
+    if (groundedEvidenceQuote && evaluation.sourceProof) {
+      evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
+    }
+    if (crossAudit) crossAudit.agreement = "AGREE";
+    if (sn64Trace) sn64Trace.role += " [DUAL-SUBNET CONSENSUS: REFUTED]";
+    if (sn28Trace) sn28Trace.role += " [DUAL-SUBNET CONSENSUS: REFUTED]";
+  } else if (
+    evaluation.sourceProof &&
+    evaluation.verdict === "UNVERIFIED" &&
+    !hardSafetyBlocked &&
+    sn64V === "VERIFIED" &&
+    sn28V === "VERIFIED" &&
+    quoteGrounded
+  ) {
+    finalVerdict = "VERIFIED";
+    const summaryText = sn64AdjResult?.summary || crossAudit?.summary || evaluation.verdictReason;
+    finalReason = `VERIFIED (Dual-Subnet Consensus: SN64 + SN28): ${summaryText}`;
+    if (groundedEvidenceQuote && evaluation.sourceProof) {
+      evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
+    }
+    if (crossAudit) crossAudit.agreement = "AGREE";
+    if (sn64Trace) sn64Trace.role += " [DUAL-SUBNET CONSENSUS: VERIFIED]";
+    if (sn28Trace) sn28Trace.role += " [DUAL-SUBNET CONSENSUS: VERIFIED]";
+  } else if (
     crossAudit &&
     crossAudit.status === "LIVE_SUBNET" &&
     (finalVerdict === "VERIFIED" || finalVerdict === "REFUTED") &&
@@ -1121,9 +1262,45 @@ export async function runVerificationPipeline(
     const priorVerdict = finalVerdict;
     finalVerdict = "UNVERIFIED";
     finalReason = `Fail-closed (SN28 blind cross-model veto): deterministic rule engine returned ${priorVerdict}, but blind SN28 auditor (${crossAudit.model ?? "SN28"}) disagreed (${crossAudit.agreement}: ${crossAudit.summary}). Inspect the primary source link directly.`;
-    const sn28Trace = traces.find((t) => t.netUid === 28);
     if (sn28Trace) {
       sn28Trace.role += ` [VETOED ${priorVerdict} -> UNVERIFIED]`;
+    }
+  } else if (
+    sn64V !== null &&
+    (finalVerdict === "VERIFIED" || finalVerdict === "REFUTED") &&
+    sn64V !== finalVerdict
+  ) {
+    const priorVerdict = finalVerdict;
+    finalVerdict = "UNVERIFIED";
+    finalReason = `Fail-closed (SN64 blind semantic veto): deterministic rule engine returned ${priorVerdict}, but blind SN64 adjudicator (${sn64AdjResult?.model ?? "SN64"}) returned ${sn64V} (${sn64AdjResult?.summary ?? "semantic disagreement"}). Inspect the primary source link directly.`;
+    if (sn64Trace) {
+      sn64Trace.role += ` [VETOED ${priorVerdict} -> UNVERIFIED]`;
+    }
+  } else if (!sn64AdjResult && !disabled.has(64) && sourceRecord && evaluation.sourceProof) {
+    // Fallback prose summary only when SN64 blind adjudicator did not run
+    const sum = await summarizeWithSn64({
+      verdict: finalVerdict,
+      verdictReason: finalReason,
+      decisiveClause: evaluation.sourceProof.decisiveClause,
+      officialUrl: evaluation.sourceProof.officialUrl,
+      apiKey: input.byok?.chutesApiKey,
+      allowServerEnvKey,
+    });
+    totalCostUsd += sum.costUsd;
+    if (sum.summary) {
+      finalReason = sum.summary;
+    }
+  } else if (
+    sn64AdjResult &&
+    sn64AdjResult.status === "LIVE_SUBNET" &&
+    sn64V === finalVerdict &&
+    finalVerdict === "VERIFIED" &&
+    groundedEvidenceQuote &&
+    evaluation.sourceProof
+  ) {
+    // Keep snippet fresh and avoid legal boilerplate when consensus/adjudicator verified with exact quote
+    if (/excluded countries is not exhaustive|risk warning/i.test(evaluation.sourceProof.decisiveClause)) {
+      evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
     }
   }
 

@@ -1131,6 +1131,77 @@ describe("deterministic rule engine", () => {
     );
     expect(mixedDatesClaim.verdict).toBe("UNVERIFIED");
     expect(mixedDatesClaim.verdictReason).toContain("multi-date notice");
+
+    const datelessMultiDateClaim = evaluateClaim(
+      {
+        exchange: "OKX",
+        asset: "ZENT",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: null,
+        quote: "OKX to delist ZENT, DEGEN and SCR spot trading pairs",
+      },
+      okxMultiDate
+    );
+    expect(datelessMultiDateClaim.verdict).toBe("VERIFIED");
+    expect(datelessMultiDateClaim.verdictReason).toContain("2027-01-04");
+    expect(datelessMultiDateClaim.verdictReason).toContain("2027-01-07");
+  });
+
+  it("refutes Loans collateral tampered as Spot and matches single-perp scope symmetrically (v4.0)", () => {
+    const loansSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://www.binance.com/en/support/announcement/detail/8018a51c99cf408085463de26184550b",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-31T03:00:00.000Z",
+      title: "Binance Loans Will Delist Collateral Assets: REQ and TUSD on 2027-01-06",
+      bodyText:
+        "Binance Loans will delist Request (REQ) and TrueUSD (TUSD) as collateral assets at 2027-01-06 10:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+
+    const loansToSpotFake = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2027-01-06",
+        quote: "Binance will delist REQ and TUSD spot trading pairs on 2027-01-06",
+      },
+      loansSrc
+    );
+    expect(loansToSpotFake.verdict).toBe("REFUTED");
+    expect(loansToSpotFake.verdictReason).toContain("LOANS_COLLATERAL");
+
+    const bybitSinglePerpSrc: SourceVerificationInput = {
+      officialUrl:
+        "https://announcements.bybit.com/en/article/delisting-of-avaaiusdt-perpetual-contract--artab5fd8b69b76/",
+      domain: "announcements.bybit.com",
+      publishedUtc: "2026-12-30T08:00:00.000Z",
+      title: "Delisting of AVAAIUSDT Perpetual Contract",
+      bodyText:
+        "Bybit will delist the AVAAIUSDT Perpetual Contract at Jan 1, 2027, 9:00AM UTC.",
+      fetchedVia: "NEXT_DATA_JSON",
+    };
+    const bybitClaim = evaluateClaim(
+      {
+        exchange: "BYBIT",
+        asset: "AVAAI",
+        pair: "AVAAI/USDT",
+        pairs: ["AVAAI/USDT"],
+        scope: "SPECIFIC_PAIR",
+        action: "DELISTING",
+        effectiveDate: "2027-01-01",
+        quote: "Bybit Delisting of AVAAIUSDT Perpetual Contract on Jan 1, 2027",
+      },
+      bybitSinglePerpSrc
+    );
+    expect(bybitClaim.verdict).toBe("VERIFIED");
   });
 
   it("blocks asymmetric spot/perp and token-withdrawal conflations (P0-2)", () => {
