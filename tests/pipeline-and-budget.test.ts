@@ -2272,4 +2272,250 @@ describe("6-layer anti-abuse atomic budget guard", () => {
     expect(refuted.receipt.verdict).toBe("REFUTED");
     expect(refuted.receipt.verdictReason).toContain("Dual-Subnet Consensus: SN64 + SN28");
   });
+
+  it("blocks Dual-Subnet REFUTED override on wrong source document (May TKT-01240 P1-A) and populates amount MATCH", async () => {
+    const loansUrl = "https://www.binance.com/en/support/announcement/detail/8018a51c99cf408085463de26184550b";
+    const loansSrc = {
+      officialUrl: loansUrl,
+      domain: "www.binance.com",
+      title: "Binance Will Remove REQ and TUSD as Collateral Assets on Binance Loans (2027-01-06)",
+      publishedUtc: "2026-12-30T08:00:00.000Z",
+      bodyText:
+        "Binance Loans (Flexible Rate) and VIP Loan will remove REQ and TUSD as collateral assets on 2027-01-06 08:00 (UTC). Spot trading pairs for REQ and TUSD are not affected by this notice. Users are advised to check their collateral ratios before 2027-01-06.",
+      fetchedVia: "BINANCE_CMS_API" as const,
+      httpStatus: 200,
+      byteLength: 240,
+    };
+    const alphaUrl = "https://www.binance.com/en/support/announcement/detail/2b19e6b993cd4370be0ada8fdb8c43fe";
+    const alphaSrc = {
+      officialUrl: alphaUrl,
+      domain: "www.binance.com",
+      title: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+      publishedUtc: "2026-12-24T10:00:00.000Z",
+      bodyText:
+        "Trade Capricorn (APR) on Binance Alpha during the Promotion Period to share $200K worth of rewards.",
+      fetchedVia: "BINANCE_CMS_API" as const,
+      httpStatus: 200,
+      byteLength: 120,
+    };
+    const makeSn64 = (verdict: "VERIFIED" | "REFUTED", quote: string) => async () => ({
+      verdict,
+      summary: `Mock SN64 ${verdict}`,
+      evidenceQuote: quote,
+      status: "LIVE_SUBNET" as const,
+      model: "Qwen/Qwen3-30B-A3B",
+      latencyMs: 10,
+      costUsd: 0.0001,
+    });
+    const makeSn28 = (verdict: "VERIFIED" | "REFUTED", quote: string) => async () => ({
+      crossAudit: {
+        netUid: 28 as const,
+        provider: "SN28_SAYGM" as const,
+        status: "LIVE_SUBNET" as const,
+        model: "deepseek-v4.1-flash",
+        agreement: "AGREE" as const,
+        blindVerdict: verdict,
+        evidenceQuote: quote,
+        summary: `Mock SN28 ${verdict}`,
+        latencyMs: 10,
+        actualCostUsd: 0.0001,
+      },
+      trace: {
+        netUid: 28,
+        name: "SayGM",
+        endpoint: "https://api.saygm.io/v1/chat/completions",
+        status: "LIVE_SUBNET" as const,
+        httpStatus: 200,
+        latencyMs: 10,
+        actualCostUsd: 0.0001,
+        payloadSha256: null,
+        role: `Blind cross-model audit -> ${verdict}`,
+      },
+    });
+    const okFeed = (url: string) => async () => ({
+      urls: [url],
+      trace: {
+        netUid: null,
+        name: "Direct Official Feed",
+        endpoint: "local://direct-official-feeds",
+        status: "LOCAL_RULE" as const,
+        httpStatus: 200,
+        latencyMs: 2,
+        actualCostUsd: 0,
+        payloadSha256: null,
+        role: "Mock feed",
+      },
+    });
+    const finneyMock = async () => null;
+
+    // 1. May's exact P1-A repro: Spot REQ & TUSD 2027-01-10 vs Loans 2027-01-06 -> MUST stay UNVERIFIED
+    const mayRepro = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: loansUrl,
+      claimText: "Binance Will Delist Spot Trading Pairs: REQ and TUSD on 2027-01-10",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2027-01-10",
+        quote: "Binance Will Delist Spot Trading Pairs: REQ and TUSD on 2027-01-10",
+      },
+      directFeedsFn: okFeed(loansUrl),
+      sourceFetchFn: async () => loansSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+      sn28AuditFn: makeSn28("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+    });
+    expect(mayRepro.receipt.verdict).toBe("UNVERIFIED");
+    expect(mayRepro.receipt.verdictReason).toMatch(/wrong source document/i);
+
+    // 2. Same-date (+-3d) Spot vs Loans 2027-01-06 -> REFUTED
+    const sameDate = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: loansUrl,
+      claimText: "Binance Will Delist Spot Trading Pairs: REQ and TUSD on 2027-01-06",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2027-01-06",
+        quote: "Binance Will Delist Spot Trading Pairs: REQ and TUSD on 2027-01-06",
+      },
+      directFeedsFn: okFeed(loansUrl),
+      sourceFetchFn: async () => loansSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+      sn28AuditFn: makeSn28("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+    });
+    expect(sameDate.receipt.verdict).toBe("REFUTED");
+
+    // 3. Undated claim + dated 2027-01-06 Loans notice -> UNVERIFIED
+    const undatedClaim = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: loansUrl,
+      claimText: "Binance Will Delist Spot Trading Pairs: REQ and TUSD",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: null,
+        quote: "Binance Will Delist Spot Trading Pairs: REQ and TUSD",
+      },
+      directFeedsFn: okFeed(loansUrl),
+      sourceFetchFn: async () => loansSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+      sn28AuditFn: makeSn28("REFUTED", "remove REQ and TUSD as collateral assets on 2027-01-06"),
+    });
+    expect(undatedClaim.receipt.verdict).toBe("UNVERIFIED");
+
+    // 4. Both undated + same action -> REFUTED
+    const undatedLoansSrc = {
+      ...loansSrc,
+      title: "Binance Will Delist REQ and TUSD as Collateral Assets on Binance Loans",
+      bodyText: "Binance Loans will delist REQ and TUSD as collateral assets soon.",
+    };
+    const bothUndated = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: loansUrl,
+      claimText: "Binance Will Delist Spot Trading Pairs: REQ and TUSD",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: null,
+        quote: "Binance Will Delist Spot Trading Pairs: REQ and TUSD",
+      },
+      directFeedsFn: okFeed(loansUrl),
+      sourceFetchFn: async () => undatedLoansSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("REFUTED", "delist REQ and TUSD as collateral assets"),
+      sn28AuditFn: makeSn28("REFUTED", "delist REQ and TUSD as collateral assets"),
+    });
+    expect(bothUndated.receipt.verdict).toBe("REFUTED");
+
+    // 5. $2,000,000 vs $200K still REFUTED with amount MISMATCH
+    const inflatedAmt = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: alphaUrl,
+      claimText: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $2,000,000 Worth of Rewards",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $2,000,000 Worth of Rewards",
+      },
+      directFeedsFn: okFeed(alphaUrl),
+      sourceFetchFn: async () => alphaSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("REFUTED", "share $200K worth of rewards"),
+      sn28AuditFn: makeSn28("REFUTED", "share $200K worth of rewards"),
+    });
+    expect(inflatedAmt.receipt.verdict).toBe("REFUTED");
+    expect(
+      inflatedAmt.receipt.fieldDiffs.some((d) => d.field === "amount" && d.status === "MISMATCH")
+    ).toBe(true);
+
+    // 6. Real $200K claim VERIFIED with amount: $200K MATCH in fieldDiffs
+    const realAmt = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      officialUrlHint: alphaUrl,
+      claimText: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+      claimOverride: {
+        exchange: "BINANCE",
+        asset: "APR",
+        pair: null,
+        pairs: [],
+        scope: "UNKNOWN",
+        action: "UNKNOWN",
+        effectiveDate: "2026-12-24",
+        quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+      },
+      directFeedsFn: okFeed(alphaUrl),
+      sourceFetchFn: async () => alphaSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64("VERIFIED", "share $200K worth of rewards"),
+      sn28AuditFn: makeSn28("VERIFIED", "share $200K worth of rewards"),
+    });
+    expect(realAmt.receipt.verdict).toBe("VERIFIED");
+    expect(
+      realAmt.receipt.fieldDiffs.some(
+        (d) => d.field === "amount" && d.claimedValue === "$200K" && d.status === "MATCH"
+      )
+    ).toBe(true);
+  });
 });

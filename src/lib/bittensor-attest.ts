@@ -170,11 +170,15 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
-const SIGNER_LOCK_KEY = "refract:lock:testnet-signer";
-const SIGNER_LOCK_TTL_SECONDS = 25;
+export const SIGNER_LOCK_KEY = "refract:lock:testnet-signer";
+export const SIGNER_LOCK_TTL_SECONDS = 35;
+export const DEFAULT_SIGN_TIMEOUT_MS = 25_000;
+export const DEFAULT_LOCK_WAIT_MS = 25_000;
+const SIGNER_TOTAL_BUDGET_MS = 45_000;
 
 async function withSignerRedisLock<T>(
   enabled: boolean,
+  lockWaitMs: number,
   fn: () => Promise<T>
 ): Promise<T> {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
@@ -184,7 +188,8 @@ async function withSignerRedisLock<T>(
   }
   const redis = new Redis({ url, token });
   const lockId = randomBytes(12).toString("hex");
-  const deadline = Date.now() + 55_000;
+  const cappedWait = Math.min(Math.max(1_000, lockWaitMs), DEFAULT_LOCK_WAIT_MS);
+  const deadline = Date.now() + cappedWait;
   let acquired = false;
 
   while (Date.now() < deadline) {
@@ -225,6 +230,7 @@ export async function submitBittensorAttestation(params: {
   seed?: string;
   wsUrl?: string;
   timeoutMs?: number;
+  lockWaitMs?: number;
   apiFactory?: PolkadotApiFactory;
 }): Promise<BittensorAttestation> {
   const seed = (params.seed ?? process.env.BITTENSOR_ATTESTOR_SEED ?? "").trim();
@@ -232,7 +238,9 @@ export async function submitBittensorAttestation(params: {
     throw new Error("BITTENSOR_ATTESTOR_SEED is not configured");
   }
   const wsUrl = (params.wsUrl ?? process.env.BITTENSOR_TESTNET_WS ?? BITTENSOR_TESTNET_WS).trim();
-  const timeoutMs = params.timeoutMs ?? 35_000;
+  const startedAt = Date.now();
+  const requestedTimeoutMs = params.timeoutMs ?? DEFAULT_SIGN_TIMEOUT_MS;
+  const lockWaitMs = Math.min(params.lockWaitMs ?? DEFAULT_LOCK_WAIT_MS, DEFAULT_LOCK_WAIT_MS);
   const remarkPayload = encodeRefractRemark({
     kind: params.kind,
     verdict: params.verdict,
@@ -242,15 +250,25 @@ export async function submitBittensorAttestation(params: {
   const isRealSigner = !params.apiFactory;
   const factory = params.apiFactory ?? createDefaultPolkadotApi;
 
-  return withSignerRedisLock(isRealSigner, async () => {
+  return withSignerRedisLock(isRealSigner, lockWaitMs, async () => {
+    const remainingBudgetMs = SIGNER_TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    const timeoutMs = isRealSigner
+      ? Math.min(requestedTimeoutMs, DEFAULT_SIGN_TIMEOUT_MS, remainingBudgetMs)
+      : requestedTimeoutMs;
+    if (isRealSigner && timeoutMs < 3_000) {
+      throw new Error("TESTNET_SIGNER_BUDGET_EXHAUSTED");
+    }
+    const signDeadline = Date.now() + timeoutMs;
+    const stepTimeout = (capMs: number) =>
+      Math.max(1_000, Math.min(capMs, signDeadline - Date.now()));
     const { api, deriveSigner } = await withTimeout(
       factory(wsUrl),
-      timeoutMs,
+      stepTimeout(timeoutMs),
       "Bittensor WS connect"
     );
 
     try {
-      await withTimeout(api.isReady, timeoutMs, "Bittensor API ready");
+      await withTimeout(api.isReady, stepTimeout(timeoutMs), "Bittensor API ready");
       let signerAddress = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
       let signerPair: unknown = seed;
       if (deriveSigner) {
@@ -331,7 +349,7 @@ export async function submitBittensorAttestation(params: {
                 finish(() => reject(err));
               });
           }),
-          timeoutMs,
+          stepTimeout(timeoutMs),
           "Bittensor system.remark inclusion"
         );
 
@@ -340,7 +358,11 @@ export async function submitBittensorAttestation(params: {
         txResult = await sendOnce();
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        if (isRealSigner && /1010|priority is too low|outdated|already imported|nonce/i.test(msg)) {
+        if (
+          isRealSigner &&
+          signDeadline - Date.now() > 4_000 &&
+          /1010|priority is too low|outdated|already imported|nonce/i.test(msg)
+        ) {
           await new Promise((r) => setTimeout(r, 800));
           txResult = await sendOnce();
         } else {
@@ -350,7 +372,7 @@ export async function submitBittensorAttestation(params: {
 
       const header = await withTimeout(
         api.rpc.chain.getHeader(txResult.blockHash),
-        Math.min(10_000, timeoutMs),
+        stepTimeout(Math.min(10_000, timeoutMs)),
         "Bittensor header fetch"
       );
       const blockNumber = header.number.toNumber();

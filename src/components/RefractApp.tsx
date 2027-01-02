@@ -954,11 +954,11 @@ export function RefractApp({
 
           <div className="flex h-14 items-center gap-2 sm:gap-3">
             <Link
-              href="/proof/bca04a754aa2"
+              href="/proof/89167df33e7d"
               className="inline-flex shrink-0 items-center rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
             >
-              <span className="sm:hidden">6/6 Proof</span>
-              <span className="hidden sm:inline">5/5 Live Subnets</span>
+              <span className="sm:hidden">4/4 Proof</span>
+              <span className="hidden sm:inline">4 Live Subnets (+SN13)</span>
             </Link>
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
               A-G 0/86 Neg-Control False-Verified · G 8/8 Refuted · 10/10 Clean Real

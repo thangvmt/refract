@@ -809,6 +809,9 @@ export async function runVerificationPipeline(
             (offMc === "LOANS_COLLATERAL" && (clMc === "SPOT" || clMc === "PERP_FUTURES")) ||
             (clMc === "LOANS_COLLATERAL" && (offMc === "SPOT" || offMc === "PERP_FUTURES"));
           if (!involvesLoans) return false;
+          if (!claim.effectiveDate && !offParsed.officialClaim.effectiveDate) {
+            return !(claim.action !== "UNKNOWN" && claim.action === offParsed.officialClaim.action);
+          }
           if (!claim.effectiveDate || !offParsed.officialClaim.effectiveDate) return true;
           const diffDays =
             Math.abs(
@@ -830,8 +833,8 @@ export async function runVerificationPipeline(
           bestContradictionRecord = rec;
           bestContradictionScore = isExplicitHint ? 1000 : sc;
         }
-        // Never bind an unrelated asset's notice or heavily penalized promo/earn notice as sourceProof; fail closed UNVERIFIED instead.
-        if (!matchesAsset || sc <= 0 || (penalized && sc < 10)) {
+        // Never bind an unrelated asset's notice, heavily penalized promo/earn notice, or unrelated-date Loans doc (unless explicit hint) as sourceProof; fail closed UNVERIFIED instead.
+        if (!matchesAsset || sc <= 0 || (penalized && sc < 10) || (isUnrelatedDateLoans && !isExplicitHint)) {
           continue;
         }
         if (!sourceRecord || sc > bestScore) {
@@ -1319,8 +1322,14 @@ export async function runVerificationPipeline(
     }
   };
 
+  const isWrongSourceDocument =
+    /^Fail-closed \((?:wrong source document|distinct event|margin market mismatch)/i.test(
+      evaluation.verdictReason
+    );
+
   if (
     evaluation.sourceProof &&
+    !isWrongSourceDocument &&
     sn64V === "REFUTED" &&
     sn28V === "REFUTED" &&
     quoteGrounded
@@ -1372,6 +1381,23 @@ export async function runVerificationPipeline(
     finalReason = `VERIFIED (Dual-Subnet Consensus: SN64 + SN28): ${summaryText}`;
     if (groundedEvidenceQuote && evaluation.sourceProof) {
       evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
+    }
+    if (
+      amountCheck.ok &&
+      !evaluation.fieldDiffs.some((d) => d.field === "amount")
+    ) {
+      const amtMatch = claim.quote.match(
+        /\$\s?\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?(?:[KMB]|million|billion|thousand)?\b|\$\s?\d+(?:\.\d+)?\s?(?:[KMB]|million|billion|thousand)?\b/i
+      );
+      if (amtMatch) {
+        const matchedAmt = amtMatch[0].trim();
+        evaluation.fieldDiffs.unshift({
+          field: "amount",
+          claimedValue: matchedAmt,
+          officialValue: matchedAmt,
+          status: "MATCH",
+        });
+      }
     }
     syncSn28AgreeTrace("DUAL-SUBNET CONSENSUS: VERIFIED");
     if (sn64Trace) sn64Trace.role += " [DUAL-SUBNET CONSENSUS: VERIFIED]";

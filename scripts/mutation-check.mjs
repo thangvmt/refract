@@ -419,6 +419,14 @@ const MUTANTS = [
     target: '    (crossAudit.agreement === "CONFLICT" || crossAudit.agreement === "CAVEAT")',
     replacement: '    false && (crossAudit.agreement === "CONFLICT" || crossAudit.agreement === "CAVEAT")',
   },
+  {
+    id: "M48_DISABLE_WRONG_SOURCE_DUAL_SUBNET_REFUTE_GUARD",
+    file: pipelinePath,
+    testFile: "tests/pipeline-and-budget.test.ts",
+    description: "Allow Dual-Subnet REFUTED consensus to override Fail-closed wrong source document (May TKT-01240 P1-A)",
+    target: '    evaluation.sourceProof &&\n    !isWrongSourceDocument &&\n    sn64V === "REFUTED" &&',
+    replacement: '    evaluation.sourceProof &&\n    sn64V === "REFUTED" &&',
+  },
 ];
 
 const originals = new Map();

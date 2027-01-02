@@ -1632,7 +1632,7 @@ export function detectClaimMarketClass(claim: ClaimFields): MarketClass {
       quote
     );
   const mentionsLoansCollateral =
-    /\b(?:binance\s+loans?|flexible\s+loans?|vip\s+loans?|collateral\s+assets?|as\s+collateral|delist\s+collateral|loan\s+collateral)\b/i.test(
+    /\b(?:binance\s+loans?|flexible\s+loans?|vip\s+loans?|collateral\s+assets?|as\s+collateral|delist\s+collateral|loan\s+collateral)\b|tài sản thế chấp|thế chấp|tai san the chap|the chap/iu.test(
       quote
     );
   const mentionsSpot = /\bspot\b/i.test(quote);

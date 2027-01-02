@@ -22,10 +22,11 @@ function findBrowserExecutable() {
 const SLIDE_W = 1280;
 const SLIDE_H = 720;
 
-const FLAGSHIP_ID = "bca04a754aa2";
+const FLAGSHIP_ID = "89167df33e7d";
 const FLAGSHIP_URL = `https://refract-dusky.vercel.app/proof/${FLAGSHIP_ID}`;
-const FLAGSHIP_VAULT_URL = `https://refract-dusky.vercel.app/api/proof/${FLAGSHIP_ID}/verify-vault`;
 const FLAGSHIP_ONCHAIN_URL = `https://refract-dusky.vercel.app/api/proof/${FLAGSHIP_ID}/verify-onchain`;
+const REFUTED_ID = "eca7aba5d9db";
+const REFUTED_URL = `https://refract-dusky.vercel.app/proof/${REFUTED_ID}`;
 
 const HTML = `<!doctype html>
 <html lang="en">
@@ -172,7 +173,7 @@ const HTML = `<!doctype html>
       <div class="kicker-muted mono">Verifiable Primary-Source Proof Engine on Bittensor</div>
       <h1>Cryptographic Truth for<br/>Viral Crypto Screenshots.</h1>
       <p class="lead">
-        Refract compares exchange-listing, delisting, and regulator screenshots against allowlisted official primary notices deterministically, verifies payout emails with pure-Node RFC 6376 DKIM, and anchors self-verifying receipts across 6 Bittensor subnets and Testnet onchain remarks.
+        Refract compares exchange-listing, delisting, and regulator screenshots against allowlisted official primary notices deterministically, verifies payout emails with pure-Node RFC 6376 DKIM, and anchors self-verifying receipts across 4 live core Bittensor subnets (plus optional SN13 social context) and Testnet onchain remarks.
       </p>
     </div>
 
@@ -180,19 +181,19 @@ const HTML = `<!doctype html>
 
     <div class="grid-4">
       <div class="card card-emerald">
-        <div class="kpi-num mono tabnum emerald">6 / 6</div>
-        <div class="kpi-label">Live Bittensor subnets on flagship proof <span class="mono">${FLAGSHIP_ID}</span><br/><span class="mono">SN64 · 22 · 13 · 19 · 28 · 75</span></div>
+        <div class="kpi-num mono tabnum emerald">4 + 1</div>
+        <div class="kpi-label">Live core subnets on every proof + optional SN13 context<br/><span class="mono">SN64 · 28 · 22 · 19 (+13)</span></div>
       </div>
       <div class="card">
         <div class="kpi-num mono tabnum">0 / 86</div>
         <div class="kpi-label">Negative-control <span class="mono">false-VERIFIED</span><br/>(A-G; 1 Study G label erratum)</div>
       </div>
       <div class="card card-emerald">
-        <div class="kpi-num mono tabnum emerald">5 / 5</div>
-        <div class="kpi-label">Study G preregistered bars PASS<br/><span class="mono">v3.5 · 10/10 clean real · 8/8 refuted</span></div>
+        <div class="kpi-num mono tabnum emerald">48 / 48</div>
+        <div class="kpi-label">Security mutants killed (<span class="mono">v4.0.4</span>)<br/><span class="mono">125 tests · 17/17 retest</span></div>
       </div>
       <div class="card card-sky">
-        <div class="kpi-num mono tabnum sky">#8,746,385</div>
+        <div class="kpi-num mono tabnum sky">#8,794,568</div>
         <div class="kpi-label">Testnet <span class="mono">system.remark</span> live read-back<br/><span class="mono">verified: true</span> on <span class="mono">/verify-onchain</span></div>
       </div>
     </div>
@@ -246,7 +247,7 @@ const HTML = `<!doctype html>
           <tr>
             <td><strong>Shareable Artifact</strong></td>
             <td>Transient response that cannot be independently audited later.</td>
-            <td>HMAC-signed <span class="mono">/proof/[id]</span>, self-verifying SN75 vault &amp; onchain RPC check.</td>
+            <td>HMAC-signed <span class="mono">/proof/[id]</span>, Testnet <span class="mono">system.remark</span> &amp; SN19 RPC self-check.</td>
           </tr>
           <tr>
             <td><strong>Payout Self-Proof</strong></td>
@@ -285,7 +286,7 @@ const HTML = `<!doctype html>
           <div class="list-item"><span class="dot"></span><span>Upload PNG/JPEG/WebP, paste image (<span class="mono">Ctrl+V</span>), or type claim text.</span></div>
           <div class="list-item"><span class="dot"></span><span>Extracts 6 fields (<span class="mono">exchange, asset, pair, scope, action, date</span>) with v3.6 multi-date per-pair binding and asymmetric spot/perp guards.</span></div>
           <div class="list-item"><span class="dot"></span><span><strong>Inline Decision-Flip:</strong> 1-click toggle between authentic <span class="mono">CHR/BTC</span> (<span class="emerald">VERIFIED</span>) and F12 <span class="mono">ALL_SPOT</span> (<span class="red">REFUTED</span>) above the fold (<span class="mono">356px</span>).</span></div>
-          <div class="list-item"><span class="dot"></span><span><strong>Self-Verifying Proof Page:</strong> visitors run live Testnet RPC + SN19 block-hash checks and authenticated SN75 SHA-256 read-backs with 1 click.</span></div>
+          <div class="list-item"><span class="dot"></span><span><strong>Self-Verifying Proof Page:</strong> visitors run live Testnet RPC + SN19 block-hash read-backs with 1 click (0 auth, 0 wallet).</span></div>
         </div>
         <div class="mono muted" style="font-size:11px; border-top:1px solid rgba(255,255,255,0.09); padding-top:9px;">
           Outputs: Signed /proof/[id] · 1200x675 QR Card · Telegram/Discord Bots
@@ -324,16 +325,16 @@ const HTML = `<!doctype html>
   </div>
 </section>
 
-<!-- SLIDE 4: 6-SUBNET ARCHITECTURE -->
+<!-- SLIDE 4: 4+1 SUBNET ARCHITECTURE -->
 <section class="slide">
   <div class="prism-top"></div>
   <div class="header">
     <div class="brand"><span class="brand-name mono">REFRACT</span><span class="kicker-muted mono">/ Bittensor Architecture</span></div>
-    <span class="kicker mono">Flagship Proof ${FLAGSHIP_ID}: 6 / 6 Live Subnets</span>
+    <span class="kicker mono">Flagship ${FLAGSHIP_ID}: 4 Core + SN13 Live</span>
   </div>
 
   <div class="body-area" style="gap:13px;">
-    <h2>Every subnet performs a distinct, self-verifiable job.</h2>
+    <h2>Provenance-first + dual-subnet blind verbatim quote grounding.</h2>
 
     <div class="card" style="padding: 4px 8px;">
       <table>
@@ -350,44 +351,44 @@ const HTML = `<!doctype html>
           <tr>
             <td class="mono"><strong>SN64</strong> Chutes</td>
             <td><span class="pill pill-ok mono">VERDICT</span></td>
-            <td>Vision OCR on real Bybit PNG (<span class="mono">62.7 KB</span>) + structured extraction (<span class="mono">Qwen4-35B-A3B-TEE</span>). Off = <span class="mono">UNVERIFIED</span>.</td>
-            <td class="mono emerald">200 · 2.9s</td>
-            <td class="mono tabnum">$0.000088</td>
+            <td>Vision OCR + blind semantic adjudicator (<span class="mono">Qwen4-35B-A3B-TEE</span>). Must cite exact verbatim substring in official doc.</td>
+            <td class="mono emerald">200 · LIVE</td>
+            <td class="mono tabnum">~$0.0001</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>SN28</strong> SayGM</td>
+            <td><span class="pill pill-ok mono">VERDICT</span></td>
+            <td>Independent <strong>blind</strong> consensus model (<span class="mono">deepseek-v4.1-flash</span>, <span class="mono">max_tokens: 1200</span>). Both SN64 &amp; SN28 must match verbatim quote.</td>
+            <td class="mono emerald">200 · AGREE</td>
+            <td class="mono tabnum">~$0.0001</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN22</strong> Desearch</td>
-            <td><span class="pill pill-ok mono">VERDICT</span></td>
-            <td>Allowlisted primary-source discovery (rescued <span class="mono">PNUT</span> when direct feed hit 0 items from prod). Off = <span class="mono">UNVERIFIED</span>.</td>
-            <td class="mono emerald">200 · 4.2s</td>
-            <td class="mono tabnum">$0.005000</td>
-          </tr>
-          <tr>
-            <td class="mono"><strong>SN13</strong> Macrocosmos</td>
-            <td><span class="pill pill-sky mono">CONTEXT</span></td>
-            <td>Decoupled X social spread timeline (<span class="mono">limit: 12</span>, <span class="mono">22s</span> timeout, token-related filter; never alters verdict).</td>
-            <td class="mono emerald">200 · 4/12 X</td>
+            <td><span class="pill pill-ok mono">DISCOVERY</span></td>
+            <td>Allowlisted primary-source discovery running parallel with direct exchange feeds. Off = <span class="mono">UNVERIFIED</span>.</td>
+            <td class="mono emerald">200 · LIVE</td>
             <td class="mono tabnum">$0.005000</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN19</strong> Blockmachine</td>
             <td><span class="pill pill-sky mono">ANCHOR</span></td>
-            <td>Finney mainnet RPC timestamp stamp (<span class="mono">#9,808,030</span>) + live hash read-back on <span class="mono">/verify-onchain</span>.</td>
-            <td class="mono emerald">200 · 81ms</td>
+            <td>Finney mainnet RPC timestamp stamp (<span class="mono">#9,855,086</span>) + live hash read-back on <span class="mono">/verify-onchain</span>.</td>
+            <td class="mono emerald">200 · 74ms</td>
             <td class="mono tabnum emerald">$0.000000</td>
           </tr>
           <tr>
-            <td class="mono"><strong>SN28</strong> SayGM</td>
-            <td><span class="pill pill-sky mono">AUDIT</span></td>
-            <td><strong>Blind</strong> cross-model audit (<span class="mono">deepseek-v4.1-flash</span>, verdict withheld): computes <span class="mono">AGREE / CAVEAT / CONFLICT</span>.</td>
-            <td class="mono emerald">200 · AGREE</td>
-            <td class="mono tabnum">$0.000057</td>
+            <td class="mono"><strong>SN13</strong> Macrocosmos</td>
+            <td><span class="pill pill-sky mono">OPTIONAL</span></td>
+            <td>Decoupled X social spread context (enabled on Judge/BYOK runs; skipped on public pool, never alters verdict).</td>
+            <td class="mono emerald">200 · LIVE</td>
+            <td class="mono tabnum">$0.005000</td>
           </tr>
           <tr>
             <td class="mono"><strong>SN75</strong> Hippius</td>
-            <td><span class="pill pill-ok mono">VAULT</span></td>
-            <td>Pure-Node AWS SigV4 S3-compatible archive (SHA-256 <span class="mono">PUT</span> + read-back on <span class="mono">/verify-vault</span> &amp; Redis fallback).</td>
-            <td class="mono emerald">200 · 9.2 KB</td>
-            <td class="mono tabnum">~$0.000001</td>
+            <td><span class="pill mono" style="border:1px solid rgba(255,255,255,0.22); color:#A1A5B0;">ADAPTER</span></td>
+            <td>Optional self-hosted SigV4 S3 archive adapter (code &amp; unit tests preserved; disabled on public demo since Jan 2027).</td>
+            <td class="mono muted">OFF (self-host)</td>
+            <td class="mono tabnum muted">optional</td>
           </tr>
         </tbody>
       </table>
@@ -395,9 +396,9 @@ const HTML = `<!doctype html>
 
     <div class="grid-2">
       <div class="card card-emerald" style="padding:13px 18px;">
-        <div class="mono emerald" style="font-size:11px; font-weight:700;">SELF-VERIFYING ONCHAIN &amp; VAULT (PUBLIC, 0 AUTH)</div>
+        <div class="mono emerald" style="font-size:11px; font-weight:700;">SELF-VERIFYING ONCHAIN ATTESTATION (PUBLIC, 0 AUTH)</div>
         <div style="font-size:13px; color:#F3F2EE; margin-top:4px; line-height:1.4;">
-          Block <strong>#8,746,385</strong> (<span class="mono">system.remark</span>, 0 personal PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back + SN75 SHA-256 match (<span class="mono">9,208 B</span>).
+          Block <strong>#8,794,568</strong> (<span class="mono">system.remark</span>, 0 personal PII) verified live via Testnet RPC (<span class="mono">verified: true</span>) + SN19 read-back (<span class="mono">#9,855,086</span>, <span class="mono">verified: true</span>).
         </div>
       </div>
       <div class="card" style="padding:13px 18px;">
@@ -410,7 +411,7 @@ const HTML = `<!doctype html>
   </div>
 
   <div class="footer mono">
-    <span>Retiring SN34 BitMind (2027-01-01) &amp; 410-Gone SN4 Targon excluded · <a class="ulink" href="${FLAGSHIP_URL}">Open proof ${FLAGSHIP_ID}</a></span>
+    <span>Public Pool runs 4 live core subnets (SN64/28/22/19); Judge/BYOK adds SN13 · <a class="ulink" href="${FLAGSHIP_URL}">Open proof ${FLAGSHIP_ID}</a></span>
     <span>Slide 04 / 08</span>
   </div>
 </section>
@@ -490,8 +491,8 @@ const HTML = `<!doctype html>
         <div class="sub" style="font-size:11.5px; margin-top:4px;">4/24 baseline rows unparseable (8/9 parseable real). 95% CIs overlap (64.6-98.5% vs 39.1-86.2%).</div>
       </div>
       <div class="card" style="padding:12px 16px;">
-        <div class="mono emerald" style="font-size:10.5px; font-weight:700;">HARDENED v3.15 SECURITY GATES</div>
-        <div class="sub" style="font-size:11.5px; margin-top:4px;"><strong>47/47</strong> Mutants killed · <strong>116/116</strong> Unit tests · <strong>17/17</strong> offline retest · Studies A-G frozen verbatim.</div>
+        <div class="mono emerald" style="font-size:10.5px; font-weight:700;">HARDENED v4.0.4 SECURITY GATES</div>
+        <div class="sub" style="font-size:11.5px; margin-top:4px;"><strong>48/48</strong> Mutants killed · <strong>125/125</strong> Unit tests · <strong>17/17</strong> offline retest · Studies A-G frozen verbatim.</div>
       </div>
     </div>
   </div>
@@ -516,7 +517,7 @@ const HTML = `<!doctype html>
     <div class="grid-4">
       <div class="card">
         <div class="kpi-num mono tabnum emerald">$0.0102</div>
-        <div class="kpi-label">Measured 6/6 live text proof<br/>(Proof <span class="mono">${FLAGSHIP_ID}</span>, incl. SN13)</div>
+        <div class="kpi-label">Measured 4+1 live proof<br/>(Proof <span class="mono">${FLAGSHIP_ID}</span>, incl. SN13)</div>
       </div>
       <div class="card">
         <div class="kpi-num mono tabnum">$0.0116</div>
@@ -553,7 +554,7 @@ const HTML = `<!doctype html>
         <div class="list" style="font-size:13px;">
           <div class="list-item"><span class="dot"></span><span>Telegram <span class="mono">/verify</span> &amp; Discord Rich Embed bot</span></div>
           <div class="list-item"><span class="dot"></span><span>Up to 1,000 live checks / mo (~$5-$12 COGS)</span></div>
-          <div class="list-item"><span class="dot"></span><span>Signed <span class="mono">/proof/[id]</span> + SN75 S3 archive</span></div>
+          <div class="list-item"><span class="dot"></span><span>Signed <span class="mono">/proof/[id]</span> + Testnet <span class="mono">system.remark</span></span></div>
           <div class="list-item"><span class="dot"></span><span>100% atomic Redis budget protection</span></div>
         </div>
       </div>
@@ -602,9 +603,9 @@ const HTML = `<!doctype html>
       <div class="card" style="display:flex; flex-direction:column; gap:13px;">
         <div class="mono sky" style="font-size:12px; font-weight:700;">4-LAYER DEFENSIBLE MOAT</div>
         <div class="list">
-          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine + SN28 Veto:</strong> 3 pre-REFUTED Identity Gates + v3.15 structural invariants &amp; asymmetric SN28 blind cross-model veto (47/47 killed mutants).</span></div>
+          <div class="list-item"><span class="dot dot-sky"></span><span><strong>Deterministic Fail-Closed Engine + Dual-Subnet Veto:</strong> 3 pre-REFUTED Identity Gates + <span class="mono">v4.0.4</span> wrong-source guard &amp; verbatim quote consensus (48/48 killed mutants).</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>Preregistered Benchmark Discipline:</strong> 7 studies (A-G: 176 eval/control + 15 tune cases) with SHA-256 locks and published errata.</span></div>
-          <div class="list-item"><span class="dot dot-sky"></span><span><strong>6-Subnet Bittensor Stack:</strong> OCR (SN64), discovery (SN22), spread (SN13), RPC (SN19), blind cross-audit (SN28), S3 archive (SN75).</span></div>
+          <div class="list-item"><span class="dot dot-sky"></span><span><strong>4+1 Bittensor Stack:</strong> OCR &amp; blind adjudicator (SN64), blind consensus (SN28), discovery (SN22), RPC (SN19), optional spread (SN13).</span></div>
           <div class="list-item"><span class="dot dot-sky"></span><span><strong>Hash-Chained Source Ledger:</strong> growing daily 0-token archive (425 notices) preventing search lag on breaking exchange events.</span></div>
         </div>
       </div>
@@ -635,11 +636,11 @@ const HTML = `<!doctype html>
 
     <div class="grid-3">
       <div class="card card-emerald">
-        <div class="mono emerald" style="font-size:11px; font-weight:700;">SHIPPED TODAY (DEC 2026)</div>
+        <div class="mono emerald" style="font-size:11px; font-weight:700;">SHIPPED TODAY (JAN 2027)</div>
         <div class="list" style="margin-top:10px; font-size:13px;">
-          <div class="list-item"><span class="dot"></span><span>6 live Bittensor subnets on flagship proof <span class="mono">${FLAGSHIP_ID}</span></span></div>
-          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + v3.15 structural fail-closed &amp; SN28 veto (47/47 mutants · 116 tests)</span></div>
-          <div class="list-item"><span class="dot"></span><span>Public <span class="mono">/verify-vault</span> &amp; <span class="mono">/verify-onchain</span> checks</span></div>
+          <div class="list-item"><span class="dot"></span><span>4 live core subnets + optional SN13 on <span class="mono">${FLAGSHIP_ID}</span></span></div>
+          <div class="list-item"><span class="dot"></span><span>Study G 5/5 PASS + <span class="mono">v4.0.4</span> Dual-Subnet quote grounding (48/48 mutants · 125 tests)</span></div>
+          <div class="list-item"><span class="dot"></span><span>Public <span class="mono">/verify-onchain</span> + Redis-locked <span class="mono">/anchor</span> retry</span></div>
           <div class="list-item"><span class="dot"></span><span>RFC 6376 DKIM payout verifier + MIT License</span></div>
           <div class="list-item"><span class="dot"></span><span>Telegram/Discord bots + 425-notice ledger</span></div>
         </div>
@@ -671,8 +672,8 @@ const HTML = `<!doctype html>
       <div class="grid-2 mono" style="font-size:11.5px; gap:10px 20px; color:#E4E6EB;">
         <div>1. Live App: <a class="ulink emerald" href="https://refract-dusky.vercel.app/?source=snapshot">refract-dusky.vercel.app/?source=snapshot</a></div>
         <div>2. GitHub (MIT): <a class="ulink emerald" href="https://github.com/thangvmt/refract">github.com/thangvmt/refract</a></div>
-        <div>3. Flagship 6/6 Proof: <a class="ulink emerald" href="${FLAGSHIP_URL}">refract-dusky.vercel.app/proof/${FLAGSHIP_ID}</a></div>
-        <div>4. SN75 Read-Back API: <a class="ulink sky" href="${FLAGSHIP_VAULT_URL}">/api/proof/${FLAGSHIP_ID}/verify-vault</a></div>
+        <div>3. Flagship VERIFIED Proof: <a class="ulink emerald" href="${FLAGSHIP_URL}">refract-dusky.vercel.app/proof/${FLAGSHIP_ID}</a></div>
+        <div>4. Refuted Tamper Proof: <a class="ulink sky" href="${REFUTED_URL}">refract-dusky.vercel.app/proof/${REFUTED_ID}</a></div>
         <div>5. Onchain RPC API: <a class="ulink sky" href="${FLAGSHIP_ONCHAIN_URL}">/api/proof/${FLAGSHIP_ID}/verify-onchain</a></div>
         <div>6. Local Gates: <span class="sky">npm run verify:retest &amp;&amp; npm run test:mutation</span></div>
       </div>

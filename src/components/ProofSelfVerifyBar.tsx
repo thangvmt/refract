@@ -49,7 +49,9 @@ interface VaultVerifyResponse {
 export function ProofSelfVerifyBar({
   proofId,
   hasOnchain,
+  canAnchor = false,
   hasHippius,
+  hippiusLiveEnabled = true,
   hasFinneyAnchor,
   blockNumber,
   extrinsicHash,
@@ -60,7 +62,9 @@ export function ProofSelfVerifyBar({
 }: {
   proofId: string;
   hasOnchain: boolean;
+  canAnchor?: boolean;
   hasHippius: boolean;
+  hippiusLiveEnabled?: boolean;
   hasFinneyAnchor: boolean;
   blockNumber?: number | null;
   extrinsicHash?: string | null;
@@ -75,6 +79,48 @@ export function ProofSelfVerifyBar({
   const [vaultResult, setVaultResult] = useState<VaultVerifyResponse | null>(null);
   const [showVaultJson, setShowVaultJson] = useState(false);
   const [copiedTx, setCopiedTx] = useState(false);
+  const [anchorLoading, setAnchorLoading] = useState(false);
+  const [anchorNotice, setAnchorNotice] = useState<string | null>(null);
+  const [anchoredBlock, setAnchoredBlock] = useState<number | null>(null);
+  const [anchoredTx, setAnchoredTx] = useState<string | null>(null);
+  const [anchoredRemark, setAnchoredRemark] = useState<string | null>(null);
+
+  const effectiveHasOnchain = hasOnchain || anchoredBlock !== null;
+  const effectiveBlockNumber = anchoredBlock ?? blockNumber;
+  const effectiveTx = anchoredTx ?? extrinsicHash;
+  const effectiveRemark = anchoredRemark ?? remarkPayload;
+
+  async function handleAnchor() {
+    setAnchorLoading(true);
+    setAnchorNotice(null);
+    try {
+      const res = await fetch(`/api/proof/${encodeURIComponent(proofId)}/anchor`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as {
+        anchored?: boolean;
+        attestationStatus?: string;
+        onchainAttestation?: {
+          blockNumber?: number;
+          extrinsicHash?: string;
+          remarkPayload?: string;
+        } | null;
+        error?: string;
+      };
+      if (json.anchored && json.onchainAttestation) {
+        setAnchoredBlock(json.onchainAttestation.blockNumber ?? null);
+        setAnchoredTx(json.onchainAttestation.extrinsicHash ?? null);
+        setAnchoredRemark(json.onchainAttestation.remarkPayload ?? null);
+        setAnchorNotice(null);
+      } else {
+        setAnchorNotice("Signer busy (PENDING) - retry in a few seconds.");
+      }
+    } catch {
+      setAnchorNotice("Signer busy (PENDING) - retry in a few seconds.");
+    } finally {
+      setAnchorLoading(false);
+    }
+  }
 
   async function handleVerifyOnchain() {
     setOnchainLoading(true);
@@ -128,9 +174,9 @@ export function ProofSelfVerifyBar({
   }
 
   async function handleCopyTx() {
-    if (!extrinsicHash) return;
+    if (!effectiveTx) return;
     try {
-      await navigator.clipboard.writeText(extrinsicHash);
+      await navigator.clipboard.writeText(effectiveTx);
       setCopiedTx(true);
       setTimeout(() => setCopiedTx(false), 1800);
     } catch {
@@ -145,19 +191,22 @@ export function ProofSelfVerifyBar({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1 font-mono">
             <div className="text-[#6EE7B7]">
-              {hasOnchain
-                ? `Bittensor Testnet Remark · Block #${blockNumber}`
+              {effectiveHasOnchain
+                ? `Bittensor Testnet Remark · Block #${effectiveBlockNumber}`
                 : "Bittensor Testnet Remark: Off-chain receipt (live proofs anchor via system.remark)"}
             </div>
-            {extrinsicHash && (
-              <div className="break-all text-[#A1A5B0]">TX: {extrinsicHash}</div>
+            {effectiveTx && (
+              <div className="break-all text-[#A1A5B0]">TX: {effectiveTx}</div>
             )}
-            {remarkPayload && (
-              <div className="break-all text-[#8E939E]">Remark: {remarkPayload}</div>
+            {effectiveRemark && (
+              <div className="break-all text-[#8E939E]">Remark: {effectiveRemark}</div>
+            )}
+            {anchorNotice && (
+              <div className="text-amber-200">{anchorNotice}</div>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {extrinsicHash && (
+            {effectiveTx && (
               <button
                 type="button"
                 onClick={() => void handleCopyTx()}
@@ -167,7 +216,22 @@ export function ProofSelfVerifyBar({
                 {copiedTx ? "Copied TX" : "Copy TX"}
               </button>
             )}
-            {(hasOnchain || hasFinneyAnchor) && (
+            {!effectiveHasOnchain && canAnchor && (
+              <button
+                type="button"
+                disabled={anchorLoading}
+                onClick={() => void handleAnchor()}
+                className="inline-flex items-center gap-1.5 rounded border border-amber-500/45 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-amber-200 hover:bg-amber-500/15 disabled:opacity-50"
+              >
+                {anchorLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                {anchorLoading ? "Anchoring..." : "Anchor to Testnet"}
+              </button>
+            )}
+            {(effectiveHasOnchain || hasFinneyAnchor) && (
               <button
                 type="button"
                 disabled={onchainLoading}
@@ -253,20 +317,27 @@ export function ProofSelfVerifyBar({
             {vaultSha256 && (
               <div className="break-all text-[#A1A5B0]">Vault SHA-256: {vaultSha256}</div>
             )}
-          </div>
-          <button
-            type="button"
-            disabled={vaultLoading}
-            onClick={() => void handleVerifyVault()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-sky-500/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15 disabled:opacity-50"
-          >
-            {vaultLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Database className="h-3.5 w-3.5" />
+            {!hippiusLiveEnabled && (
+              <div className="text-[#8E939E]">
+                Archived at creation · live vault read disabled (HIPPIUS_STORAGE_ENABLED=false)
+              </div>
             )}
-            {vaultLoading ? "Reading SN75..." : "Verify & Read SN75 Vault"}
-          </button>
+          </div>
+          {hippiusLiveEnabled && (
+            <button
+              type="button"
+              disabled={vaultLoading}
+              onClick={() => void handleVerifyVault()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-sky-500/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15 disabled:opacity-50"
+            >
+              {vaultLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Database className="h-3.5 w-3.5" />
+              )}
+              {vaultLoading ? "Reading SN75..." : "Verify & Read SN75 Vault"}
+            </button>
+          )}
         </div>
 
         {vaultResult && (

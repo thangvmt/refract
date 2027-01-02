@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_LOCK_WAIT_MS,
+  DEFAULT_SIGN_TIMEOUT_MS,
+  SIGNER_LOCK_TTL_SECONDS,
   checkAttestorBalance,
   encodeRefractRemark,
   parseRefractRemark,
@@ -153,5 +156,10 @@ describe("bittensor testnet onchain attestation (system.remark)", () => {
     } finally {
       if (prev !== undefined) process.env.BITTENSOR_ATTESTOR_SEED = prev;
     }
+  });
+
+  it("keeps signer lock TTL strictly above default sign timeout and within Vercel 60s budget", () => {
+    expect(SIGNER_LOCK_TTL_SECONDS * 1000).toBeGreaterThan(DEFAULT_SIGN_TIMEOUT_MS);
+    expect(DEFAULT_LOCK_WAIT_MS + DEFAULT_SIGN_TIMEOUT_MS).toBeLessThan(60_000);
   });
 });

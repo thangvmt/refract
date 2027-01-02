@@ -15,6 +15,7 @@ import type { EmailProofReceipt } from "@/lib/dkim-verify";
 import { getStoredProof } from "@/lib/proof-store";
 import type { ProofReceipt } from "@/lib/schemas";
 import type { HippiusArchive } from "@/lib/subnets/sn75-hippius";
+import { isHippiusConfigured } from "@/lib/subnets/sn75-hippius";
 import { ProofSelfVerifyBar } from "@/components/ProofSelfVerifyBar";
 import {
   QrCodeSvg,
@@ -38,6 +39,7 @@ function ClaimReceiptView({
   expiresAtUtc,
   onchainAttestation,
   decentralizedArchive,
+  hippiusLiveEnabled,
 }: {
   id: string;
   receipt: ProofReceipt;
@@ -45,6 +47,7 @@ function ClaimReceiptView({
   expiresAtUtc: string | null;
   onchainAttestation?: BittensorAttestation | null;
   decentralizedArchive?: HippiusArchive | null;
+  hippiusLiveEnabled: boolean;
 }) {
   const verdictMeta =
     receipt.verdict === "VERIFIED"
@@ -67,17 +70,38 @@ function ClaimReceiptView({
 
   const VerdictIcon = verdictMeta.Icon;
   const claimTamper = splitClaimForTamper(receipt);
-  const summaryDiff = extractPrimarySummaryDiff(receipt.fieldDiffs);
   const isDualSubnetGrounded =
     receipt.verdictReason.includes("Dual-Subnet") || receipt.claim.action === "UNKNOWN";
-  const visibleFieldDiffs = receipt.fieldDiffs.filter(
-    (diff) =>
-      !(
-        diff.status === "MISSING" &&
-        (!diff.claimedValue || diff.claimedValue === "UNKNOWN") &&
-        (!diff.officialValue || diff.officialValue === "UNKNOWN")
-      )
-  );
+  const visibleFieldDiffs = receipt.fieldDiffs.filter((diff) => {
+    if (
+      diff.status === "MISSING" &&
+      (!diff.claimedValue || diff.claimedValue === "UNKNOWN") &&
+      (!diff.officialValue || diff.officialValue === "UNKNOWN")
+    ) {
+      return false;
+    }
+    if (receipt.verdict === "VERIFIED" && isDualSubnetGrounded) {
+      if (!diff.officialValue || diff.officialValue === "UNKNOWN") {
+        return false;
+      }
+      if (diff.field === "effectiveDate" && !receipt.claim.effectiveDate) {
+        return false;
+      }
+    }
+    return true;
+  });
+  const summaryDiff = extractPrimarySummaryDiff(visibleFieldDiffs);
+  const useQuoteSummary =
+    receipt.verdict === "VERIFIED" &&
+    isDualSubnetGrounded &&
+    (visibleFieldDiffs.length === 0 ||
+      summaryDiff.officialSummary === "UNKNOWN" ||
+      summaryDiff.officialSummary === "Unspecified");
+  const conciseDecisiveClause = receipt.sourceProof
+    ? receipt.sourceProof.decisiveClause.length > 110
+      ? `${receipt.sourceProof.decisiveClause.slice(0, 107).trimEnd()}...`
+      : receipt.sourceProof.decisiveClause
+    : "";
   const proofUrl = `https://refract-dusky.vercel.app/proof/${id}`;
 
   return (
@@ -189,28 +213,53 @@ function ClaimReceiptView({
                 &ldquo;{receipt.sourceProof.decisiveClause}&rdquo;
               </p>
               <div className="mt-3 grid gap-3 border-t border-white/[0.08] pt-2.5 text-xs sm:grid-cols-2">
-                <div>
-                  <span className="text-[#8E939E]">Claimed: </span>
-                  <span
-                    className={
-                      receipt.verdict === "REFUTED"
-                        ? "font-medium text-[#FCA5A5]"
-                        : "font-medium text-[#F3F2EE]"
-                    }
-                  >
-                    {summaryDiff.claimedSummary}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[#8E939E]">Official: </span>
-                  <span className="font-medium text-[#6EE7B7]">
-                    {summaryDiff.officialSummary}
-                  </span>
-                </div>
+                {useQuoteSummary ? (
+                  <>
+                    <div>
+                      <span className="text-[#8E939E]">Verification: </span>
+                      <span className="font-medium text-[#F3F2EE]">
+                        Dual-Subnet Quote Grounding (SN64 + SN28)
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#8E939E]">Official Match: </span>
+                      <span className="font-medium text-[#6EE7B7]">
+                        &ldquo;{conciseDecisiveClause}&rdquo;
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <span className="text-[#8E939E]">Claimed: </span>
+                      <span
+                        className={
+                          receipt.verdict === "REFUTED"
+                            ? "font-medium text-[#FCA5A5]"
+                            : "font-medium text-[#F3F2EE]"
+                        }
+                      >
+                        {summaryDiff.claimedSummary}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#8E939E]">Official: </span>
+                      <span className="font-medium text-[#6EE7B7]">
+                        {summaryDiff.officialSummary}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
 
+          {visibleFieldDiffs.length === 0 && receipt.verdict === "VERIFIED" ? (
+            <div className="mt-4 rounded border border-[#2EA06F]/30 bg-[#2EA06F]/[0.06] px-3.5 py-2.5 font-mono text-xs text-[#6EE7B7]">
+              Verified via Dual-Subnet verbatim primary-source quote grounding.
+            </div>
+          ) : (
+            <>
           {/* Mobile 390px stacked diff cards (shows Claimed, Official, and Status without horizontal scroll) */}
           <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.09] sm:hidden">
             {visibleFieldDiffs.map((diff, idx) => {
@@ -252,11 +301,11 @@ function ClaimReceiptView({
                   <div className="grid grid-cols-2 gap-2 pt-0.5 font-mono">
                     <div className="min-w-0 break-words">
                       <span className="block text-[10px] uppercase text-[#8E939E]">Claimed</span>
-                      <span className="text-[#F3F2EE]">{diff.claimedValue ?? "null"}</span>
+                      <span className="text-[#F3F2EE]">{diff.claimedValue ?? "Not specified"}</span>
                     </div>
                     <div className="min-w-0 break-words">
                       <span className="block text-[10px] uppercase text-[#8E939E]">Official</span>
-                      <span className="text-[#F3F2EE]">{diff.officialValue ?? "null"}</span>
+                      <span className="text-[#F3F2EE]">{diff.officialValue ?? "Not specified"}</span>
                     </div>
                   </div>
                 </div>
@@ -299,10 +348,10 @@ function ClaimReceiptView({
                         <span className="font-mono text-[#8E939E]">({diff.field})</span>
                       </td>
                       <td className="px-3 py-2 font-mono text-[#F3F2EE]">
-                        {diff.claimedValue ?? "null"}
+                        {diff.claimedValue ?? "Not specified"}
                       </td>
                       <td className="px-3 py-2 font-mono text-[#F3F2EE]">
-                        {diff.officialValue ?? "null"}
+                        {diff.officialValue ?? "Not specified"}
                       </td>
                       <td className="px-3 py-2 font-mono font-semibold">
                         <span
@@ -323,6 +372,8 @@ function ClaimReceiptView({
               </tbody>
             </table>
           </div>
+            </>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-white/[0.14] pt-4">
             <div className="min-w-0 flex-1 space-y-1 font-mono text-xs text-[#8E939E] tabular-nums">
@@ -387,7 +438,9 @@ function ClaimReceiptView({
           <ProofSelfVerifyBar
             proofId={id}
             hasOnchain={Boolean(onchainAttestation)}
+            canAnchor={!isBuiltinSnapshot && !onchainAttestation}
             hasHippius={Boolean(decentralizedArchive)}
+            hippiusLiveEnabled={hippiusLiveEnabled}
             hasFinneyAnchor={Boolean(receipt.finneyAnchor)}
             blockNumber={onchainAttestation?.blockNumber}
             extrinsicHash={onchainAttestation?.extrinsicHash}
@@ -466,12 +519,14 @@ function EmailReceiptView({
   expiresAtUtc,
   onchainAttestation,
   decentralizedArchive,
+  hippiusLiveEnabled,
 }: {
   id: string;
   receipt: EmailProofReceipt;
   expiresAtUtc: string | null;
   onchainAttestation?: BittensorAttestation | null;
   decentralizedArchive?: HippiusArchive | null;
+  hippiusLiveEnabled: boolean;
 }) {
   const isVerified = receipt.verdict === "VERIFIED";
   const isRefuted = receipt.verdict === "REFUTED";
@@ -615,7 +670,9 @@ function EmailReceiptView({
         <ProofSelfVerifyBar
           proofId={id}
           hasOnchain={Boolean(onchainAttestation)}
+          canAnchor={!onchainAttestation}
           hasHippius={Boolean(decentralizedArchive)}
+          hippiusLiveEnabled={hippiusLiveEnabled}
           hasFinneyAnchor={Boolean(receipt.finneyAnchor)}
           blockNumber={onchainAttestation?.blockNumber}
           extrinsicHash={onchainAttestation?.extrinsicHash}
@@ -632,6 +689,7 @@ function EmailReceiptView({
 export default async function PublicProofPage({ params }: ProofPageProps) {
   const { id } = await params;
   const record = await getStoredProof(id);
+  const hippiusLiveEnabled = isHippiusConfigured();
 
   return (
     <div className="min-h-screen bg-[#090A0D] obsidian-grid text-[#F3F2EE]">
@@ -679,6 +737,7 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
             expiresAtUtc={record.expiresAtUtc}
             onchainAttestation={record.onchainAttestation}
             decentralizedArchive={record.decentralizedArchive}
+            hippiusLiveEnabled={hippiusLiveEnabled}
           />
         ) : (
           <EmailReceiptView
@@ -687,6 +746,7 @@ export default async function PublicProofPage({ params }: ProofPageProps) {
             expiresAtUtc={record.expiresAtUtc}
             onchainAttestation={record.onchainAttestation}
             decentralizedArchive={record.decentralizedArchive}
+            hippiusLiveEnabled={hippiusLiveEnabled}
           />
         )}
       </main>

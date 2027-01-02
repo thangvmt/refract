@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
               kind: record.kind,
               verdict: record.receipt.verdict,
               receiptHash: record.receiptHash,
-              timeoutMs: 35_000,
+              timeoutMs: 25_000,
+              lockWaitMs: 24_000,
             })
           : Promise.resolve(null),
         shouldArchive
@@ -99,6 +100,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const attestationStatus = onchainAttestation
+      ? "ANCHORED"
+      : shouldAttest
+        ? "PENDING"
+        : "DISABLED";
+
     return NextResponse.json(
       {
         id: record.id,
@@ -107,6 +114,7 @@ export async function POST(request: NextRequest) {
         kind: record.kind,
         expiresInDays: Math.round(PROOF_TTL_SECONDS / 86_400),
         onchainAttestation,
+        attestationStatus,
         decentralizedArchive,
       },
       { status: 201, headers: NO_STORE_HEADERS }

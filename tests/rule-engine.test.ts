@@ -3964,4 +3964,27 @@ describe("deterministic rule engine", () => {
       ).toBe("VERIFIED");
     }
   });
+
+  it("recognizes Vietnamese collateral wording (the chap) as LOANS_COLLATERAL (v4.0.4)", () => {
+    const loansSource: SourceVerificationInput = {
+      officialUrl: "https://www.binance.com/en/support/announcement/detail/8018a51c99cf408085463de26184550b",
+      domain: "www.binance.com",
+      publishedUtc: "2026-12-30T08:00:00.000Z",
+      title: "Notice on Removal of Collateral Assets on Binance Loans (Flexible Rate) and VIP Loan (2027-01-06)",
+      bodyText:
+        "Binance Loans (Flexible Rate) and VIP Loan will remove REQ and TUSD as collateral assets on 2027-01-06 08:00 (UTC).",
+      fetchedVia: "BINANCE_CMS_API",
+    };
+    const vnClaim = {
+      exchange: "BINANCE" as const,
+      asset: "REQ",
+      pair: null,
+      pairs: [],
+      scope: "FULL_ASSET" as const,
+      action: "DELISTING" as const,
+      effectiveDate: "2027-01-06",
+      quote: "Binance sẽ ngừng hỗ trợ REQ làm tài sản thế chấp ngày 2027-01-06",
+    };
+    expect(evaluateClaim(vnClaim, loansSource).verdict).not.toBe("REFUTED");
+  });
 });
