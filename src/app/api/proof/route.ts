@@ -21,6 +21,8 @@ import {
   type HippiusArchive,
 } from "@/lib/subnets/sn75-hippius";
 
+export const maxDuration = 60;
+
 export async function POST(request: NextRequest) {
   let rawBody: unknown;
   try {
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
               kind: record.kind,
               verdict: record.receipt.verdict,
               receiptHash: record.receiptHash,
-              timeoutMs: 25_000,
+              timeoutMs: 35_000,
             })
           : Promise.resolve(null),
         shouldArchive

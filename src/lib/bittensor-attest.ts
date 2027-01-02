@@ -171,7 +171,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 }
 
 const SIGNER_LOCK_KEY = "refract:lock:testnet-signer";
-const SIGNER_LOCK_TTL_SECONDS = 15;
+const SIGNER_LOCK_TTL_SECONDS = 25;
 
 async function withSignerRedisLock<T>(
   enabled: boolean,
@@ -184,7 +184,7 @@ async function withSignerRedisLock<T>(
   }
   const redis = new Redis({ url, token });
   const lockId = randomBytes(12).toString("hex");
-  const deadline = Date.now() + 18_000;
+  const deadline = Date.now() + 55_000;
   let acquired = false;
 
   while (Date.now() < deadline) {
@@ -197,6 +197,10 @@ async function withSignerRedisLock<T>(
       break;
     }
     await new Promise((r) => setTimeout(r, 350));
+  }
+
+  if (!acquired) {
+    throw new Error("TESTNET_SIGNER_LOCK_TIMEOUT");
   }
 
   try {
