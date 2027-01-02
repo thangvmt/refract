@@ -242,34 +242,31 @@ export function ProofSelfVerifyBar({
         )}
       </div>
 
-      {/* SN75 Hippius Vault */}
+      {/* SN75 Hippius Vault (shown only when proof actually has an archive) */}
+      {hasHippius && (
       <div className="rounded border border-sky-500/35 bg-sky-500/[0.06] px-3.5 py-3 text-xs">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1 font-mono">
             <div className="text-sky-300">
-              {hasHippius
-                ? `SN75 Hippius S3 Vault · ${vaultBucket}/${vaultKey}`
-                : "SN75 Hippius S3 Vault: Redis 60d cache (live proofs archive to Hippius when configured)"}
+              {`SN75 Hippius S3 Vault · ${vaultBucket}/${vaultKey}`}
             </div>
             {vaultSha256 && (
               <div className="break-all text-[#A1A5B0]">Vault SHA-256: {vaultSha256}</div>
             )}
           </div>
-          {hasHippius && (
-            <button
-              type="button"
-              disabled={vaultLoading}
-              onClick={() => void handleVerifyVault()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-sky-500/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15 disabled:opacity-50"
-            >
-              {vaultLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Database className="h-3.5 w-3.5" />
-              )}
-              {vaultLoading ? "Reading SN75..." : "Verify & Read SN75 Vault"}
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={vaultLoading}
+            onClick={() => void handleVerifyVault()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-sky-500/50 bg-[#090A0D] px-2.5 py-1.5 font-mono text-xs font-medium text-sky-300 hover:bg-sky-500/15 disabled:opacity-50"
+          >
+            {vaultLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Database className="h-3.5 w-3.5" />
+            )}
+            {vaultLoading ? "Reading SN75..." : "Verify & Read SN75 Vault"}
+          </button>
         </div>
 
         {vaultResult && (
@@ -317,6 +314,7 @@ export function ProofSelfVerifyBar({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

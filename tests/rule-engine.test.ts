@@ -1179,6 +1179,27 @@ describe("deterministic rule engine", () => {
     );
     expect(loansToSpotFake.verdict).toBe("REFUTED");
     expect(loansToSpotFake.verdictReason).toContain("LOANS_COLLATERAL");
+    expect(
+      loansToSpotFake.fieldDiffs.some(
+        (d) => d.field === "product" && d.status === "MISMATCH"
+      )
+    ).toBe(true);
+
+    // P1-A (v4.0.3): Unrelated-date Loans notice must NOT falsely refute a separate date Perp/Spot claim
+    const unrelatedLoansVsPerp = evaluateClaim(
+      {
+        exchange: "BINANCE",
+        asset: "REQ",
+        pair: null,
+        pairs: [],
+        scope: "FULL_ASSET",
+        action: "DELISTING",
+        effectiveDate: "2026-12-20",
+        quote: "Binance will delist REQ spot trading pairs on 2026-12-20",
+      },
+      loansSrc
+    );
+    expect(unrelatedLoansVsPerp.verdict).toBe("UNVERIFIED");
 
     const bybitSinglePerpSrc: SourceVerificationInput = {
       officialUrl:
@@ -1880,6 +1901,50 @@ describe("deterministic rule engine", () => {
       })
     ).not.toBe("EARN_STAKING");
     // (a3) Promo period & title date override stale policy footnotes (>180d older)
+    // (a4) P1-B headline avoids "BINANCE · UNKNOWN: APR" on schema-gap verified notices
+    expect(
+      buildVerifiedFieldsHeadline({
+        receiptVersion: "1.0",
+        receiptHash: "a".repeat(64),
+        mode: "LIVE",
+        verdict: "VERIFIED",
+        verdictReason: "VERIFIED (Dual-Subnet Consensus: SN64 + SN28): confirmed.",
+        claim: {
+          exchange: "BINANCE",
+          asset: "APR",
+          pair: null,
+          pairs: [],
+          scope: "FULL_ASSET",
+          action: "UNKNOWN",
+          effectiveDate: "2026-12-24",
+          quote: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards",
+        },
+        officialClaim: null,
+        fieldDiffs: [],
+        sourceProof: {
+          officialUrl: "https://www.binance.com/en/support/announcement/detail/2b19e6b993cd4370be0ada8fdb8c43fe",
+          domain: "www.binance.com",
+          publishedUtc: "2026-12-24T11:00:08.033Z",
+          title: "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",
+          decisiveClause: "Share $200K Worth of Rewards.",
+          fetchedVia: "BINANCE_CMS_API",
+        },
+        spread: { status: "UNAVAILABLE", sampleSizeN: 0, firstSeenUtc: null, earliestPosts: [] },
+        mediaSignals: {
+          status: "UNKNOWN",
+          format: "UNKNOWN",
+          byteLength: 0,
+          softwareTags: [],
+          hasExif: false,
+          hasC2pa: false,
+          note: "test",
+        },
+        subnetTrace: [],
+        generatedAtUtc: "2026-12-31T00:00:00.000Z",
+      })
+    ).toBe(
+      "BINANCE · Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)"
+    );
     expect(
       extractDateFromText(
         "Binance Alpha Trading Competition: Trade Capricorn (APR) and Share $200K Worth of Rewards (2026-12-24)",

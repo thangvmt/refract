@@ -93,7 +93,57 @@ function decodeBase64Image(raw: string): {
   };
 }
 
-export const PIPELINE_CACHE_VERSION = "v4.0.2";
+export const PIPELINE_CACHE_VERSION = "v4.0.3";
+
+function parseCurrencyToken(raw: string): { display: string; value: number } | null {
+  const m = raw.trim().match(/^\$\s*([\d,]+(?:\.\d+)?)\s*(k|m|b|million|billion|thousand)?$/i);
+  if (!m) return null;
+  const num = Number(m[1].replace(/,/g, ""));
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const unit = (m[2] ?? "").toLowerCase();
+  const mult =
+    unit === "b" || unit === "billion"
+      ? 1_000_000_000
+      : unit === "m" || unit === "million"
+        ? 1_000_000
+        : unit === "k" || unit === "thousand"
+          ? 1_000
+          : 1;
+  return { display: raw.trim(), value: Math.round(num * mult * 100) / 100 };
+}
+
+function extractDollarAmounts(text: string): Array<{ display: string; value: number }> {
+  const re = /\$\s*[\d,]+(?:\.\d+)?(?:\s*(?:billion|million|thousand|[kmb]))?\b/gi;
+  const out: Array<{ display: string; value: number }> = [];
+  for (const m of text.matchAll(re)) {
+    const parsed = parseCurrencyToken(m[0]);
+    if (parsed) out.push(parsed);
+  }
+  return out;
+}
+
+function allClaimedAmountsPresentInSource(claimQuote: string, sourceText: string): {
+  ok: boolean;
+  missingClaimDisplay: string | null;
+  officialDisplay: string | null;
+} {
+  const claimed = extractDollarAmounts(claimQuote);
+  if (claimed.length === 0) {
+    return { ok: true, missingClaimDisplay: null, officialDisplay: null };
+  }
+  const official = extractDollarAmounts(sourceText);
+  const officialValues = new Set(official.map((a) => a.value));
+  for (const c of claimed) {
+    if (!officialValues.has(c.value)) {
+      return {
+        ok: false,
+        missingClaimDisplay: c.display,
+        officialDisplay: official[0]?.display ?? null,
+      };
+    }
+  }
+  return { ok: true, missingClaimDisplay: null, officialDisplay: official[0]?.display ?? null };
+}
 
 export function buildPipelineCacheKey(input: VerificationPipelineInput): string {
   const payload = JSON.stringify({
@@ -742,13 +792,39 @@ export async function runVerificationPipeline(
           claim.exchange === "UNKNOWN" ||
           normalizeExchange(claim.exchange) === normalizeExchange(rec.domain);
         const isExplicitHint = normalizedHintUrl !== null && url.trim() === normalizedHintUrl;
-        // Preserve same-exchange + same-asset cross-product contradiction candidates (e.g. Perp vs Spot, Loans vs Spot)
+        const isUnrelatedDateLoans = (() => {
+          const offParsed = extractOfficialFieldsFromText(
+            rec,
+            effectiveAssetTokens[0],
+            claimedPairList
+          );
+          const offMc = detectMarketClass(
+            rec.title,
+            rec.bodyText,
+            offParsed.officialClaim.scope,
+            offParsed.officialClaim.action
+          );
+          const clMc = detectClaimMarketClass(claim);
+          const involvesLoans =
+            (offMc === "LOANS_COLLATERAL" && (clMc === "SPOT" || clMc === "PERP_FUTURES")) ||
+            (clMc === "LOANS_COLLATERAL" && (offMc === "SPOT" || offMc === "PERP_FUTURES"));
+          if (!involvesLoans) return false;
+          if (!claim.effectiveDate || !offParsed.officialClaim.effectiveDate) return true;
+          const diffDays =
+            Math.abs(
+              Date.parse(`${claim.effectiveDate}T00:00:00Z`) -
+                Date.parse(`${offParsed.officialClaim.effectiveDate}T00:00:00Z`)
+            ) / 86_400_000;
+          return !Number.isFinite(diffDays) || diffDays > 3;
+        })();
+        // Preserve same-exchange + same-asset cross-product contradiction candidates (e.g. Perp vs Spot, same-date Loans vs Spot)
         // so Dual-Subnet Consensus / rule engine can REFUTE instead of losing the official source entirely.
         if (
           matchesAsset &&
           sameExchangeAsClaim &&
           marketClassMismatch &&
           !isHistoricalMismatch &&
+          !isUnrelatedDateLoans &&
           (isExplicitHint || sc > bestContradictionScore)
         ) {
           bestContradictionRecord = rec;
@@ -1195,12 +1271,16 @@ export async function runVerificationPipeline(
     crossAudit?.evidenceQuote,
     fullOfficialText
   );
-  const quoteGrounded = sn64QuoteOk || sn28QuoteOk;
+  const quoteGrounded = sn64QuoteOk && sn28QuoteOk;
   const groundedEvidenceQuote = sn28QuoteOk
     ? crossAudit!.evidenceQuote!
     : sn64QuoteOk
       ? sn64AdjResult!.evidenceQuote!
       : null;
+
+  const amountCheck = fullOfficialText
+    ? allClaimedAmountsPresentInSource(claim.quote, fullOfficialText)
+    : { ok: true, missingClaimDisplay: null, officialDisplay: null };
 
   const quoteHazardReason = sourceRecord
     ? detectQuoteSemanticContradiction(
@@ -1210,8 +1290,9 @@ export async function runVerificationPipeline(
     : null;
   const hardSafetyBlocked =
     Boolean(quoteHazardReason) ||
+    !amountCheck.ok ||
     Boolean(evaluation.unverifiedExtraText && evaluation.unverifiedExtraText.length > 0) ||
-    /^Fail-closed \((?:negated|debunk\/rumor|question|postponed|speculative|opposite verb|phishing|superseding|quote exchange mismatch|quote date mismatch|quote scope inflation|compound|OCR ambiguity)/i.test(
+    /^Fail-closed \((?:negated|debunk\/rumor|question|postponed|speculative|opposite verb|phishing|superseding|quote exchange mismatch|quote date mismatch|quote scope inflation|compound|OCR ambiguity|wrong source document|margin market mismatch|product mismatch|market class|wrong contract settlement|distinct event|multi-date notice|ambiguous schedule)/i.test(
       evaluation.verdictReason
     ) ||
     (sourceRecord !== null &&
@@ -1219,7 +1300,7 @@ export async function runVerificationPipeline(
       normalizeExchange(claim.exchange) !== normalizeExchange(sourceRecord.domain)) ||
     evaluation.fieldDiffs.some(
       (d) =>
-        (d.field === "effectiveDate" || d.field === "pair") &&
+        (d.field === "effectiveDate" || d.field === "pair" || d.field === "action") &&
         d.status === "MISMATCH"
     ) ||
     evaluation.verdict === "REFUTED";
@@ -1229,6 +1310,14 @@ export async function runVerificationPipeline(
   if (sn64Trace && sn64AdjResult) {
     sn64Trace.role += ` [blind adjudicator: ${sn64AdjResult.status === "LIVE_SUBNET" ? sn64AdjResult.verdict : "UNAVAILABLE"}]`;
   }
+
+  const syncSn28AgreeTrace = (label: string) => {
+    if (crossAudit) crossAudit.agreement = "AGREE";
+    if (sn28Trace) {
+      sn28Trace.role = sn28Trace.role.replace(/->\s*(?:CAVEAT|CONFLICT)\b/, "-> AGREE");
+      sn28Trace.role += ` [${label}]`;
+    }
+  };
 
   if (
     evaluation.sourceProof &&
@@ -1242,9 +1331,34 @@ export async function runVerificationPipeline(
     if (groundedEvidenceQuote && evaluation.sourceProof) {
       evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
     }
-    if (crossAudit) crossAudit.agreement = "AGREE";
+    if (!evaluation.fieldDiffs.some((d) => d.status === "MISMATCH")) {
+      if (!amountCheck.ok && amountCheck.missingClaimDisplay) {
+        evaluation.fieldDiffs.unshift({
+          field: "amount",
+          claimedValue: amountCheck.missingClaimDisplay,
+          officialValue: amountCheck.officialDisplay,
+          status: "MISMATCH",
+        });
+      } else if (sourceRecord) {
+        const clMc = detectClaimMarketClass(claim);
+        const offMc = detectMarketClass(
+          sourceRecord.title,
+          sourceRecord.bodyText,
+          evaluation.officialClaim?.scope ?? "UNKNOWN",
+          evaluation.officialClaim?.action ?? "UNKNOWN"
+        );
+        if (clMc !== offMc && clMc !== "UNKNOWN" && offMc !== "UNKNOWN") {
+          evaluation.fieldDiffs.unshift({
+            field: "product",
+            claimedValue: clMc,
+            officialValue: offMc,
+            status: "MISMATCH",
+          });
+        }
+      }
+    }
+    syncSn28AgreeTrace("DUAL-SUBNET CONSENSUS: REFUTED");
     if (sn64Trace) sn64Trace.role += " [DUAL-SUBNET CONSENSUS: REFUTED]";
-    if (sn28Trace) sn28Trace.role += " [DUAL-SUBNET CONSENSUS: REFUTED]";
   } else if (
     evaluation.sourceProof &&
     evaluation.verdict === "UNVERIFIED" &&
@@ -1259,9 +1373,8 @@ export async function runVerificationPipeline(
     if (groundedEvidenceQuote && evaluation.sourceProof) {
       evaluation.sourceProof.decisiveClause = groundedEvidenceQuote;
     }
-    if (crossAudit) crossAudit.agreement = "AGREE";
+    syncSn28AgreeTrace("DUAL-SUBNET CONSENSUS: VERIFIED");
     if (sn64Trace) sn64Trace.role += " [DUAL-SUBNET CONSENSUS: VERIFIED]";
-    if (sn28Trace) sn28Trace.role += " [DUAL-SUBNET CONSENSUS: VERIFIED]";
   } else if (
     crossAudit &&
     crossAudit.status === "LIVE_SUBNET" &&

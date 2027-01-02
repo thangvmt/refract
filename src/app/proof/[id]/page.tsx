@@ -68,6 +68,16 @@ function ClaimReceiptView({
   const VerdictIcon = verdictMeta.Icon;
   const claimTamper = splitClaimForTamper(receipt);
   const summaryDiff = extractPrimarySummaryDiff(receipt.fieldDiffs);
+  const isDualSubnetGrounded =
+    receipt.verdictReason.includes("Dual-Subnet") || receipt.claim.action === "UNKNOWN";
+  const visibleFieldDiffs = receipt.fieldDiffs.filter(
+    (diff) =>
+      !(
+        diff.status === "MISSING" &&
+        (!diff.claimedValue || diff.claimedValue === "UNKNOWN") &&
+        (!diff.officialValue || diff.officialValue === "UNKNOWN")
+      )
+  );
   const proofUrl = `https://refract-dusky.vercel.app/proof/${id}`;
 
   return (
@@ -129,7 +139,9 @@ function ClaimReceiptView({
               )}
               <div className="rounded border border-white/[0.09] bg-[#090A0D] px-3.5 py-2.5">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
-                  Submitted quote (only the 6 structured fields above are verified)
+                  {isDualSubnetGrounded
+                    ? "Submitted claim (verified via Dual-Subnet primary-source quote grounding)"
+                    : "Submitted quote (only the structured fields below are verified)"}
                 </div>
                 <p className="mt-1 max-w-[58ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
                   &ldquo;{receipt.claim.quote}&rdquo;
@@ -201,7 +213,7 @@ function ClaimReceiptView({
 
           {/* Mobile 390px stacked diff cards (shows Claimed, Official, and Status without horizontal scroll) */}
           <div className="mt-4 divide-y divide-white/[0.08] border-y border-white/[0.09] sm:hidden">
-            {receipt.fieldDiffs.map((diff, idx) => {
+            {visibleFieldDiffs.map((diff, idx) => {
               const isSubsetScopeMatch =
                 diff.field === "scope" &&
                 diff.status === "MATCH" &&
@@ -263,7 +275,7 @@ function ClaimReceiptView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
-                {receipt.fieldDiffs.map((diff, idx) => {
+                {visibleFieldDiffs.map((diff, idx) => {
                   const isSubsetScopeMatch =
                     diff.field === "scope" &&
                     diff.status === "MATCH" &&

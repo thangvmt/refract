@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { Redis } from "@upstash/redis";
 import { z } from "zod";
 
 export const BITTENSOR_TESTNET_WS = "wss://test.finney.opentensor.ai:443";
@@ -68,6 +70,17 @@ export function parseRefractRemark(raw: string): ParsedRefractRemark | null {
   };
 }
 
+export interface PolkadotSignAndSendResult {
+  status: {
+    isInBlock: boolean;
+    isFinalized: boolean;
+    asInBlock?: { toHex: () => string };
+    asFinalized?: { toHex: () => string };
+  };
+  txHash: { toHex: () => string };
+  dispatchError?: { toString: () => string };
+}
+
 export interface PolkadotLikeApi {
   isReady: Promise<unknown>;
   tx: {
@@ -75,16 +88,7 @@ export interface PolkadotLikeApi {
       remark: (data: string) => {
         signAndSend: (
           signer: unknown,
-          cb: (result: {
-            status: {
-              isInBlock: boolean;
-              isFinalized: boolean;
-              asInBlock?: { toHex: () => string };
-              asFinalized?: { toHex: () => string };
-            };
-            txHash: { toHex: () => string };
-            dispatchError?: { toString: () => string };
-          }) => void
+          cb: (result: PolkadotSignAndSendResult) => void
         ) => Promise<() => void>;
       };
     };
@@ -166,6 +170,50 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
+const SIGNER_LOCK_KEY = "refract:lock:testnet-signer";
+const SIGNER_LOCK_TTL_SECONDS = 15;
+
+async function withSignerRedisLock<T>(
+  enabled: boolean,
+  fn: () => Promise<T>
+): Promise<T> {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!enabled || !url || !token) {
+    return fn();
+  }
+  const redis = new Redis({ url, token });
+  const lockId = randomBytes(12).toString("hex");
+  const deadline = Date.now() + 18_000;
+  let acquired = false;
+
+  while (Date.now() < deadline) {
+    const res = await redis.set(SIGNER_LOCK_KEY, lockId, {
+      nx: true,
+      ex: SIGNER_LOCK_TTL_SECONDS,
+    });
+    if (res === "OK") {
+      acquired = true;
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 350));
+  }
+
+  try {
+    return await fn();
+  } finally {
+    if (acquired) {
+      await redis
+        .eval(
+          "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+          [SIGNER_LOCK_KEY],
+          [lockId]
+        )
+        .catch(() => null);
+    }
+  }
+}
+
 export async function submitBittensorAttestation(params: {
   kind: "CLAIM" | "EMAIL";
   verdict: "VERIFIED" | "REFUTED" | "UNVERIFIED" | "DISPUTED";
@@ -187,95 +235,140 @@ export async function submitBittensorAttestation(params: {
     receiptHash: params.receiptHash,
   });
 
+  const isRealSigner = !params.apiFactory;
   const factory = params.apiFactory ?? createDefaultPolkadotApi;
-  const { api, deriveSigner } = await withTimeout(factory(wsUrl), timeoutMs, "Bittensor WS connect");
 
-  try {
-    await withTimeout(api.isReady, timeoutMs, "Bittensor API ready");
-    let signerAddress = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
-    let signerPair: unknown = seed;
-    if (deriveSigner) {
-      const derived = await deriveSigner(seed);
-      signerAddress = derived.address;
-      signerPair = derived.pair;
-    }
+  return withSignerRedisLock(isRealSigner, async () => {
+    const { api, deriveSigner } = await withTimeout(
+      factory(wsUrl),
+      timeoutMs,
+      "Bittensor WS connect"
+    );
 
-    const txResult = await withTimeout(
-      new Promise<{ extrinsicHash: string; blockHash: string }>((resolve, reject) => {
-        let settled = false;
-        let unsub: (() => void) | null = null;
-        const finish = (fn: () => void) => {
-          if (settled) return;
-          settled = true;
-          try {
-            if (unsub) unsub();
-          } catch {
-            // Ignore unsubscribe error after settlement
-          }
-          fn();
-        };
+    try {
+      await withTimeout(api.isReady, timeoutMs, "Bittensor API ready");
+      let signerAddress = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY";
+      let signerPair: unknown = seed;
+      if (deriveSigner) {
+        const derived = await deriveSigner(seed);
+        signerAddress = derived.address;
+        signerPair = derived.pair;
+      }
 
-        api.tx.system
-          .remark(remarkPayload)
-          .signAndSend(signerPair, (result) => {
-            if (result.dispatchError) {
-              finish(() => reject(new Error(`Extrinsic dispatch error: ${result.dispatchError?.toString()}`)));
-              return;
-            }
-            if (result.status.isInBlock || result.status.isFinalized) {
-              const blockHash = (
-                result.status.isInBlock
-                  ? result.status.asInBlock?.toHex()
-                  : result.status.asFinalized?.toHex()
-              ) ?? "";
-              const extrinsicHash = result.txHash.toHex();
-              if (!HEX_64_RE.test(blockHash.replace(/^0x/i, ""))) {
-                finish(() => reject(new Error("Missing blockHash in inclusion callback")));
+      const sendOnce = () =>
+        withTimeout(
+          new Promise<{ extrinsicHash: string; blockHash: string }>((resolve, reject) => {
+            let settled = false;
+            let unsub: (() => void) | null = null;
+            const finish = (fn: () => void) => {
+              if (settled) return;
+              settled = true;
+              try {
+                if (unsub) unsub();
+              } catch {
+                // Ignore unsubscribe error after settlement
+              }
+              fn();
+            };
+
+            const onStatus = (result: {
+              status: {
+                isInBlock: boolean;
+                isFinalized: boolean;
+                asInBlock?: { toHex: () => string };
+                asFinalized?: { toHex: () => string };
+              };
+              txHash: { toHex: () => string };
+              dispatchError?: { toString: () => string };
+            }) => {
+              if (result.dispatchError) {
+                finish(() =>
+                  reject(
+                    new Error(`Extrinsic dispatch error: ${result.dispatchError?.toString()}`)
+                  )
+                );
                 return;
               }
-              finish(() =>
-                resolve({
-                  extrinsicHash: extrinsicHash.toLowerCase(),
-                  blockHash: blockHash.toLowerCase(),
-                })
-              );
-            }
-          })
-          .then((u) => {
-            unsub = u;
-          })
-          .catch((err) => {
-            finish(() => reject(err));
-          });
-      }),
-      timeoutMs,
-      "Bittensor system.remark inclusion"
-    );
+              if (result.status.isInBlock || result.status.isFinalized) {
+                const blockHash =
+                  (result.status.isInBlock
+                    ? result.status.asInBlock?.toHex()
+                    : result.status.asFinalized?.toHex()) ?? "";
+                const extrinsicHash = result.txHash.toHex();
+                if (!HEX_64_RE.test(blockHash.replace(/^0x/i, ""))) {
+                  finish(() => reject(new Error("Missing blockHash in inclusion callback")));
+                  return;
+                }
+                finish(() =>
+                  resolve({
+                    extrinsicHash: extrinsicHash.toLowerCase(),
+                    blockHash: blockHash.toLowerCase(),
+                  })
+                );
+              }
+            };
 
-    const header = await withTimeout(
-      api.rpc.chain.getHeader(txResult.blockHash),
-      Math.min(10_000, timeoutMs),
-      "Bittensor header fetch"
-    );
-    const blockNumber = header.number.toNumber();
+            const txObj = api.tx.system.remark(remarkPayload);
+            const sendPromise = isRealSigner
+              ? (
+                  txObj.signAndSend as unknown as (
+                    signer: unknown,
+                    options: { nonce: number },
+                    cb: (result: PolkadotSignAndSendResult) => void
+                  ) => Promise<() => void>
+                )(signerPair, { nonce: -1 }, onStatus)
+              : txObj.signAndSend(signerPair, onStatus);
 
-    return BittensorAttestationSchema.parse({
-      network: "finney-testnet",
-      signerAddress,
-      extrinsicHash: txResult.extrinsicHash,
-      blockHash: txResult.blockHash,
-      blockNumber,
-      remarkPayload,
-      explorerUrl: `${BITTENSOR_TESTNET_EXPLORER_BASE}/${txResult.extrinsicHash}?network=test`,
-      attestedAtUtc: new Date().toISOString(),
-    });
-  } finally {
-    try {
-      await api.disconnect();
-    } catch {
-      // Ignore disconnect errors cleanly
+            sendPromise
+              .then((u) => {
+                unsub = u;
+              })
+              .catch((err) => {
+                finish(() => reject(err));
+              });
+          }),
+          timeoutMs,
+          "Bittensor system.remark inclusion"
+        );
+
+      let txResult: { extrinsicHash: string; blockHash: string };
+      try {
+        txResult = await sendOnce();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (isRealSigner && /1010|priority is too low|outdated|already imported|nonce/i.test(msg)) {
+          await new Promise((r) => setTimeout(r, 800));
+          txResult = await sendOnce();
+        } else {
+          throw err;
+        }
+      }
+
+      const header = await withTimeout(
+        api.rpc.chain.getHeader(txResult.blockHash),
+        Math.min(10_000, timeoutMs),
+        "Bittensor header fetch"
+      );
+      const blockNumber = header.number.toNumber();
+
+      return BittensorAttestationSchema.parse({
+        network: "finney-testnet",
+        signerAddress,
+        extrinsicHash: txResult.extrinsicHash,
+        blockHash: txResult.blockHash,
+        blockNumber,
+        remarkPayload,
+        explorerUrl: `${BITTENSOR_TESTNET_EXPLORER_BASE}/${txResult.extrinsicHash}?network=test`,
+        attestedAtUtc: new Date().toISOString(),
+      });
+    } finally {
+      try {
+        await api.disconnect();
+      } catch {
+        // Ignore disconnect errors cleanly
+      }
     }
-  }
+  });
 }
 
 export async function verifyBittensorAttestationOnchain(params: {

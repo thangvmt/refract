@@ -594,9 +594,9 @@ function normalizeForVerbatimCheck(raw: string): string {
 }
 
 /**
- * Verifies deterministically that an AI-returned evidenceQuote actually appears verbatim
- * (or near-verbatim >=85% contiguous token sequence) in the verified primary-source text.
- * Preserves Unicode (e.g. Korean Upbit notices) so non-ASCII quotes are validated accurately.
+ * Verifies deterministically that an AI-returned evidenceQuote appears verbatim
+ * as an exact normalized substring in the verified primary-source text (preserving
+ * all digits, dates, tickers, currency symbols, and Unicode characters).
  */
 export function isVerbatimQuoteInSource(
   quote: string | null | undefined,
@@ -608,25 +608,7 @@ export function isVerbatimQuoteInSource(
   const normQuote = normalizeForVerbatimCheck(trimmedRaw);
   const normSource = normalizeForVerbatimCheck(sourceText);
   if (normQuote.length < 12 || !normSource) return false;
-
-  if (normSource.includes(normQuote)) {
-    return true;
-  }
-
-  const tokens = normQuote
-    .split(/[^\p{L}\p{N}/$%.,:-]+/u)
-    .map((t) => t.replace(/^[.,:;-]+|[.,:;-]+$/g, ""))
-    .filter((t) => t.length >= 2);
-  if (tokens.length < 3) return false;
-
-  const minWindow = Math.max(3, Math.ceil(tokens.length * 0.85));
-  for (let start = 0; start <= tokens.length - minWindow; start++) {
-    const windowStr = tokens.slice(start, start + minWindow).join(" ");
-    if (windowStr.length >= 12 && normSource.includes(windowStr)) {
-      return true;
-    }
-  }
-  return false;
+  return normSource.includes(normQuote);
 }
 
 function parseSn64AdjudicationJson(rawContent: string): {

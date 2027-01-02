@@ -169,6 +169,10 @@ export function humanizeFieldLabel(field: string): string {
       return "Affected Pairs";
     case "effectiveDate":
       return "Effective Date";
+    case "product":
+      return "Product / Market";
+    case "amount":
+      return "Reward / Amount";
     default:
       return field;
   }
@@ -177,6 +181,16 @@ export function humanizeFieldLabel(field: string): string {
 export function humanizeEnumValue(value: string | null): string {
   if (!value) return "Unspecified";
   switch (value) {
+    case "LOANS_COLLATERAL":
+      return "Loans / Collateral";
+    case "SPOT":
+      return "Spot Trading";
+    case "PERP_FUTURES":
+      return "Perpetual / Futures";
+    case "MARGIN":
+      return "Margin Trading";
+    case "EARN_STAKING":
+      return "Earn / Campaign";
     case "ALL_SPOT":
       return "All Spot pairs";
     case "ALL_FUTURES":
@@ -273,6 +287,9 @@ export function buildVerifiedFieldsHeadline(receipt: ProofReceipt): string {
   }
   if (action === "REGULATORY_ACTION") {
     return `${ex} · Regulatory notice: ${pairLabel}${datePart}`;
+  }
+  if (action === "UNKNOWN" && sourceTitle.trim()) {
+    return `${ex} · ${sourceTitle.trim()}`;
   }
   return `${ex} · ${humanizeEnumValue(action)}: ${pairLabel}${datePart}`;
 }
@@ -378,8 +395,11 @@ export function extractPrimarySummaryDiff(diffs: FieldDiffItem[]): {
   claimedSummary: string;
   officialSummary: string;
 } {
-  const scopeMismatch = diffs.find((d) => d.field === "scope" && d.status === "MISMATCH");
-  const mismatch = scopeMismatch ?? diffs.find((d) => d.status === "MISMATCH");
+  const priorityMismatch =
+    diffs.find((d) => d.field === "amount" && d.status === "MISMATCH") ??
+    diffs.find((d) => d.field === "product" && d.status === "MISMATCH") ??
+    diffs.find((d) => d.field === "scope" && d.status === "MISMATCH");
+  const mismatch = priorityMismatch ?? diffs.find((d) => d.status === "MISMATCH");
   if (mismatch) {
     return {
       claimedSummary: humanizeEnumValue(mismatch.claimedValue),

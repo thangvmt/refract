@@ -1358,7 +1358,7 @@ describe("6-layer anti-abuse atomic budget guard", () => {
   });
 
   it("covers v3.9 Round 2d generic feed matching, UNAVAILABLE empty feeds, and SN19 Opentensor fallback", async () => {
-    expect(PIPELINE_CACHE_VERSION).toBe("v4.0.2");
+    expect(PIPELINE_CACHE_VERSION).toBe("v4.0.3");
 
     // Generic basket title matching for Bybit N Token(s), N Trading Pair(s), Binance Launch Multiple, bStocks
     expect(
@@ -2137,9 +2137,21 @@ describe("6-layer anti-abuse atomic budget guard", () => {
         model: "Qwen/Qwen4-35B-A3B-TEE",
       });
 
-    // 1. Unicode Korean verbatim quote verification helper
+    // 1. Unicode Korean verbatim quote verification helper + strict numeric/date integrity (P1-D)
     expect(isVerbatimQuoteInSource("비트텐서(TAO) 거래 유의 종목 지정 안내", `${upbitTaoSrc.title} ${upbitTaoSrc.bodyText}`)).toBe(true);
     expect(isVerbatimQuoteInSource("This fabricated quote never appears in source", `${upbitTaoSrc.title} ${upbitTaoSrc.bodyText}`)).toBe(false);
+    expect(
+      isVerbatimQuoteInSource(
+        "SEC rescinds Regulation NMS Rules 612 and 610(e)",
+        "SEC Rescinds Regulation NMS Rules 611 and 610(e) effective immediately."
+      )
+    ).toBe(false);
+    expect(
+      isVerbatimQuoteInSource(
+        "TradFi Perp Incentive Program update effective Dec 29, 2026",
+        "TradFi Perp Incentive Program update effective Dec 27, 2026 for eligible users."
+      )
+    ).toBe(false);
 
     // 2. Unanimous VERIFIED with valid Korean verbatim quote promotes schema-gap notice
     const promoted = await runVerificationPipeline({
@@ -2174,6 +2186,50 @@ describe("6-layer anti-abuse atomic budget guard", () => {
       sn28AuditFn: makeSn28Blind("VERIFIED", "Another hallucinated sentence not in text"),
     });
     expect(badQuote.receipt.verdict).toBe("UNVERIFIED");
+
+    // 3b. Single hallucinated quote (one valid, one fabricated) MUST fail closed (BOTH required, P1-D)
+    const oneBadQuote = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: taoClaim.quote,
+      claimOverride: taoClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("VERIFIED", "비트텐서(TAO) 거래 유의 종목 지정 안내"),
+      sn28AuditFn: makeSn28Blind("VERIFIED", "Fabricated sentence absent from source"),
+    });
+    expect(oneBadQuote.receipt.verdict).toBe("UNVERIFIED");
+
+    // 3c. Trace role stays synced to AGREE after Dual-Subnet promotion (P1-B)
+    expect(
+      promoted.receipt.subnetTrace.find((t) => t.netUid === 28)?.role
+    ).toContain("DUAL-SUBNET CONSENSUS: VERIFIED");
+    expect(
+      promoted.receipt.subnetTrace.find((t) => t.netUid === 28)?.role
+    ).not.toContain("-> CAVEAT");
+
+    // 3d. Fabricated dollar amount blocks consensus VERIFIED promotion (P1-D)
+    const fakeDollarClaim = {
+      ...taoClaim,
+      quote: "Upbit designates TAO and gives $2,000,000 rewards on 2026-12-30.",
+    };
+    const fakeDollarBlocked = await runVerificationPipeline({
+      mode: "LIVE",
+      byokOnly: true,
+      disabledSubnets: [13, 19, 22],
+      keepDirectFeedsWhenSn22Disabled: true,
+      claimText: fakeDollarClaim.quote,
+      claimOverride: fakeDollarClaim,
+      directFeedsFn: okFeed,
+      sourceFetchFn: async () => upbitTaoSrc,
+      finneyAnchorFn: finneyMock,
+      sn64AdjudicateFn: makeSn64Adj("VERIFIED", "비트텐서(TAO) 거래 유의 종목 지정 안내"),
+      sn28AuditFn: makeSn28Blind("VERIFIED", "업비트는 비트텐서(TAO)를 거래 유의 종목으로 지정합니다."),
+    });
+    expect(fakeDollarBlocked.receipt.verdict).toBe("UNVERIFIED");
 
     // 4. Hard safety block (negated quote) refuses consensus VERIFIED promotion
     const negatedClaim = {

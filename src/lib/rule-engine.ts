@@ -2305,13 +2305,30 @@ export function evaluateClaim(
     (claimMarketClass === "MARGIN" && officialMarketClass === "SPOT") ||
     (claimMarketClass === "PERP_FUTURES" && officialMarketClass === "MARGIN") ||
     (claimMarketClass === "MARGIN" && officialMarketClass === "PERP_FUTURES");
-  const hasLoansCollateralContradiction =
+  // v4.0.3 (P1-A): Loans/Collateral vs Spot/Perp product mismatch only refutes when dates match within 3 days
+  // (or both are undated with matching action). Otherwise an unrelated Loans notice must fail closed UNVERIFIED.
+  const hasLoansProductMismatch =
     exchangeMatches &&
     effectiveAssetMatches &&
     ((officialMarketClass === "LOANS_COLLATERAL" &&
       (claimMarketClass === "SPOT" || claimMarketClass === "PERP_FUTURES")) ||
       (claimMarketClass === "LOANS_COLLATERAL" &&
         (officialMarketClass === "SPOT" || officialMarketClass === "PERP_FUTURES")));
+  const loansDatesClose = (() => {
+    if (claimedDate === null && officialClaim.effectiveDate === null) {
+      return normalizedClaim.action !== "UNKNOWN" && normalizedClaim.action === officialClaim.action;
+    }
+    if (claimedDate === null || officialClaim.effectiveDate === null) {
+      return false;
+    }
+    const diffDays =
+      Math.abs(
+        Date.parse(`${claimedDate}T00:00:00Z`) -
+          Date.parse(`${officialClaim.effectiveDate}T00:00:00Z`)
+      ) / 86_400_000;
+    return Number.isFinite(diffDays) && diffDays <= 3;
+  })();
+  const hasLoansCollateralContradiction = hasLoansProductMismatch && loansDatesClose;
   const hasMarginMismatch =
     (officialMarketClass === "MARGIN" && claimMarketClass !== "MARGIN") ||
     (claimMarketClass === "MARGIN" && officialMarketClass !== "MARGIN");
@@ -2537,11 +2554,32 @@ export function evaluateClaim(
     }
   }
 
-  // v4.0: Loans/Collateral vs Spot/Perp direct product contradiction -> REFUTED
+  // v4.0.3 (P1-A): Loans/Collateral vs Spot/Perp contradiction -> REFUTED (with explicit product MISMATCH diff)
   if (hasLoansCollateralContradiction) {
+    fieldDiffs.unshift({
+      field: "product",
+      claimedValue: claimMarketClass,
+      officialValue: officialMarketClass,
+      status: "MISMATCH",
+    });
     return {
       verdict: "REFUTED",
       verdictReason: `Refuted: claim asserts ${claimMarketClass}, whereas the official announcement covers ${officialMarketClass} (${source.title}).`,
+      officialClaim,
+      fieldDiffs,
+      sourceProof,
+    };
+  }
+  if (hasLoansProductMismatch) {
+    fieldDiffs.unshift({
+      field: "product",
+      claimedValue: claimMarketClass,
+      officialValue: officialMarketClass,
+      status: "MISSING",
+    });
+    return {
+      verdict: "UNVERIFIED",
+      verdictReason: `Fail-closed (wrong source document): retrieved ${officialMarketClass} notice (${officialClaim.effectiveDate ?? "undated"}) does not refute a separate ${claimMarketClass} claim (${claimedDate ?? "undated"}).`,
       officialClaim,
       fieldDiffs,
       sourceProof,

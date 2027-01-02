@@ -958,7 +958,7 @@ export function RefractApp({
               className="inline-flex shrink-0 items-center rounded border border-[#2EA06F]/40 bg-[#2EA06F]/10 px-2 py-1 font-mono text-xs text-[#6EE7B7] hover:bg-[#2EA06F]/20"
             >
               <span className="sm:hidden">6/6 Proof</span>
-              <span className="hidden sm:inline">Live 6/6 Proof</span>
+              <span className="hidden sm:inline">5/5 Live Subnets</span>
             </Link>
             <span className="hidden font-mono text-xs text-[#8E939E] xl:inline tabular-nums">
               A-G 0/86 Neg-Control False-Verified · G 8/8 Refuted · 10/10 Clean Real
@@ -1362,7 +1362,10 @@ export function RefractApp({
                         )}
                         <div className="rounded border border-white/[0.08] bg-[#090A0D]/70 px-3 py-2">
                           <div className="font-mono text-[10px] uppercase tracking-wider text-[#8E939E]">
-                            Submitted quote (only the 6 structured fields above are verified)
+                            {receipt.verdictReason.includes("Dual-Subnet") ||
+                            receipt.claim.action === "UNKNOWN"
+                              ? "Submitted claim (verified via Dual-Subnet primary-source quote grounding)"
+                              : "Submitted quote (only the structured fields below are verified)"}
                           </div>
                           <p className="mt-1 max-w-[56ch] text-xs leading-relaxed text-[#A1A5B0] break-words">
                             &ldquo;{receipt.claim.quote}&rdquo;

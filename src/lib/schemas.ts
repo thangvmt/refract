@@ -41,7 +41,16 @@ export const VerdictSchema = z.enum([
 export type Verdict = z.infer<typeof VerdictSchema>;
 
 export const FieldDiffSchema = z.object({
-  field: z.enum(["exchange", "asset", "action", "scope", "pair", "effectiveDate"]),
+  field: z.enum([
+    "exchange",
+    "asset",
+    "action",
+    "scope",
+    "pair",
+    "effectiveDate",
+    "product",
+    "amount",
+  ]),
   claimedValue: z.string().nullable(),
   officialValue: z.string().nullable(),
   status: z.enum(["MATCH", "MISMATCH", "MISSING"]),
